@@ -14,9 +14,6 @@ export const viewAgentSessionUrl = (
   sessionId: string,
 ): string => `${dashboardUrl}/${accountSlug}/agents/sessions/${sessionId}`;
 
-export const signupUrl = (dashboardUrl: string): string =>
-  `${dashboardUrl}/signup`;
-
 export const viewWorkflowUrl = (
   dashboardUrl: string,
   accountSlug: string,
