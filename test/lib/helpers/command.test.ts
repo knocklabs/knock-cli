@@ -1,6 +1,6 @@
 import { expect } from "@oclif/test";
 
-import { formatCommandScope } from "@/lib/helpers/command";
+import { formatCommandScope, formatScopeFlags } from "@/lib/helpers/command";
 
 describe("lib/helpers/command", () => {
   describe("formatCommandScope", () => {
@@ -20,6 +20,24 @@ describe("lib/helpers/command", () => {
     it("returns the account default when no scope is supplied", () => {
       const result = formatCommandScope({});
       expect(result).to.equal("account default environment");
+    });
+  });
+
+  describe("formatScopeFlags", () => {
+    it("returns the environment flag", () => {
+      expect(formatScopeFlags({ environment: "staging" })).to.equal(
+        "--environment staging",
+      );
+    });
+
+    it("returns the environment and branch flags", () => {
+      expect(
+        formatScopeFlags({ environment: "development", branch: "my-branch" }),
+      ).to.equal("--environment development --branch my-branch");
+    });
+
+    it("returns an empty string when no scope is supplied", () => {
+      expect(formatScopeFlags({})).to.equal("");
     });
   });
 });
