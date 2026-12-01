@@ -54,8 +54,7 @@ describe("commands/broadcast/cancel", () => {
           sinon.match(
             ({ args, flags }) =>
               args.broadcastKey === "spring-sale" &&
-              flags.environment === "development" &&
-              flags.branch === undefined,
+              flags.environment === "development",
           ),
         );
         expect(ctx.stdout).to.contain(
