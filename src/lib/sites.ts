@@ -33,6 +33,25 @@ export type KnockRegion = keyof typeof REGION_SITES;
 
 export const KNOCK_REGIONS = Object.keys(REGION_SITES) as KnockRegion[];
 
+const isKnockRegion = (value: string): value is KnockRegion =>
+  Object.hasOwn(REGION_SITES, value);
+
+/*
+ * Reads a `--region` or `KNOCK_REGION` value. Case doesn't matter, and a site id such as
+ * `eu1` works too.
+ */
+export function parseRegion(input: string): KnockRegion {
+  const value = input.trim().toLowerCase();
+  if (isKnockRegion(value)) return value;
+
+  const region = KNOCK_REGIONS.find((key) => REGION_SITES[key] === value);
+  if (region) return region;
+
+  throw new Error(
+    `Unknown region "${input}". Expected one of: ${KNOCK_REGIONS.join(", ")}.`,
+  );
+}
+
 export const siteForRegion = (region: KnockRegion): KnockSite =>
   KNOCK_SITES[REGION_SITES[region]];
 
@@ -40,7 +59,7 @@ const DEFAULT_SITE_ID: KnockSiteId = "us1";
 
 const ACCOUNT_CLAIM = "urn:knock:account";
 
-const isKnockSiteId = (value: string): value is KnockSiteId =>
+export const isKnockSiteId = (value: string): value is KnockSiteId =>
   Object.hasOwn(KNOCK_SITES, value);
 
 function decodeJwtPayload(token: string): Record<string, unknown> | undefined {
@@ -72,15 +91,3 @@ export function siteFromAccessToken(token: string): KnockSiteId | undefined {
   const siteId = claim.slice(0, separator);
   return isKnockSiteId(siteId) ? siteId : undefined;
 }
-
-const KNOWN_API_ORIGINS = new Set(
-  Object.values(KNOCK_SITES).map((site) => site.apiOrigin),
-);
-
-/*
- * Whether an API origin from the user config was set by a previous login, rather than by
- * the user for a custom setup such as local development.
- */
-export const isSiteApiOrigin = (apiOrigin?: string): boolean =>
-  apiOrigin === undefined ||
-  KNOWN_API_ORIGINS.has(apiOrigin.replace(/\/$/, ""));

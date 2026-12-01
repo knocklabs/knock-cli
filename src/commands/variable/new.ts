@@ -2,6 +2,7 @@ import { Flags } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import * as CustomFlags from "@/lib/helpers/flag";
+import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { promptToConfirm } from "@/lib/helpers/ux";
 import {
   BRANCH_ERROR,
@@ -109,10 +110,7 @@ export default class VariableNew extends BaseCommand<typeof VariableNew> {
       ...(flags["knock-dir"]
         ? ["--knock-dir", flags["knock-dir"].abspath]
         : []),
-      ...(flags["service-token"]
-        ? ["--service-token", flags["service-token"]]
-        : []),
-      ...(flags["api-origin"] ? ["--api-origin", flags["api-origin"]] : []),
+      ...sessionFlagArgs(flags),
     ];
 
     await VariablePush.run(pushArgs);

@@ -1,7 +1,8 @@
 import auth from "@/lib/auth";
 import BaseCommand from "@/lib/base-command";
 import { spinner } from "@/lib/helpers/ux";
-import { isSiteApiOrigin, KNOCK_SITES, siteFromAccessToken } from "@/lib/sites";
+import { KnockRegion, REGION_SITES, siteFromAccessToken } from "@/lib/sites";
+import { DEFAULT_DASHBOARD_URL } from "@/lib/urls";
 
 export default class Login extends BaseCommand<typeof Login> {
   protected requiresAuth = false;
@@ -18,26 +19,25 @@ export default class Login extends BaseCommand<typeof Login> {
 
     spinner.start("‣ Authenticating with Knock...");
 
+    // Every site signs in through the US, so a previous session's site must not pick the page.
     const resp = await auth.waitForAccessToken(
-      this.sessionContext.dashboardOrigin,
+      this.chosenOrigins().dashboardOrigin ?? DEFAULT_DASHBOARD_URL,
       this.sessionContext.authOrigin,
     );
 
     spinner.stop();
 
-    // Every site signs in through the same AuthKit, so the token decides which site's
-    // API to call. An origin the user set themselves, by flag or config, wins.
-    const siteId = siteFromAccessToken(resp.accessToken);
-    const followSite =
-      siteId !== undefined &&
-      !flags["api-origin"] &&
-      isSiteApiOrigin(this.configStore.get().apiOrigin);
+    // The token's account claim names its site. --region wins, since tokens issued before a
+    // site switched to the shared AuthKit don't name one. Origins the user set by flag or
+    // config still win over the session's site when commands run.
+    const region = flags.region as KnockRegion | undefined;
+    const siteId = region
+      ? REGION_SITES[region]
+      : siteFromAccessToken(resp.accessToken);
 
-    await this.configStore.set(
-      followSite
-        ? { userSession: resp, ...KNOCK_SITES[siteId] }
-        : { userSession: resp },
-    );
+    await this.configStore.set({
+      userSession: { ...resp, ...(siteId ? { siteId } : {}) },
+    });
 
     this.log("‣ Successfully authenticated with Knock.");
   }

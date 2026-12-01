@@ -57,11 +57,9 @@ describe("commands/login", () => {
       .stub(auth, "waitForAccessToken", (stub) => stub.resolves(euSession))
       .stub(UserConfigStore.prototype, "set", (stub) => stub.resolves())
       .command(["login"])
-      .it("stores that site's API and dashboard origins", () => {
+      .it("stores the site with the session, not as global origins", () => {
         sinon.assert.calledWith(UserConfigStore.prototype.set as any, {
-          userSession: euSession,
-          apiOrigin: "https://control.eu.knock.app",
-          dashboardOrigin: "https://dashboard.eu.knock.app",
+          userSession: { ...euSession, siteId: "eu1" },
         });
       });
 
@@ -69,10 +67,26 @@ describe("commands/login", () => {
       .stdout()
       .stub(auth, "waitForAccessToken", (stub) => stub.resolves(euSession))
       .stub(UserConfigStore.prototype, "set", (stub) => stub.resolves())
-      .command(["login", "--api-origin", "http://localhost:4001"])
-      .it("keeps an API origin given by flag", () => {
+      .command(["login"])
+      .it("opens the US dashboard, where every site signs in", () => {
+        sinon.assert.calledWith(
+          auth.waitForAccessToken as any,
+          "https://dashboard.knock.app",
+        );
+      });
+  });
+
+  describe("given --region", () => {
+    test
+      .stdout()
+      .stub(auth, "waitForAccessToken", (stub) =>
+        stub.resolves(mockAuthenticatedSession),
+      )
+      .stub(UserConfigStore.prototype, "set", (stub) => stub.resolves())
+      .command(["login", "--region", "eu"])
+      .it("stores that region's site, whatever the token says", () => {
         sinon.assert.calledWith(UserConfigStore.prototype.set as any, {
-          userSession: euSession,
+          userSession: { ...mockAuthenticatedSession, siteId: "eu1" },
         });
       });
   });

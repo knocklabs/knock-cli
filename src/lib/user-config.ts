@@ -13,6 +13,9 @@ const userSessionSchema = z.object({
   accessToken: z.string(),
   clientId: z.string(),
   refreshToken: z.string(),
+  // The site that owns the signed-in account. Kept with the session, so it ends at logout
+  // and never applies to service tokens.
+  siteId: z.enum(["us1", "eu1"]).optional(),
 });
 
 const userConfigSchema = z.object({

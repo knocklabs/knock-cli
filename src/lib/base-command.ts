@@ -10,7 +10,13 @@ import {
   ProjectConfig,
 } from "./helpers/project-config";
 import * as RunContext from "./run-context";
-import { KNOCK_REGIONS, KnockRegion, siteForRegion } from "./sites";
+import {
+  KNOCK_REGIONS,
+  KNOCK_SITES,
+  KnockRegion,
+  parseRegion,
+  siteForRegion,
+} from "./sites";
 import {
   OAuthTokenContext,
   ServiceTokenContext,
@@ -125,27 +131,42 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     return super.toErrorJson(err);
   }
 
+  /*
+   * Origins the user chose, by flag or config, ignoring any signed-in session. --api-origin
+   * (for development) wins over --region, which wins over the config. --api-origin keeps the
+   * config's dashboard, so the two never point at different places.
+   */
+  protected chosenOrigins(): { apiOrigin?: string; dashboardOrigin?: string } {
+    const userConfig = this.configStore.get();
+    const apiOriginFlag = this.props.flags["api-origin"] as string | undefined;
+    const region = this.props.flags.region as KnockRegion | undefined;
+    const regionSite =
+      region && !apiOriginFlag ? siteForRegion(region) : undefined;
+
+    return {
+      apiOrigin: apiOriginFlag ?? regionSite?.apiOrigin ?? userConfig.apiOrigin,
+      dashboardOrigin:
+        regionSite?.dashboardOrigin ?? userConfig.dashboardOrigin,
+    };
+  }
+
   private buildSessionContext(): SessionContext {
     const userConfig = this.configStore.get();
     const session = userConfig.userSession;
+    const chosen = this.chosenOrigins();
 
-    // --api-origin (for development) wins over --region, which wins over the config.
-    const region = this.props.flags.region as KnockRegion | undefined;
-    const regionSite = region ? siteForRegion(region) : undefined;
-    const apiOrigin =
-      this.props.flags["api-origin"] ??
-      regionSite?.apiOrigin ??
-      userConfig.apiOrigin;
-    const dashboardOrigin =
-      regionSite?.dashboardOrigin ?? userConfig.dashboardOrigin;
-
-    // If the user has a session and a service token is not provided, use the session.
+    // If the user has a session and a service token is not provided, use the session. Its
+    // site comes last, after anything the user chose.
     if (session && !this.props.flags["service-token"]) {
+      const sessionSite = session.siteId
+        ? KNOCK_SITES[session.siteId]
+        : undefined;
+
       return sessionWithDefaultOrigins({
         type: "oauth",
         session,
-        apiOrigin,
-        dashboardOrigin,
+        apiOrigin: chosen.apiOrigin ?? sessionSite?.apiOrigin,
+        dashboardOrigin: chosen.dashboardOrigin ?? sessionSite?.dashboardOrigin,
         authOrigin: userConfig.authOrigin,
       }) as OAuthTokenContext;
     }
@@ -154,8 +175,7 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     return sessionWithDefaultOrigins({
       type: "service",
       token: this.props.flags["service-token"] ?? userConfig.serviceToken,
-      apiOrigin,
-      dashboardOrigin,
+      ...chosen,
       authOrigin: userConfig.authOrigin,
     }) as ServiceTokenContext;
   }
@@ -254,11 +274,13 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
 
     // Service tokens carry no region, so EU accounts need this outside of `knock login`.
     region: Flags.string({
-      summary: "The Knock region your account is in.",
+      summary: `The Knock region your account is in: ${KNOCK_REGIONS.join(
+        " or ",
+      )}.`,
       required: false,
       multiple: false,
-      options: KNOCK_REGIONS,
       env: "KNOCK_REGION",
+      parse: async (input) => parseRegion(input),
     }),
 
     // Hidden flags to use a different api url for development purposes.

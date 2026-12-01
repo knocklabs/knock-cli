@@ -1,6 +1,6 @@
 import { expect } from "@oclif/test";
 
-import { isSiteApiOrigin, siteFromAccessToken } from "@/lib/sites";
+import { parseRegion, siteFromAccessToken } from "@/lib/sites";
 
 const jwt = (payload: Record<string, unknown>) =>
   [
@@ -33,15 +33,16 @@ describe("lib/sites", () => {
     });
   });
 
-  describe("isSiteApiOrigin", () => {
-    it("accepts unset and known site origins", () => {
-      expect(isSiteApiOrigin()).to.equal(true);
-      expect(isSiteApiOrigin("https://control.knock.app")).to.equal(true);
-      expect(isSiteApiOrigin("https://control.eu.knock.app/")).to.equal(true);
+  describe("parseRegion", () => {
+    it("reads a region in any case, or a site id", () => {
+      expect(parseRegion("eu")).to.equal("eu");
+      expect(parseRegion(" EU ")).to.equal("eu");
+      expect(parseRegion("eu1")).to.equal("eu");
+      expect(parseRegion("US1")).to.equal("us");
     });
 
-    it("rejects a custom origin", () => {
-      expect(isSiteApiOrigin("http://localhost:4001")).to.equal(false);
+    it("explains an unknown region", () => {
+      expect(() => parseRegion("ap")).to.throw('Unknown region "ap"');
     });
   });
 });

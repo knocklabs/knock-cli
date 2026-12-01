@@ -156,6 +156,10 @@ describe("commands/whoami", () => {
   describe("given a region", () => {
     let baseURL: string | undefined;
 
+    beforeEach(() => {
+      baseURL = undefined;
+    });
+
     test
       .stub(Auth.prototype, "verify", (stub) =>
         stub.callsFake(function (this: any) {
