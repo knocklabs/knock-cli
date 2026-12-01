@@ -712,6 +712,37 @@ export default class ApiV1 {
     return this.put(`/broadcasts/${args.broadcastKey}/run`, data, { params });
   }
 
+  async archiveBroadcast({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<ArchiveBroadcastResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.delete(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}`,
+      { params },
+    );
+  }
+
+  async unarchiveBroadcast({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchiveBroadcastResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}/unarchive`,
+      {},
+      { params },
+    );
+  }
+
   // By resources: Guides
 
   async listGuides<A extends MaybeWithAnnotation>({
@@ -1597,6 +1628,16 @@ export type UpsertBroadcastResp<A extends MaybeWithAnnotation = unknown> = {
 };
 
 export type ValidateBroadcastResp = {
+  broadcast?: Broadcast.BroadcastData;
+  errors?: InputError[];
+};
+
+export type ArchiveBroadcastResp = {
+  result?: string;
+  errors?: InputError[];
+};
+
+export type UnarchiveBroadcastResp = {
   broadcast?: Broadcast.BroadcastData;
   errors?: InputError[];
 };

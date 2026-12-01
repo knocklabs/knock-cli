@@ -189,6 +189,44 @@ describe("lib/api-v1 archive, unarchive and discard", () => {
     });
   });
 
+  describe("archiveBroadcast", () => {
+    it("DELETEs /v1/broadcasts/spring-sale with environment and branch", async () => {
+      const scope = nock(API_ORIGIN)
+        .delete("/v1/broadcasts/spring-sale")
+        .query({ environment: "development", branch: "feature-branch" })
+        .reply(200, { result: "success" });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1.archiveBroadcast(
+        factory.props({
+          args: { broadcastKey: "spring-sale" },
+          flags: { environment: "development", branch: "feature-branch" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  });
+
+  describe("unarchiveBroadcast", () => {
+    it("PUTs /v1/broadcasts/spring-sale/unarchive with environment and branch", async () => {
+      const scope = nock(API_ORIGIN)
+        .put("/v1/broadcasts/spring-sale/unarchive", {})
+        .query({ environment: "development", branch: "feature-branch" })
+        .reply(200, { result: "success" });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1.unarchiveBroadcast(
+        factory.props({
+          args: { broadcastKey: "spring-sale" },
+          flags: { environment: "development", branch: "feature-branch" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  });
+
   describe("given a key with path characters", () => {
     it("encodes the key so the request can't reach another endpoint", async () => {
       const scope = nock(API_ORIGIN)
