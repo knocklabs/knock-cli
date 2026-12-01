@@ -2,6 +2,7 @@ import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
+import { formatScopeFlags } from "@/lib/helpers/command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 
@@ -16,10 +17,10 @@ archived with it in other environments. When the key was archived more than
 once, the most recent archive is restored.
 
 The workflow comes back inactive in every environment. Run \`knock workflow
-activate\` to turn it on again.
+activate\` in each environment to turn it on again.
 
-Unarchiving can't target a branch. Run \`knock branch exit\` first if you are
-on one.
+Unarchiving can't target a branch. Run \`knock branch exit\` first if you are on
+one.
 `;
 
   static flags = {
@@ -40,8 +41,9 @@ on one.
   static enableJsonFlag = true;
 
   async run(): Promise<ApiV1.UnarchiveWorkflowResp | void> {
-    const { workflowKey } = this.props.args;
-    const { branch, json } = this.props.flags;
+    const { args, flags } = this.props;
+    const { workflowKey } = args;
+    const { branch, json } = flags;
 
     if (branch) {
       this.error(
@@ -59,8 +61,12 @@ on one.
 
     this.log(
       `‣ Successfully unarchived workflow \`${workflowKey}\` across all environments. ` +
-        "It comes back inactive, so run `knock workflow activate` to turn it on again. " +
-        `Run \`knock workflow pull ${workflowKey}\` to get a local copy.`,
+        `It comes back inactive, so run \`knock workflow activate ${workflowKey} ${formatScopeFlags(
+          flags,
+        )}\` to turn it on again. ` +
+        `Run \`knock workflow pull ${workflowKey} ${formatScopeFlags(
+          flags,
+        )}\` to get a local copy.`,
     );
   }
 }
