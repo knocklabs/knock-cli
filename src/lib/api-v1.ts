@@ -729,6 +729,22 @@ export default class ApiV1 {
     return this.put(`/broadcasts/${args.broadcastKey}/run`, data, { params });
   }
 
+  async cancelBroadcast({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<CancelBroadcastResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}/cancel`,
+      {},
+      { params },
+    );
+  }
+
   async archiveBroadcast({
     args,
     flags,
@@ -1702,6 +1718,11 @@ export type UpsertBroadcastResp<A extends MaybeWithAnnotation = unknown> = {
 };
 
 export type ValidateBroadcastResp = {
+  broadcast?: Broadcast.BroadcastData;
+  errors?: InputError[];
+};
+
+export type CancelBroadcastResp = {
   broadcast?: Broadcast.BroadcastData;
   errors?: InputError[];
 };
