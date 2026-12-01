@@ -201,6 +201,40 @@ export default class ApiV1 {
 
   // By resources: Commits
 
+  async archiveWorkflow({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<ArchiveWorkflowResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.delete(`/workflows/${args.workflowKey}`, { params });
+  }
+
+  async unarchiveWorkflow({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchiveWorkflowResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(`/workflows/${args.workflowKey}/unarchive`, {}, { params });
+  }
+
+  async discardWorkflow({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardWorkflowResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(`/workflows/${args.workflowKey}/discard`, {}, { params });
+  }
+
   async listCommits({ flags }: Props): Promise<AxiosResponse<ListCommitResp>> {
     const params = prune({
       environment: flags.environment,
@@ -1266,6 +1300,21 @@ export type ValidateWorkflowResp = {
 };
 
 export type ActivateWorkflowResp = {
+  workflow?: Workflow.WorkflowData;
+  errors?: InputError[];
+};
+
+export type ArchiveWorkflowResp = {
+  result?: string;
+  errors?: InputError[];
+};
+
+export type UnarchiveWorkflowResp = {
+  workflow?: Workflow.WorkflowData;
+  errors?: InputError[];
+};
+
+export type DiscardWorkflowResp = {
   workflow?: Workflow.WorkflowData;
   errors?: InputError[];
 };
