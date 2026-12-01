@@ -132,6 +132,63 @@ describe("lib/api-v1 archive, unarchive and discard", () => {
     });
   });
 
+  describe("archiveGuide", () => {
+    it("DELETEs /v1/guides/welcome-banner with environment only", async () => {
+      const scope = nock(API_ORIGIN)
+        .delete("/v1/guides/welcome-banner")
+        .query({ environment: "development" })
+        .reply(200, { result: "success" });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1.archiveGuide(
+        factory.props({
+          args: { guideKey: "welcome-banner" },
+          flags: { environment: "development", branch: "feature-branch" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  });
+
+  describe("unarchiveGuide", () => {
+    it("PUTs /v1/guides/welcome-banner/unarchive with environment only", async () => {
+      const scope = nock(API_ORIGIN)
+        .put("/v1/guides/welcome-banner/unarchive", {})
+        .query({ environment: "development" })
+        .reply(200, { result: "success" });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1.unarchiveGuide(
+        factory.props({
+          args: { guideKey: "welcome-banner" },
+          flags: { environment: "development", branch: "feature-branch" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  });
+
+  describe("discardGuide", () => {
+    it("PUTs /v1/guides/welcome-banner/discard with environment and branch", async () => {
+      const scope = nock(API_ORIGIN)
+        .put("/v1/guides/welcome-banner/discard", {})
+        .query({ environment: "development", branch: "feature-branch" })
+        .reply(200, { result: "success" });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1.discardGuide(
+        factory.props({
+          args: { guideKey: "welcome-banner" },
+          flags: { environment: "development", branch: "feature-branch" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  });
+
   describe("given a key with path characters", () => {
     it("encodes the key so the request can't reach another endpoint", async () => {
       const scope = nock(API_ORIGIN)
