@@ -18,7 +18,7 @@ $ npm install -g @knocklabs/cli
 $ knock COMMAND
 running command...
 $ knock (--version)
-@knocklabs/cli/1.6.4 linux-x64 node-v24.22.3
+@knocklabs/cli/1.6.4 linux-x64 node-v24.23.0
 $ knock --help [COMMAND]
 USAGE
   $ knock COMMAND
@@ -33,6 +33,7 @@ USAGE
 * [`knock asset archive ASSETID`](#knock-asset-archive-assetid)
 * [`knock asset upload FILE`](#knock-asset-upload-file)
 * [`knock audience archive AUDIENCEKEY`](#knock-audience-archive-audiencekey)
+* [`knock audience discard AUDIENCEKEY`](#knock-audience-discard-audiencekey)
 * [`knock audience get AUDIENCEKEY`](#knock-audience-get-audiencekey)
 * [`knock audience list`](#knock-audience-list)
 * [`knock audience new`](#knock-audience-new)
@@ -47,6 +48,7 @@ USAGE
 * [`knock branch merge SLUG`](#knock-branch-merge-slug)
 * [`knock branch rebase SLUG`](#knock-branch-rebase-slug)
 * [`knock branch switch SLUG`](#knock-branch-switch-slug)
+* [`knock broadcast archive BROADCASTKEY`](#knock-broadcast-archive-broadcastkey)
 * [`knock broadcast get BROADCASTKEY`](#knock-broadcast-get-broadcastkey)
 * [`knock broadcast list`](#knock-broadcast-list)
 * [`knock broadcast new`](#knock-broadcast-new)
@@ -55,6 +57,7 @@ USAGE
 * [`knock broadcast push [BROADCASTKEY]`](#knock-broadcast-push-broadcastkey)
 * [`knock broadcast run BROADCASTKEY`](#knock-broadcast-run-broadcastkey)
 * [`knock broadcast send BROADCASTKEY`](#knock-broadcast-send-broadcastkey)
+* [`knock broadcast unarchive BROADCASTKEY`](#knock-broadcast-unarchive-broadcastkey)
 * [`knock broadcast validate [BROADCASTKEY]`](#knock-broadcast-validate-broadcastkey)
 * [`knock channel list`](#knock-channel-list)
 * [`knock commit`](#knock-commit)
@@ -73,6 +76,8 @@ USAGE
 * [`knock goal push [GOALKEY]`](#knock-goal-push-goalkey)
 * [`knock goal validate [GOALKEY]`](#knock-goal-validate-goalkey)
 * [`knock guide activate GUIDEKEY`](#knock-guide-activate-guidekey)
+* [`knock guide archive GUIDEKEY`](#knock-guide-archive-guidekey)
+* [`knock guide discard GUIDEKEY`](#knock-guide-discard-guidekey)
 * [`knock guide generate-types`](#knock-guide-generate-types)
 * [`knock guide get GUIDEKEY`](#knock-guide-get-guidekey)
 * [`knock guide list`](#knock-guide-list)
@@ -80,6 +85,7 @@ USAGE
 * [`knock guide open GUIDEKEY`](#knock-guide-open-guidekey)
 * [`knock guide pull [GUIDEKEY]`](#knock-guide-pull-guidekey)
 * [`knock guide push [GUIDEKEY]`](#knock-guide-push-guidekey)
+* [`knock guide unarchive GUIDEKEY`](#knock-guide-unarchive-guidekey)
 * [`knock guide validate [GUIDEKEY]`](#knock-guide-validate-guidekey)
 * [`knock help [COMMAND]`](#knock-help-command)
 * [`knock init`](#knock-init)
@@ -99,21 +105,26 @@ USAGE
 * [`knock message-type pull [MESSAGETYPEKEY]`](#knock-message-type-pull-messagetypekey)
 * [`knock message-type push [MESSAGETYPEKEY]`](#knock-message-type-push-messagetypekey)
 * [`knock message-type validate [MESSAGETYPEKEY]`](#knock-message-type-validate-messagetypekey)
+* [`knock partial archive PARTIALKEY`](#knock-partial-archive-partialkey)
+* [`knock partial discard PARTIALKEY`](#knock-partial-discard-partialkey)
 * [`knock partial get PARTIALKEY`](#knock-partial-get-partialkey)
 * [`knock partial list`](#knock-partial-list)
 * [`knock partial new`](#knock-partial-new)
 * [`knock partial open PARTIALKEY`](#knock-partial-open-partialkey)
 * [`knock partial pull [PARTIALKEY]`](#knock-partial-pull-partialkey)
 * [`knock partial push [PARTIALKEY]`](#knock-partial-push-partialkey)
+* [`knock partial unarchive PARTIALKEY`](#knock-partial-unarchive-partialkey)
 * [`knock partial validate [PARTIALKEY]`](#knock-partial-validate-partialkey)
 * [`knock pull`](#knock-pull)
 * [`knock push`](#knock-push)
 * [`knock reusable-request archive REUSABLEREQUESTKEY`](#knock-reusable-request-archive-reusablerequestkey)
+* [`knock reusable-request discard REUSABLEREQUESTKEY`](#knock-reusable-request-discard-reusablerequestkey)
 * [`knock reusable-request get REUSABLEREQUESTKEY`](#knock-reusable-request-get-reusablerequestkey)
 * [`knock reusable-request list`](#knock-reusable-request-list)
 * [`knock reusable-request new`](#knock-reusable-request-new)
 * [`knock reusable-request pull [REUSABLEREQUESTKEY]`](#knock-reusable-request-pull-reusablerequestkey)
 * [`knock reusable-request push [REUSABLEREQUESTKEY]`](#knock-reusable-request-push-reusablerequestkey)
+* [`knock reusable-request unarchive REUSABLEREQUESTKEY`](#knock-reusable-request-unarchive-reusablerequestkey)
 * [`knock reusable-request validate [REUSABLEREQUESTKEY]`](#knock-reusable-request-validate-reusablerequestkey)
 * [`knock schema pull [ITEMTYPE]`](#knock-schema-pull-itemtype)
 * [`knock schema push [ITEMTYPE]`](#knock-schema-push-itemtype)
@@ -143,6 +154,8 @@ USAGE
 * [`knock warehouse list`](#knock-warehouse-list)
 * [`knock whoami`](#knock-whoami)
 * [`knock workflow activate WORKFLOWKEY`](#knock-workflow-activate-workflowkey)
+* [`knock workflow archive WORKFLOWKEY`](#knock-workflow-archive-workflowkey)
+* [`knock workflow discard WORKFLOWKEY`](#knock-workflow-discard-workflowkey)
 * [`knock workflow generate-types`](#knock-workflow-generate-types)
 * [`knock workflow get WORKFLOWKEY`](#knock-workflow-get-workflowkey)
 * [`knock workflow list`](#knock-workflow-list)
@@ -151,6 +164,7 @@ USAGE
 * [`knock workflow pull [WORKFLOWKEY]`](#knock-workflow-pull-workflowkey)
 * [`knock workflow push [WORKFLOWKEY]`](#knock-workflow-push-workflowkey)
 * [`knock workflow run WORKFLOWKEY`](#knock-workflow-run-workflowkey)
+* [`knock workflow unarchive WORKFLOWKEY`](#knock-workflow-unarchive-workflowkey)
 * [`knock workflow validate [WORKFLOWKEY]`](#knock-workflow-validate-workflowkey)
 
 ## `knock agent [PROMPT]`
@@ -299,6 +313,43 @@ DESCRIPTION
 ```
 
 _See code: [src/commands/audience/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/audience/archive.ts)_
+
+## `knock audience discard AUDIENCEKEY`
+
+Discard the uncommitted changes to an audience in a given environment.
+
+```
+USAGE
+  $ knock audience discard AUDIENCEKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+    [--force]
+
+ARGUMENTS
+  AUDIENCEKEY  The key of the audience.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --force                  Skip the confirmation prompt.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Discard the uncommitted changes to an audience in a given environment.
+
+
+  Discards the uncommitted changes to an audience, returning it to its last
+  committed version. Only the given environment is changed.
+
+  This cannot be undone. The API refuses the discard when the audience has never
+  been committed.
+
+  Audiences aren't branched, so discard can't run from a branch. Run `knock
+  branch exit` first if you are on one.
+```
+
+_See code: [src/commands/audience/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/audience/discard.ts)_
 
 ## `knock audience get AUDIENCEKEY`
 
@@ -580,6 +631,44 @@ FLAGS
 
 _See code: [src/commands/branch/switch.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/branch/switch.ts)_
 
+## `knock broadcast archive BROADCASTKEY`
+
+Archive a broadcast in a given environment.
+
+```
+USAGE
+  $ knock broadcast archive BROADCASTKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+    [--broadcasts-dir <value>] [--force]
+
+ARGUMENTS
+  BROADCASTKEY  The key of the broadcast to archive.
+
+FLAGS
+  --branch=<value>          The slug of the branch to use.
+  --broadcasts-dir=<value>  The directory to look in for a local copy of the broadcast. Defaults to the broadcasts
+                            directory in your knock dir.
+  --environment=<value>     (required) The environment to use.
+  --force                   Skip the confirmation prompt. A local copy of the broadcast, if found, is still removed.
+  --service-token=<value>   The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Archive a broadcast in a given environment.
+
+
+  Archives a broadcast in a given environment or branch. A broadcast lives in
+  one environment, so no other environment is changed. Restore it with `knock
+  broadcast unarchive`.
+
+  If a local copy exists in <knock dir>/broadcasts/<key> (or in
+  --broadcasts-dir), that directory is removed so a later push does not create
+  the broadcast again. Any changes in it that you haven't pushed are lost.
+```
+
+_See code: [src/commands/broadcast/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/broadcast/archive.ts)_
+
 ## `knock broadcast get BROADCASTKEY`
 
 Display a single broadcast from an environment.
@@ -754,6 +843,36 @@ DESCRIPTION
 ```
 
 _See code: [src/commands/broadcast/send.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/broadcast/send.ts)_
+
+## `knock broadcast unarchive BROADCASTKEY`
+
+Unarchive a broadcast in a given environment.
+
+```
+USAGE
+  $ knock broadcast unarchive BROADCASTKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+
+ARGUMENTS
+  BROADCASTKEY  The original key of the archived broadcast.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Unarchive a broadcast in a given environment.
+
+
+  Restores an archived broadcast in a given environment or branch by its
+  original key. When the key was archived more than once, the most recent
+  archive is restored.
+```
+
+_See code: [src/commands/broadcast/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/broadcast/unarchive.ts)_
 
 ## `knock broadcast validate [BROADCASTKEY]`
 
@@ -1169,6 +1288,81 @@ DESCRIPTION
 
 _See code: [src/commands/guide/activate.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/guide/activate.ts)_
 
+## `knock guide archive GUIDEKEY`
+
+Archive a guide (affects ALL environments).
+
+```
+USAGE
+  $ knock guide archive GUIDEKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+    [--guides-dir <value>] [--force]
+
+ARGUMENTS
+  GUIDEKEY  The key of the guide to archive.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --force                  Skip the confirmation prompt. A local copy of the guide, if found, is still removed.
+  --guides-dir=<value>     The directory to look in for a local copy of the guide. Defaults to the guides directory in
+                           your knock dir.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Archive a guide (affects ALL environments).
+
+
+  WARNING: Archiving a guide affects ALL environments, not only the one you
+  pass. The guide is archived in every environment and its key is freed, so a
+  new guide can use it. Restore it with `knock guide unarchive`.
+
+  Archiving can't target a branch. Run `knock branch exit` first if you are on
+  one.
+
+  If a local copy exists in <knock dir>/guides/<key> (or in --guides-dir), that
+  directory is removed so a later push does not create the guide again. Any
+  changes in it that you haven't pushed are lost.
+```
+
+_See code: [src/commands/guide/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/guide/archive.ts)_
+
+## `knock guide discard GUIDEKEY`
+
+Discard the uncommitted changes to a guide in a given environment.
+
+```
+USAGE
+  $ knock guide discard GUIDEKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+    [--force]
+
+ARGUMENTS
+  GUIDEKEY  The key of the guide.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --force                  Skip the confirmation prompt.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Discard the uncommitted changes to a guide in a given environment.
+
+
+  Discards the uncommitted changes to a guide, returning it to its last
+  committed version. Only the given environment or branch is changed.
+
+  This cannot be undone. The API refuses the discard when the guide has never
+  been committed.
+```
+
+_See code: [src/commands/guide/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/guide/discard.ts)_
+
 ## `knock guide generate-types`
 
 Generate types for all guides in an environment and write them to a file.
@@ -1323,6 +1517,42 @@ FLAGS
 ```
 
 _See code: [src/commands/guide/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/guide/push.ts)_
+
+## `knock guide unarchive GUIDEKEY`
+
+Unarchive a guide (affects ALL environments).
+
+```
+USAGE
+  $ knock guide unarchive GUIDEKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+
+ARGUMENTS
+  GUIDEKEY  The original key of the archived guide.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Unarchive a guide (affects ALL environments).
+
+
+  Restores an archived guide by its original key, along with every copy archived
+  with it in other environments. When the key was archived more than once, the
+  most recent archive is restored.
+
+  The guide comes back inactive in every environment. Run `knock guide activate`
+  in each environment to turn it on again.
+
+  Unarchiving can't target a branch. Run `knock branch exit` first if you are on
+  one.
+```
+
+_See code: [src/commands/guide/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/guide/unarchive.ts)_
 
 ## `knock guide validate [GUIDEKEY]`
 
@@ -1709,6 +1939,81 @@ FLAGS
 
 _See code: [src/commands/message-type/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/message-type/validate.ts)_
 
+## `knock partial archive PARTIALKEY`
+
+Archive a partial (affects ALL environments).
+
+```
+USAGE
+  $ knock partial archive PARTIALKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+    [--partials-dir <value>] [--force]
+
+ARGUMENTS
+  PARTIALKEY  The key of the partial to archive.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --force                  Skip the confirmation prompt. A local copy of the partial, if found, is still removed.
+  --partials-dir=<value>   The directory to look in for a local copy of the partial. Defaults to the partials directory
+                           in your knock dir.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Archive a partial (affects ALL environments).
+
+
+  WARNING: Archiving a partial affects ALL environments, not only the one you
+  pass. The partial is archived in every environment and its key is freed, so a
+  new partial can use it. Restore it with `knock partial unarchive`.
+
+  Archiving can't target a branch. Run `knock branch exit` first if you are on
+  one.
+
+  If a local copy exists in <knock dir>/partials/<key> (or in --partials-dir),
+  that directory is removed so a later push does not create the partial again.
+  Any changes in it that you haven't pushed are lost.
+```
+
+_See code: [src/commands/partial/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/partial/archive.ts)_
+
+## `knock partial discard PARTIALKEY`
+
+Discard the uncommitted changes to a partial in a given environment.
+
+```
+USAGE
+  $ knock partial discard PARTIALKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+    [--force]
+
+ARGUMENTS
+  PARTIALKEY  The key of the partial.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --force                  Skip the confirmation prompt.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Discard the uncommitted changes to a partial in a given environment.
+
+
+  Discards the uncommitted changes to a partial, returning it to its last
+  committed version. Only the given environment or branch is changed.
+
+  This cannot be undone. The API refuses the discard when the partial has never
+  been committed.
+```
+
+_See code: [src/commands/partial/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/partial/discard.ts)_
+
 ## `knock partial get PARTIALKEY`
 
 Display a single partial from an environment.
@@ -1843,6 +2148,39 @@ FLAGS
 
 _See code: [src/commands/partial/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/partial/push.ts)_
 
+## `knock partial unarchive PARTIALKEY`
+
+Unarchive a partial (affects ALL environments).
+
+```
+USAGE
+  $ knock partial unarchive PARTIALKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+
+ARGUMENTS
+  PARTIALKEY  The original key of the archived partial.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Unarchive a partial (affects ALL environments).
+
+
+  Restores an archived partial by its original key, along with every copy
+  archived with it in other environments. When the key was archived more than
+  once, the most recent archive is restored.
+
+  Unarchiving can't target a branch. Run `knock branch exit` first if you are on
+  one.
+```
+
+_See code: [src/commands/partial/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/partial/unarchive.ts)_
+
 ## `knock partial validate [PARTIALKEY]`
 
 Validate one or more partials from a local file system.
@@ -1914,16 +2252,19 @@ Archive a reusable request (affects ALL environments).
 ```
 USAGE
   $ knock reusable-request archive REUSABLEREQUESTKEY --environment <value> [--json] [--service-token <value>] [--branch
-    <value>] [--force]
+    <value>] [--reusable-requests-dir <value>] [--force]
 
 ARGUMENTS
   REUSABLEREQUESTKEY  The key of the reusable request to archive.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
-  --environment=<value>    (required) The environment to use.
-  --force                  Skip confirmation prompt.
-  --service-token=<value>  The service token to authenticate with.
+  --branch=<value>                 The slug of the branch to use.
+  --environment=<value>            (required) The environment to use.
+  --force                          Skip the confirmation prompt. A local copy of the reusable request, if found, is
+                                   still removed.
+  --reusable-requests-dir=<value>  The directory to look in for a local copy of the reusable request. Defaults to the
+                                   reusable-requests directory in your knock dir.
+  --service-token=<value>          The service token to authenticate with.
 
 GLOBAL FLAGS
   --json  Format output as json.
@@ -1932,14 +2273,53 @@ DESCRIPTION
   Archive a reusable request (affects ALL environments).
 
 
-  WARNING: Archiving a reusable request affects ALL environments and cannot be undone.
-  Use this command with caution.
+  WARNING: Archiving a reusable request affects ALL environments. Restore it with
+  `knock reusable-request unarchive`.
 
-  If a local copy exists at <knock dir>/reusable-requests/<key>, that directory
-  is removed so a later push does not create the reusable request again.
+  Archiving can't target a branch. Run `knock branch exit` first if you are on
+  one.
+
+  If a local copy exists in <knock dir>/reusable-requests/<key> (or in
+  --reusable-requests-dir), that directory is removed so a later push does not
+  create the reusable request again. Any changes in it that you haven't pushed
+  are lost.
 ```
 
 _See code: [src/commands/reusable-request/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/reusable-request/archive.ts)_
+
+## `knock reusable-request discard REUSABLEREQUESTKEY`
+
+Discard the uncommitted changes to a reusable request in a given environment.
+
+```
+USAGE
+  $ knock reusable-request discard REUSABLEREQUESTKEY --environment <value> [--json] [--service-token <value>] [--branch
+    <value>] [--force]
+
+ARGUMENTS
+  REUSABLEREQUESTKEY  The key of the reusable request.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --force                  Skip the confirmation prompt.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Discard the uncommitted changes to a reusable request in a given environment.
+
+
+  Discards the uncommitted changes to a reusable request, returning it to its
+  last committed version. Only the given environment or branch is changed.
+
+  This cannot be undone. The API refuses the discard when the reusable request
+  has never been committed.
+```
+
+_See code: [src/commands/reusable-request/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/reusable-request/discard.ts)_
 
 ## `knock reusable-request get REUSABLEREQUESTKEY`
 
@@ -2065,6 +2445,40 @@ GLOBAL FLAGS
 ```
 
 _See code: [src/commands/reusable-request/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/reusable-request/push.ts)_
+
+## `knock reusable-request unarchive REUSABLEREQUESTKEY`
+
+Unarchive a reusable request (affects ALL environments).
+
+```
+USAGE
+  $ knock reusable-request unarchive REUSABLEREQUESTKEY --environment <value> [--json] [--service-token <value>] [--branch
+    <value>]
+
+ARGUMENTS
+  REUSABLEREQUESTKEY  The original key of the archived reusable request.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Unarchive a reusable request (affects ALL environments).
+
+
+  Restores an archived reusable request by its original key, along with every
+  copy archived with it in other environments. When the key was archived more
+  than once, the most recent archive is restored.
+
+  Unarchiving can't target a branch. Run `knock branch exit` first if you are on
+  one.
+```
+
+_See code: [src/commands/reusable-request/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/reusable-request/unarchive.ts)_
 
 ## `knock reusable-request validate [REUSABLEREQUESTKEY]`
 
@@ -2725,6 +3139,81 @@ DESCRIPTION
 
 _See code: [src/commands/workflow/activate.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/workflow/activate.ts)_
 
+## `knock workflow archive WORKFLOWKEY`
+
+Archive a workflow (affects ALL environments).
+
+```
+USAGE
+  $ knock workflow archive WORKFLOWKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+    [--workflows-dir <value>] [--force]
+
+ARGUMENTS
+  WORKFLOWKEY  The key of the workflow to archive.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --force                  Skip the confirmation prompt. A local copy of the workflow, if found, is still removed.
+  --service-token=<value>  The service token to authenticate with.
+  --workflows-dir=<value>  The directory to look in for a local copy of the workflow. Defaults to the workflows
+                           directory in your knock dir.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Archive a workflow (affects ALL environments).
+
+
+  WARNING: Archiving a workflow affects ALL environments, not only the one you
+  pass. The workflow is archived in every environment and its key is freed, so a
+  new workflow can use it. Restore it with `knock workflow unarchive`.
+
+  Archiving can't target a branch. Run `knock branch exit` first if you are on
+  one.
+
+  If a local copy exists in <knock dir>/workflows/<key> (or in --workflows-dir),
+  that directory is removed so a later push does not create the workflow again.
+  Any changes in it that you haven't pushed are lost.
+```
+
+_See code: [src/commands/workflow/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/workflow/archive.ts)_
+
+## `knock workflow discard WORKFLOWKEY`
+
+Discard the uncommitted changes to a workflow in a given environment.
+
+```
+USAGE
+  $ knock workflow discard WORKFLOWKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+    [--force]
+
+ARGUMENTS
+  WORKFLOWKEY  The key of the workflow.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --force                  Skip the confirmation prompt.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Discard the uncommitted changes to a workflow in a given environment.
+
+
+  Discards the uncommitted changes to a workflow, returning it to its last
+  committed version. Only the given environment or branch is changed.
+
+  This cannot be undone. The API refuses the discard when the workflow has never
+  been committed.
+```
+
+_See code: [src/commands/workflow/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/workflow/discard.ts)_
+
 ## `knock workflow generate-types`
 
 Generate types for all workflows in an environment and write them to a file.
@@ -2904,6 +3393,42 @@ FLAGS
 ```
 
 _See code: [src/commands/workflow/run.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/workflow/run.ts)_
+
+## `knock workflow unarchive WORKFLOWKEY`
+
+Unarchive a workflow (affects ALL environments).
+
+```
+USAGE
+  $ knock workflow unarchive WORKFLOWKEY --environment <value> [--json] [--service-token <value>] [--branch <value>]
+
+ARGUMENTS
+  WORKFLOWKEY  The original key of the archived workflow.
+
+FLAGS
+  --branch=<value>         The slug of the branch to use.
+  --environment=<value>    (required) The environment to use.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Unarchive a workflow (affects ALL environments).
+
+
+  Restores an archived workflow by its original key, along with every copy
+  archived with it in other environments. When the key was archived more than
+  once, the most recent archive is restored.
+
+  The workflow comes back inactive in every environment. Run `knock workflow
+  activate` in each environment to turn it on again.
+
+  Unarchiving can't target a branch. Run `knock branch exit` first if you are on
+  one.
+```
+
+_See code: [src/commands/workflow/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.6.4/src/commands/workflow/unarchive.ts)_
 
 ## `knock workflow validate [WORKFLOWKEY]`
 
