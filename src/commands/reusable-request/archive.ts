@@ -1,17 +1,15 @@
-import * as path from "node:path";
-
 import { Args, Flags } from "@oclif/core";
-import * as fs from "fs-extra";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
 import * as CustomFlags from "@/lib/helpers/flag";
+import {
+  findLocalResourceDir,
+  removeLocalResourceDir,
+} from "@/lib/helpers/local-resource-dir";
 import { withSpinner } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
-
-// Same directory name `knock pull` uses for this resource.
-const LOCAL_REUSABLE_REQUESTS_DIR = "reusable-requests";
-const REUSABLE_REQUEST_JSON = "reusable_request.json";
+import { REUSABLE_REQUEST_JSON } from "@/lib/marshal/reusable-request";
 
 export default class ReusableRequestArchive extends BaseCommand<
   typeof ReusableRequestArchive
@@ -19,11 +17,16 @@ export default class ReusableRequestArchive extends BaseCommand<
   static summary = "Archive a reusable request (affects ALL environments).";
 
   static description = `
-WARNING: Archiving a reusable request affects ALL environments and cannot be undone.
-Use this command with caution.
+WARNING: Archiving a reusable request affects ALL environments. Restore it with
+\`knock reusable-request unarchive\`.
 
-If a local copy exists at <knock dir>/reusable-requests/<key>, that directory
-is removed so a later push does not create the reusable request again.
+Archiving can't target a branch. Run \`knock branch exit\` first if you are on
+one.
+
+If a local copy exists in <knock dir>/reusable-requests/<key> (or in
+--reusable-requests-dir), that directory is removed so a later push does not
+create the reusable request again. Any changes in it that you haven't pushed
+are lost.
 `;
 
   static flags = {
@@ -32,8 +35,13 @@ is removed so a later push does not create the reusable request again.
       summary: "The environment to use.",
     }),
     branch: CustomFlags.branch,
+    "reusable-requests-dir": CustomFlags.dirPath({
+      summary:
+        "The directory to look in for a local copy of the reusable request. Defaults to the reusable-requests directory in your knock dir.",
+    }),
     force: Flags.boolean({
-      summary: "Skip confirmation prompt.",
+      summary:
+        "Skip the confirmation prompt. A local copy of the reusable request, if found, is still removed.",
     }),
   };
 
@@ -48,7 +56,17 @@ is removed so a later push does not create the reusable request again.
 
   async run(): Promise<ApiV1.ArchiveReusableRequestResp | void> {
     const { reusableRequestKey } = this.props.args;
-    const { force, json } = this.props.flags;
+    const { branch, force, json } = this.props.flags;
+
+    // The API archives every copy of the key and refuses a branch, so don't
+    // let a branch (including one from the branch file) look like it scopes
+    // the archive.
+    if (branch) {
+      this.error(
+        `Archiving a reusable request affects every environment, so it can't run from the \`${branch}\` branch. ` +
+          "Run `knock branch exit` and try again.",
+      );
+    }
 
     if (json && !force) {
       this.error(
@@ -56,15 +74,21 @@ is removed so a later push does not create the reusable request again.
       );
     }
 
-    const localDir = await this.localReusableRequestDir(reusableRequestKey);
+    const localDir = await findLocalResourceDir({
+      projectConfig: this.projectConfig,
+      resourceType: "reusable_request",
+      key: reusableRequestKey,
+      jsonFile: REUSABLE_REQUEST_JSON,
+      resourcesDir: this.props.flags["reusable-requests-dir"],
+    });
 
     if (!force) {
       const localNote = localDir
-        ? `\nThe local directory at ${localDir} will also be removed so a later push does not create it again.`
+        ? `\nThe local directory at ${localDir} will also be removed so a later push does not create it again. Any changes in it that you haven't pushed will be lost.`
         : "";
       const confirmed = await promptToConfirm(
-        `WARNING: Archiving reusable request \`${reusableRequestKey}\` will affect ALL environments.\n` +
-          `This action cannot be undone.${localNote} Continue?`,
+        `WARNING: Archiving reusable request \`${reusableRequestKey}\` will affect ALL environments.${localNote} Continue?`,
+        { requireInteractive: true },
       );
       if (!confirmed) {
         this.error("Archive cancelled.");
@@ -76,7 +100,14 @@ is removed so a later push does not create the reusable request again.
       { action: `‣ Archiving reusable request \`${reusableRequestKey}\`` },
     );
 
-    const removedLocalDir = await this.removeLocalReusableRequestDir(localDir);
+    const removal = await removeLocalResourceDir(localDir);
+    if (!removal.removed && removal.error) {
+      this.warn(
+        `Could not remove local directory at ${localDir}. A later push will create this reusable request again. ${removal.error.message}`,
+      );
+    }
+
+    const removedLocalDir = removal.removed;
 
     if (json) {
       if (removedLocalDir && localDir) {
@@ -96,43 +127,6 @@ is removed so a later push does not create the reusable request again.
       this.log(
         `‣ Removed local directory at ${localDir} so a later push does not create it again.`,
       );
-    }
-  }
-
-  // A pulled reusable request lives at <knock dir>/reusable-requests/<key>.
-  // Leaving it in place makes the next `knock push` create the request again.
-  private async localReusableRequestDir(
-    key: string,
-  ): Promise<string | undefined> {
-    const knockDir = this.projectConfig?.knockDir;
-    if (!knockDir) return undefined;
-
-    const dirPath = path.resolve(
-      process.cwd(),
-      knockDir,
-      LOCAL_REUSABLE_REQUESTS_DIR,
-      key,
-    );
-    const jsonPath = path.join(dirPath, REUSABLE_REQUEST_JSON);
-
-    return (await fs.pathExists(jsonPath)) ? dirPath : undefined;
-  }
-
-  private async removeLocalReusableRequestDir(
-    dirPath: string | undefined,
-  ): Promise<boolean> {
-    if (!dirPath) return false;
-
-    try {
-      await fs.remove(dirPath);
-      return true;
-    } catch (error) {
-      this.warn(
-        `Could not remove local directory at ${dirPath}. A later push will create this reusable request again. ${
-          (error as Error).message
-        }`,
-      );
-      return false;
     }
   }
 }
