@@ -491,6 +491,51 @@ export default class ApiV1 {
     });
   }
 
+  async archivePartial({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<ArchivePartialResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.delete(
+      `/partials/${encodeURIComponent(String(args.partialKey))}`,
+      { params },
+    );
+  }
+
+  async unarchivePartial({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchivePartialResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(
+      `/partials/${encodeURIComponent(String(args.partialKey))}/unarchive`,
+      {},
+      { params },
+    );
+  }
+
+  async discardPartial({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardPartialResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/partials/${encodeURIComponent(String(args.partialKey))}/discard`,
+      {},
+      { params },
+    );
+  }
+
   // By resources: Message types
 
   async listMessageTypes<A extends MaybeWithAnnotation>({
@@ -1397,6 +1442,21 @@ export type UpsertPartialResp<A extends MaybeWithAnnotation = unknown> = {
 };
 
 export type ValidatePartialResp = {
+  partial?: Partial.PartialData;
+  errors?: InputError[];
+};
+
+export type ArchivePartialResp = {
+  result?: string;
+  errors?: InputError[];
+};
+
+export type UnarchivePartialResp = {
+  partial?: Partial.PartialData;
+  errors?: InputError[];
+};
+
+export type DiscardPartialResp = {
   partial?: Partial.PartialData;
   errors?: InputError[];
 };
