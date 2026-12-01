@@ -264,4 +264,23 @@ describe("lib/api-v1 archive, unarchive and discard", () => {
       expect(scope.isDone()).to.equal(true);
     });
   });
+
+  describe("given a key with path characters", () => {
+    it("encodes the key so the request can't reach another endpoint", async () => {
+      const scope = nock(API_ORIGIN)
+        .delete("/v1/workflows/..%2Fpartials%2Ffoo")
+        .query({ environment: "development" })
+        .reply(200, { result: "success" });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1.archiveWorkflow(
+        factory.props({
+          args: { workflowKey: "../partials/foo" },
+          flags: { environment: "development" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  });
 });

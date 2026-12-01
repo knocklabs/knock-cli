@@ -9,6 +9,7 @@ import * as sinon from "sinon";
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
+import { terminal } from "@/lib/helpers/ux";
 
 const currCwd = process.cwd();
 
@@ -46,8 +47,6 @@ describe("commands/reusable-request/archive", () => {
         "fetch-user",
         "--environment",
         "development",
-        "--branch",
-        "my-feature-branch-123",
         "--force",
       ])
       .it("calls apiV1 archiveReusableRequest", () => {
@@ -56,9 +55,32 @@ describe("commands/reusable-request/archive", () => {
           sinon.match(
             ({ args, flags }) =>
               args.reusableRequestKey === "fetch-user" &&
-              flags.environment === "development" &&
-              flags.branch === "my-feature-branch-123",
+              flags.environment === "development",
           ),
+        );
+      });
+  });
+
+  describe("given a branch", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "archiveReusableRequest", (stub) =>
+        stub.resolves(factory.resp({ data: { result: "success" } })),
+      )
+      .stdout()
+      .command([
+        "reusable-request archive",
+        "fetch-user",
+        "--environment",
+        "development",
+        "--branch",
+        "my-feature-branch-123",
+        "--force",
+      ])
+      .catch(/can't run from the `my-feature-branch-123` branch/)
+      .it("does not archive", () => {
+        sinon.assert.notCalled(
+          KnockApiV1.prototype.archiveReusableRequest as sinon.SinonStub,
         );
       });
   });
@@ -113,6 +135,7 @@ describe("commands/reusable-request/archive", () => {
       .stub(KnockApiV1.prototype, "archiveReusableRequest", (stub) =>
         stub.resolves(factory.resp({ data: { result: "success" } })),
       )
+      .stub(terminal, "isInteractive", (stub) => stub.returns(true))
       .stub(enquirer.prototype, "prompt", (stub) =>
         stub.resolves({ input: false }),
       )

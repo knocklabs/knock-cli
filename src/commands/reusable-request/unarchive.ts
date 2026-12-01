@@ -2,6 +2,7 @@ import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
+import { formatScopeFlags } from "@/lib/helpers/command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 
@@ -15,8 +16,8 @@ Restores an archived reusable request by its original key, along with every
 copy archived with it in other environments. When the key was archived more
 than once, the most recent archive is restored.
 
-Unarchiving can't target a branch. Run \`knock branch exit\` first if you are
-on one.
+Unarchiving can't target a branch. Run \`knock branch exit\` first if you are on
+one.
 `;
 
   static flags = {
@@ -37,8 +38,9 @@ on one.
   static enableJsonFlag = true;
 
   async run(): Promise<ApiV1.UnarchiveReusableRequestResp | void> {
-    const { reusableRequestKey } = this.props.args;
-    const { branch, json } = this.props.flags;
+    const { args, flags } = this.props;
+    const { reusableRequestKey } = args;
+    const { branch, json } = flags;
 
     if (branch) {
       this.error(
@@ -56,7 +58,9 @@ on one.
 
     this.log(
       `‣ Successfully unarchived reusable request \`${reusableRequestKey}\` across all environments. ` +
-        `Run \`knock reusable-request pull ${reusableRequestKey}\` to get a local copy.`,
+        `Run \`knock reusable-request pull ${reusableRequestKey} ${formatScopeFlags(
+          flags,
+        )}\` to get a local copy.`,
     );
   }
 }

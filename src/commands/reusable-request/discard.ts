@@ -2,7 +2,7 @@ import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
-import { formatCommandScope } from "@/lib/helpers/command";
+import { formatCommandScope, formatScopeFlags } from "@/lib/helpers/command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
@@ -28,7 +28,7 @@ has never been committed.
     }),
     branch: CustomFlags.branch,
     force: Flags.boolean({
-      summary: "Skip confirmation prompt.",
+      summary: "Skip the confirmation prompt.",
     }),
   };
 
@@ -53,6 +53,7 @@ has never been committed.
     if (!flags.force) {
       const confirmed = await promptToConfirm(
         `Discard the uncommitted changes to reusable request \`${reusableRequestKey}\` in ${scope}? This cannot be undone.`,
+        { requireInteractive: true },
       );
       if (!confirmed) {
         this.error("Discard cancelled.");
@@ -70,7 +71,9 @@ has never been committed.
 
     this.log(
       `‣ Successfully discarded the uncommitted changes to reusable request \`${reusableRequestKey}\` in ${scope}. ` +
-        `Run \`knock reusable-request pull ${reusableRequestKey}\` to update your local copy.`,
+        `Run \`knock reusable-request pull ${reusableRequestKey} ${formatScopeFlags(
+          flags,
+        )}\` to update your local copy.`,
     );
   }
 }
