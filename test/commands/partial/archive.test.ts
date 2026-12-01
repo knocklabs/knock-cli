@@ -9,6 +9,7 @@ import * as sinon from "sinon";
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
+import { terminal } from "@/lib/helpers/ux";
 
 const currCwd = process.cwd();
 
@@ -134,6 +135,7 @@ describe("commands/partial/archive", () => {
       .stub(KnockApiV1.prototype, "archivePartial", (stub) =>
         stub.resolves(factory.resp({ data: {} })),
       )
+      .stub(terminal, "isInteractive", (stub) => stub.returns(true))
       .stub(enquirer.prototype, "prompt", (stub) =>
         stub.resolves({ input: false }),
       )
@@ -209,6 +211,135 @@ describe("commands/partial/archive", () => {
         const dirPath = path.resolve(sandboxDir, "knock", "partials", "footer");
         expect(fs.pathExistsSync(dirPath)).to.equal(false);
         expect(ctx.stdout).to.include("Removed local directory");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "archivePartial", (stub) =>
+        stub.resolves(factory.resp({ data: { result: "success" } })),
+      )
+      .stdout()
+      .do(() => {
+        const dirPath = path.resolve(sandboxDir, "knock", "partials", "footer");
+        fs.ensureDirSync(dirPath);
+        fs.writeJsonSync(path.resolve(dirPath, "partial.json"), {
+          name: "footer",
+        });
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "knock",
+        });
+        fs.ensureDirSync(path.resolve(sandboxDir, "src"));
+        process.chdir(path.resolve(sandboxDir, "src"));
+      })
+      .command([
+        "partial archive",
+        "footer",
+        "--environment",
+        "development",
+        "--force",
+      ])
+      .it(
+        "removes the local directory when run from a subdirectory of the project",
+        (ctx) => {
+          const dirPath = path.resolve(
+            sandboxDir,
+            "knock",
+            "partials",
+            "footer",
+          );
+          expect(fs.pathExistsSync(dirPath)).to.equal(false);
+          expect(ctx.stdout).to.include("Removed local directory");
+        },
+      );
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "archivePartial", (stub) =>
+        stub.resolves(factory.resp({ data: { result: "success" } })),
+      )
+      .stdout()
+      .do(() => {
+        const dirPath = path.resolve(sandboxDir, "custom", "footer");
+        fs.ensureDirSync(dirPath);
+        fs.writeJsonSync(path.resolve(dirPath, "partial.json"), {
+          name: "footer",
+        });
+      })
+      .command([
+        "partial archive",
+        "footer",
+        "--environment",
+        "development",
+        "--force",
+        "--partials-dir",
+        "custom",
+      ])
+      .it(
+        "removes the local directory in the --partials-dir directory",
+        (ctx) => {
+          const dirPath = path.resolve(sandboxDir, "custom", "footer");
+          expect(fs.pathExistsSync(dirPath)).to.equal(false);
+          expect(ctx.stdout).to.include("Removed local directory");
+        },
+      );
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "archivePartial", (stub) =>
+        stub.resolves(factory.resp({ data: { result: "success" } })),
+      )
+      .stdout()
+      .do(() => {
+        const dirPath = path.resolve(sandboxDir, "knock", "partials", "footer");
+        fs.ensureDirSync(dirPath);
+        fs.writeJsonSync(path.resolve(dirPath, "partial.json"), {
+          name: "footer",
+        });
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "knock",
+        });
+      })
+      .command([
+        "partial archive",
+        "footer",
+        "--environment",
+        "development",
+        "--force",
+        "--json",
+      ])
+      .it("returns the removed local directory with --json", (ctx) => {
+        const dirPath = path.resolve(sandboxDir, "knock", "partials", "footer");
+        expect(JSON.parse(ctx.stdout)).to.deep.equal({
+          result: "success",
+          local_dir_removed: dirPath,
+        });
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "archivePartial", (stub) =>
+        stub.resolves(factory.resp({ data: { result: "success" } })),
+      )
+      .stdout()
+      .do(() => {
+        const dirPath = path.resolve(sandboxDir, "knock", "partials", "footer");
+        fs.ensureDirSync(dirPath);
+        fs.writeFileSync(path.resolve(dirPath, "notes.txt"), "keep me");
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "knock",
+        });
+      })
+      .command([
+        "partial archive",
+        "footer",
+        "--environment",
+        "development",
+        "--force",
+      ])
+      .it("keeps a directory that has no partial.json", (ctx) => {
+        const dirPath = path.resolve(sandboxDir, "knock", "partials", "footer");
+        expect(fs.pathExistsSync(dirPath)).to.equal(true);
+        expect(ctx.stdout).to.not.include("Removed local directory");
       });
   });
 });
