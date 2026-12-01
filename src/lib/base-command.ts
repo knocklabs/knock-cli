@@ -10,6 +10,7 @@ import {
   ProjectConfig,
 } from "./helpers/project-config";
 import * as RunContext from "./run-context";
+import { KNOCK_REGIONS, KnockRegion, siteForRegion } from "./sites";
 import {
   OAuthTokenContext,
   ServiceTokenContext,
@@ -128,13 +129,23 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     const userConfig = this.configStore.get();
     const session = userConfig.userSession;
 
+    // --api-origin (for development) wins over --region, which wins over the config.
+    const region = this.props.flags.region as KnockRegion | undefined;
+    const regionSite = region ? siteForRegion(region) : undefined;
+    const apiOrigin =
+      this.props.flags["api-origin"] ??
+      regionSite?.apiOrigin ??
+      userConfig.apiOrigin;
+    const dashboardOrigin =
+      regionSite?.dashboardOrigin ?? userConfig.dashboardOrigin;
+
     // If the user has a session and a service token is not provided, use the session.
     if (session && !this.props.flags["service-token"]) {
       return sessionWithDefaultOrigins({
         type: "oauth",
         session,
-        apiOrigin: this.props.flags["api-origin"] ?? userConfig.apiOrigin,
-        dashboardOrigin: userConfig.dashboardOrigin,
+        apiOrigin,
+        dashboardOrigin,
         authOrigin: userConfig.authOrigin,
       }) as OAuthTokenContext;
     }
@@ -143,8 +154,8 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     return sessionWithDefaultOrigins({
       type: "service",
       token: this.props.flags["service-token"] ?? userConfig.serviceToken,
-      apiOrigin: this.props.flags["api-origin"] ?? userConfig.apiOrigin,
-      dashboardOrigin: userConfig.dashboardOrigin,
+      apiOrigin,
+      dashboardOrigin,
       authOrigin: userConfig.authOrigin,
     }) as ServiceTokenContext;
   }
@@ -239,6 +250,15 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
       required: false,
       multiple: false,
       env: "KNOCK_SERVICE_TOKEN",
+    }),
+
+    // Service tokens carry no region, so EU accounts need this outside of `knock login`.
+    region: Flags.string({
+      summary: "The Knock region your account is in.",
+      required: false,
+      multiple: false,
+      options: KNOCK_REGIONS,
+      env: "KNOCK_REGION",
     }),
 
     // Hidden flags to use a different api url for development purposes.

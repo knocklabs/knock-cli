@@ -153,4 +153,34 @@ describe("commands/whoami", () => {
   describe("given no service token flag", () => {
     test.command(["whoami"]).exit(2).it("exits with status 2");
   });
+  describe("given a region", () => {
+    let baseURL: string | undefined;
+
+    test
+      .stub(Auth.prototype, "verify", (stub) =>
+        stub.callsFake(function (this: any) {
+          baseURL = this._client.baseURL;
+          return Promise.resolve(serviceTokenData);
+        }),
+      )
+      .stdout()
+      .command(["whoami", "--service-token", "valid-token", "--region", "eu"])
+      .it("calls that region's control", () => {
+        expect(baseURL).to.equal("https://control.eu.knock.app");
+      });
+
+    test
+      .env({ KNOCK_REGION: "eu" })
+      .stub(Auth.prototype, "verify", (stub) =>
+        stub.callsFake(function (this: any) {
+          baseURL = this._client.baseURL;
+          return Promise.resolve(serviceTokenData);
+        }),
+      )
+      .stdout()
+      .command(["whoami", "--service-token", "valid-token"])
+      .it("reads the region from KNOCK_REGION", () => {
+        expect(baseURL).to.equal("https://control.eu.knock.app");
+      });
+  });
 });

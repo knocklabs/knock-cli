@@ -23,6 +23,19 @@ export const KNOCK_SITES = {
 
 export type KnockSiteId = keyof typeof KNOCK_SITES;
 
+// What people type for `--region` and `KNOCK_REGION`.
+export const REGION_SITES = {
+  us: "us1",
+  eu: "eu1",
+} as const satisfies Record<string, KnockSiteId>;
+
+export type KnockRegion = keyof typeof REGION_SITES;
+
+export const KNOCK_REGIONS = Object.keys(REGION_SITES) as KnockRegion[];
+
+export const siteForRegion = (region: KnockRegion): KnockSite =>
+  KNOCK_SITES[REGION_SITES[region]];
+
 const DEFAULT_SITE_ID: KnockSiteId = "us1";
 
 const ACCOUNT_CLAIM = "urn:knock:account";
