@@ -295,6 +295,22 @@ export default class ApiV1 {
     return this.put(`/commits/${flags.only}/promote`);
   }
 
+  async revertCommit({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<RevertCommitResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/commits/${encodeURIComponent(String(args.id))}/revert`,
+      {},
+      { params },
+    );
+  }
+
   // By resources: Translations
 
   async listTranslations(
@@ -1555,6 +1571,11 @@ export type PromoteAllChangesResp = {
 export type PromoteOneChangeResp = {
   commit?: Commit;
   promote_group?: PromoteGroup;
+  errors?: InputError[];
+};
+
+export type RevertCommitResp = {
+  commit?: Commit;
   errors?: InputError[];
 };
 
