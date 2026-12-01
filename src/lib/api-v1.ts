@@ -28,6 +28,7 @@ import { InputError } from "@/lib/helpers/error";
 import { AnyObj, prune } from "@/lib/helpers/object.isomorphic";
 import { PaginatedResp, toPageParams } from "@/lib/helpers/page";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import * as Audience from "@/lib/marshal/audience";
 import * as Broadcast from "@/lib/marshal/broadcast";
 import * as EmailLayout from "@/lib/marshal/email-layout";
 import * as Guide from "@/lib/marshal/guide";
@@ -1185,6 +1186,17 @@ export default class ApiV1 {
 
   // Feedback is account-wide. This call does not send environment or branch.
 
+  async discardAudience({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardAudienceResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(`/audiences/${args.audienceKey}/discard`, {}, { params });
+  }
+
   async createFeedback(
     body: CreateFeedbackBody,
   ): Promise<AxiosResponse<CreateFeedbackResp>> {
@@ -1683,6 +1695,11 @@ export type GetReusableRequestResp<A extends MaybeWithAnnotation = unknown> =
 
 export type ArchiveReusableRequestResp = {
   result?: string;
+  errors?: InputError[];
+};
+
+export type DiscardAudienceResp = {
+  audience?: Audience.AudienceData;
   errors?: InputError[];
 };
 
