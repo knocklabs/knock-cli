@@ -1111,6 +1111,37 @@ export default class ApiV1 {
     });
   }
 
+  async unarchiveReusableRequest({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchiveReusableRequestResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(
+      `/reusable_requests/${args.reusableRequestKey}/unarchive`,
+      {},
+      { params },
+    );
+  }
+
+  async discardReusableRequest({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardReusableRequestResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/reusable_requests/${args.reusableRequestKey}/discard`,
+      {},
+      { params },
+    );
+  }
+
   async upsertReusableRequest<A extends MaybeWithAnnotation>(
     { flags }: Props,
     reusableRequest: AnyObj & { key: string },
@@ -1652,6 +1683,16 @@ export type GetReusableRequestResp<A extends MaybeWithAnnotation = unknown> =
 
 export type ArchiveReusableRequestResp = {
   result?: string;
+  errors?: InputError[];
+};
+
+export type UnarchiveReusableRequestResp = {
+  reusable_request?: ReusableRequest.ReusableRequestData;
+  errors?: InputError[];
+};
+
+export type DiscardReusableRequestResp = {
+  reusable_request?: ReusableRequest.ReusableRequestData;
   errors?: InputError[];
 };
 

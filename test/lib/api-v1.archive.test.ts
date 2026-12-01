@@ -226,4 +226,42 @@ describe("lib/api-v1 archive, unarchive and discard", () => {
       expect(scope.isDone()).to.equal(true);
     });
   });
+
+  describe("unarchiveReusableRequest", () => {
+    it("PUTs /v1/reusable_requests/fetch-user/unarchive with environment only", async () => {
+      const scope = nock(API_ORIGIN)
+        .put("/v1/reusable_requests/fetch-user/unarchive", {})
+        .query({ environment: "development" })
+        .reply(200, { result: "success" });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1.unarchiveReusableRequest(
+        factory.props({
+          args: { reusableRequestKey: "fetch-user" },
+          flags: { environment: "development", branch: "feature-branch" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  });
+
+  describe("discardReusableRequest", () => {
+    it("PUTs /v1/reusable_requests/fetch-user/discard with environment and branch", async () => {
+      const scope = nock(API_ORIGIN)
+        .put("/v1/reusable_requests/fetch-user/discard", {})
+        .query({ environment: "development", branch: "feature-branch" })
+        .reply(200, { result: "success" });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1.discardReusableRequest(
+        factory.props({
+          args: { reusableRequestKey: "fetch-user" },
+          flags: { environment: "development", branch: "feature-branch" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  });
 });
