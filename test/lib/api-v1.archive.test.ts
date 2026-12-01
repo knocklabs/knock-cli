@@ -265,6 +265,25 @@ describe("lib/api-v1 archive, unarchive and discard", () => {
     });
   });
 
+  describe("discardAudience", () => {
+    it("PUTs /v1/audiences/vip-users/discard with environment only", async () => {
+      const scope = nock(API_ORIGIN)
+        .put("/v1/audiences/vip-users/discard", {})
+        .query({ environment: "development" })
+        .reply(200, { result: "success" });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1.discardAudience(
+        factory.props({
+          args: { audienceKey: "vip-users" },
+          flags: { environment: "development", branch: "feature-branch" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  });
+
   describe("given a key with path characters", () => {
     it("encodes the key so the request can't reach another endpoint", async () => {
       const scope = nock(API_ORIGIN)
