@@ -5,6 +5,7 @@ import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
+import { terminal } from "@/lib/helpers/ux";
 
 describe("commands/guide/discard", () => {
   // Load the CLI before tests change cwd, so oclif keeps using src/.
@@ -113,6 +114,7 @@ describe("commands/guide/discard", () => {
       .stub(KnockApiV1.prototype, "discardGuide", (stub) =>
         stub.resolves(factory.resp({ data: {} })),
       )
+      .stub(terminal, "isInteractive", (stub) => stub.returns(true))
       .stub(enquirer.prototype, "prompt", (stub) =>
         stub.resolves({ input: false }),
       )

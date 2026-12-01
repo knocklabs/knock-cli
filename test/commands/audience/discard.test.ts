@@ -5,6 +5,7 @@ import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
+import { terminal } from "@/lib/helpers/ux";
 
 describe("commands/audience/discard", () => {
   // Load the CLI before tests change cwd, so oclif keeps using src/.
@@ -93,8 +94,8 @@ describe("commands/audience/discard", () => {
         "my-feature-branch-123",
         "--force",
       ])
-      .exit(2)
-      .it("exits with status 2 since audiences are not branched");
+      .catch(/Audiences aren't branched/)
+      .it("refuses to run since audiences are not branched");
   });
 
   describe("given --json without --force", () => {
@@ -126,6 +127,7 @@ describe("commands/audience/discard", () => {
       .stub(KnockApiV1.prototype, "discardAudience", (stub) =>
         stub.resolves(factory.resp({ data: {} })),
       )
+      .stub(terminal, "isInteractive", (stub) => stub.returns(true))
       .stub(enquirer.prototype, "prompt", (stub) =>
         stub.resolves({ input: false }),
       )

@@ -2,7 +2,7 @@ import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
-import { formatCommandScope } from "@/lib/helpers/command";
+import { formatCommandScope, formatScopeFlags } from "@/lib/helpers/command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
@@ -26,7 +26,7 @@ been committed.
     }),
     branch: CustomFlags.branch,
     force: Flags.boolean({
-      summary: "Skip confirmation prompt.",
+      summary: "Skip the confirmation prompt.",
     }),
   };
 
@@ -51,6 +51,7 @@ been committed.
     if (!flags.force) {
       const confirmed = await promptToConfirm(
         `Discard the uncommitted changes to partial \`${partialKey}\` in ${scope}? This cannot be undone.`,
+        { requireInteractive: true },
       );
       if (!confirmed) {
         this.error("Discard cancelled.");
@@ -66,7 +67,9 @@ been committed.
 
     this.log(
       `‣ Successfully discarded the uncommitted changes to partial \`${partialKey}\` in ${scope}. ` +
-        `Run \`knock partial pull ${partialKey}\` to update your local copy.`,
+        `Run \`knock partial pull ${partialKey} ${formatScopeFlags(
+          flags,
+        )}\` to update your local copy.`,
     );
   }
 }

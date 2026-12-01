@@ -2,6 +2,8 @@ import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
+import { formatCommandScope, formatScopeFlags } from "@/lib/helpers/command";
+import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
 
@@ -18,7 +20,8 @@ committed version. Only the given environment is changed.
 This cannot be undone. The API refuses the discard when the audience has never
 been committed.
 
-Audiences aren't branched, so this command has no --branch flag.
+Audiences aren't branched, so discard can't run from a branch. Run \`knock
+branch exit\` first if you are on one.
 `;
 
   static flags = {
@@ -26,8 +29,9 @@ Audiences aren't branched, so this command has no --branch flag.
       required: true,
       summary: "The environment to use.",
     }),
+    branch: CustomFlags.branch,
     force: Flags.boolean({
-      summary: "Skip confirmation prompt.",
+      summary: "Skip the confirmation prompt.",
     }),
   };
 
@@ -43,7 +47,14 @@ Audiences aren't branched, so this command has no --branch flag.
   async run(): Promise<ApiV1.DiscardAudienceResp | void> {
     const { args, flags } = this.props;
     const { audienceKey } = args;
-    const scope = `\`${flags.environment}\` environment`;
+    const scope = formatCommandScope(flags);
+
+    if (flags.branch) {
+      this.error(
+        `Audiences aren't branched, so discard can't run from the \`${flags.branch}\` branch. ` +
+          "Run `knock branch exit` and try again.",
+      );
+    }
 
     if (flags.json && !flags.force) {
       this.error("Pass --force to discard changes when using --json.");
@@ -52,6 +63,7 @@ Audiences aren't branched, so this command has no --branch flag.
     if (!flags.force) {
       const confirmed = await promptToConfirm(
         `Discard the uncommitted changes to audience \`${audienceKey}\` in ${scope}? This cannot be undone.`,
+        { requireInteractive: true },
       );
       if (!confirmed) {
         this.error("Discard cancelled.");
@@ -67,7 +79,9 @@ Audiences aren't branched, so this command has no --branch flag.
 
     this.log(
       `‣ Successfully discarded the uncommitted changes to audience \`${audienceKey}\` in ${scope}. ` +
-        `Run \`knock audience pull ${audienceKey}\` to update your local copy.`,
+        `Run \`knock audience pull ${audienceKey} ${formatScopeFlags(
+          flags,
+        )}\` to update your local copy.`,
     );
   }
 }

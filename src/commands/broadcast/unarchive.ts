@@ -2,7 +2,7 @@ import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
-import { formatCommandScope } from "@/lib/helpers/command";
+import { formatCommandScope, formatScopeFlags } from "@/lib/helpers/command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 
@@ -37,6 +37,7 @@ archive is restored.
   async run(): Promise<ApiV1.UnarchiveBroadcastResp | void> {
     const { args, flags } = this.props;
     const { broadcastKey } = args;
+    const { json } = flags;
     const scope = formatCommandScope(flags);
 
     const resp = await withSpinner<ApiV1.UnarchiveBroadcastResp>(
@@ -44,11 +45,13 @@ archive is restored.
       { action: `‣ Unarchiving broadcast \`${broadcastKey}\`` },
     );
 
-    if (flags.json) return resp.data;
+    if (json) return resp.data;
 
     this.log(
       `‣ Successfully unarchived broadcast \`${broadcastKey}\` in ${scope}. ` +
-        `Run \`knock broadcast pull ${broadcastKey}\` to get a local copy.`,
+        `Run \`knock broadcast pull ${broadcastKey} ${formatScopeFlags(
+          flags,
+        )}\` to get a local copy.`,
     );
   }
 }

@@ -200,8 +200,6 @@ export default class ApiV1 {
     return this.put(`/workflows/${args.workflowKey}/run`, data, { params });
   }
 
-  // By resources: Commits
-
   async archiveWorkflow({
     args,
     flags,
@@ -210,7 +208,10 @@ export default class ApiV1 {
       environment: flags.environment,
     });
 
-    return this.delete(`/workflows/${args.workflowKey}`, { params });
+    return this.delete(
+      `/workflows/${encodeURIComponent(String(args.workflowKey))}`,
+      { params },
+    );
   }
 
   async unarchiveWorkflow({
@@ -221,7 +222,11 @@ export default class ApiV1 {
       environment: flags.environment,
     });
 
-    return this.put(`/workflows/${args.workflowKey}/unarchive`, {}, { params });
+    return this.put(
+      `/workflows/${encodeURIComponent(String(args.workflowKey))}/unarchive`,
+      {},
+      { params },
+    );
   }
 
   async discardWorkflow({
@@ -233,8 +238,14 @@ export default class ApiV1 {
       branch: flags.branch,
     });
 
-    return this.put(`/workflows/${args.workflowKey}/discard`, {}, { params });
+    return this.put(
+      `/workflows/${encodeURIComponent(String(args.workflowKey))}/discard`,
+      {},
+      { params },
+    );
   }
+
+  // By resources: Commits
 
   async listCommits({ flags }: Props): Promise<AxiosResponse<ListCommitResp>> {
     const params = prune({
@@ -481,8 +492,6 @@ export default class ApiV1 {
     });
   }
 
-  // By resources: Message types
-
   async archivePartial({
     args,
     flags,
@@ -491,7 +500,10 @@ export default class ApiV1 {
       environment: flags.environment,
     });
 
-    return this.delete(`/partials/${args.partialKey}`, { params });
+    return this.delete(
+      `/partials/${encodeURIComponent(String(args.partialKey))}`,
+      { params },
+    );
   }
 
   async unarchivePartial({
@@ -502,7 +514,11 @@ export default class ApiV1 {
       environment: flags.environment,
     });
 
-    return this.put(`/partials/${args.partialKey}/unarchive`, {}, { params });
+    return this.put(
+      `/partials/${encodeURIComponent(String(args.partialKey))}/unarchive`,
+      {},
+      { params },
+    );
   }
 
   async discardPartial({
@@ -514,8 +530,14 @@ export default class ApiV1 {
       branch: flags.branch,
     });
 
-    return this.put(`/partials/${args.partialKey}/discard`, {}, { params });
+    return this.put(
+      `/partials/${encodeURIComponent(String(args.partialKey))}/discard`,
+      {},
+      { params },
+    );
   }
+
+  // By resources: Message types
 
   async listMessageTypes<A extends MaybeWithAnnotation>({
     flags,
@@ -691,8 +713,6 @@ export default class ApiV1 {
     return this.put(`/broadcasts/${args.broadcastKey}/run`, data, { params });
   }
 
-  // By resources: Guides
-
   async archiveBroadcast({
     args,
     flags,
@@ -702,7 +722,10 @@ export default class ApiV1 {
       branch: flags.branch,
     });
 
-    return this.delete(`/broadcasts/${args.broadcastKey}`, { params });
+    return this.delete(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}`,
+      { params },
+    );
   }
 
   async unarchiveBroadcast({
@@ -715,11 +738,13 @@ export default class ApiV1 {
     });
 
     return this.put(
-      `/broadcasts/${args.broadcastKey}/unarchive`,
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}/unarchive`,
       {},
       { params },
     );
   }
+
+  // By resources: Guides
 
   async listGuides<A extends MaybeWithAnnotation>({
     flags,
@@ -850,8 +875,6 @@ export default class ApiV1 {
     return this.put(`/guides/${args.guideKey}/activate`, {}, { params });
   }
 
-  // By resources: Schemas
-
   async archiveGuide({
     args,
     flags,
@@ -860,7 +883,9 @@ export default class ApiV1 {
       environment: flags.environment,
     });
 
-    return this.delete(`/guides/${args.guideKey}`, { params });
+    return this.delete(`/guides/${encodeURIComponent(String(args.guideKey))}`, {
+      params,
+    });
   }
 
   async unarchiveGuide({
@@ -871,7 +896,11 @@ export default class ApiV1 {
       environment: flags.environment,
     });
 
-    return this.put(`/guides/${args.guideKey}/unarchive`, {}, { params });
+    return this.put(
+      `/guides/${encodeURIComponent(String(args.guideKey))}/unarchive`,
+      {},
+      { params },
+    );
   }
 
   async discardGuide({
@@ -883,8 +912,14 @@ export default class ApiV1 {
       branch: flags.branch,
     });
 
-    return this.put(`/guides/${args.guideKey}/discard`, {}, { params });
+    return this.put(
+      `/guides/${encodeURIComponent(String(args.guideKey))}/discard`,
+      {},
+      { params },
+    );
   }
+
+  // By resources: Schemas
 
   async listSchemas(
     { flags }: Props,
@@ -1112,37 +1147,6 @@ export default class ApiV1 {
     });
   }
 
-  async unarchiveReusableRequest({
-    args,
-    flags,
-  }: Props): Promise<AxiosResponse<UnarchiveReusableRequestResp>> {
-    const params = prune({
-      environment: flags.environment,
-    });
-
-    return this.put(
-      `/reusable_requests/${args.reusableRequestKey}/unarchive`,
-      {},
-      { params },
-    );
-  }
-
-  async discardReusableRequest({
-    args,
-    flags,
-  }: Props): Promise<AxiosResponse<DiscardReusableRequestResp>> {
-    const params = prune({
-      environment: flags.environment,
-      branch: flags.branch,
-    });
-
-    return this.put(
-      `/reusable_requests/${args.reusableRequestKey}/discard`,
-      {},
-      { params },
-    );
-  }
-
   async upsertReusableRequest<A extends MaybeWithAnnotation>(
     { flags }: Props,
     reusableRequest: AnyObj & { key: string },
@@ -1184,7 +1188,42 @@ export default class ApiV1 {
     );
   }
 
-  // Feedback is account-wide. This call does not send environment or branch.
+  async unarchiveReusableRequest({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchiveReusableRequestResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(
+      `/reusable_requests/${encodeURIComponent(
+        String(args.reusableRequestKey),
+      )}/unarchive`,
+      {},
+      { params },
+    );
+  }
+
+  async discardReusableRequest({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardReusableRequestResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/reusable_requests/${encodeURIComponent(
+        String(args.reusableRequestKey),
+      )}/discard`,
+      {},
+      { params },
+    );
+  }
+
+  // By resources: Audiences
 
   async discardAudience({
     args,
@@ -1194,8 +1233,14 @@ export default class ApiV1 {
       environment: flags.environment,
     });
 
-    return this.put(`/audiences/${args.audienceKey}/discard`, {}, { params });
+    return this.put(
+      `/audiences/${encodeURIComponent(String(args.audienceKey))}/discard`,
+      {},
+      { params },
+    );
   }
+
+  // Feedback is account-wide. This call does not send environment or branch.
 
   async createFeedback(
     body: CreateFeedbackBody,

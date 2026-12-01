@@ -2,6 +2,7 @@ import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
+import { formatScopeFlags } from "@/lib/helpers/command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import {
   findLocalResourceDir,
@@ -10,7 +11,10 @@ import {
 import { withSpinner } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
 import { GUIDE_JSON } from "@/lib/marshal/guide";
-import { RESOURCE_SUBDIRS } from "@/lib/resources";
+
+type ArchiveGuideResult = ApiV1.ArchiveGuideResp & {
+  local_dir_removed?: string;
+};
 
 export default class GuideArchive extends BaseCommand<typeof GuideArchive> {
   static summary = "Archive a guide (affects ALL environments).";
@@ -23,8 +27,9 @@ new guide can use it. Restore it with \`knock guide unarchive\`.
 Archiving can't target a branch. Run \`knock branch exit\` first if you are on
 one.
 
-If a local copy exists at <knock dir>/guides/<key>, that directory is removed
-so a later push does not create the guide again.
+If a local copy exists in <knock dir>/guides/<key> (or in --guides-dir), that
+directory is removed so a later push does not create the guide again. Any
+changes in it that you haven't pushed are lost.
 `;
 
   static flags = {
@@ -33,8 +38,13 @@ so a later push does not create the guide again.
       summary: "The environment to use.",
     }),
     branch: CustomFlags.branch,
+    "guides-dir": CustomFlags.dirPath({
+      summary:
+        "The directory to look in for a local copy of the guide. Defaults to the guides directory in your knock dir.",
+    }),
     force: Flags.boolean({
-      summary: "Skip confirmation prompt.",
+      summary:
+        "Skip the confirmation prompt. A local copy of the guide, if found, is still removed.",
     }),
   };
 
@@ -47,9 +57,10 @@ so a later push does not create the guide again.
 
   static enableJsonFlag = true;
 
-  async run(): Promise<ApiV1.ArchiveGuideResp | void> {
-    const { guideKey } = this.props.args;
-    const { branch, force, json } = this.props.flags;
+  async run(): Promise<ArchiveGuideResult | void> {
+    const { args, flags } = this.props;
+    const { guideKey } = args;
+    const { branch, force, json } = flags;
 
     if (branch) {
       this.error(
@@ -63,18 +74,20 @@ so a later push does not create the guide again.
     }
 
     const localDir = await findLocalResourceDir({
-      knockDir: this.projectConfig?.knockDir,
-      subdir: RESOURCE_SUBDIRS.guide,
+      projectConfig: this.projectConfig,
+      resourceType: "guide",
       key: guideKey,
       jsonFile: GUIDE_JSON,
+      resourcesDir: flags["guides-dir"],
     });
 
     if (!force) {
       const localNote = localDir
-        ? `\nThe local directory at ${localDir} will also be removed so a later push does not create it again.`
+        ? `\nThe local directory at ${localDir} will also be removed so a later push does not create it again. Any changes in it that you haven't pushed will be lost.`
         : "";
       const confirmed = await promptToConfirm(
         `WARNING: Archiving guide \`${guideKey}\` will affect ALL environments.${localNote} Continue?`,
+        { requireInteractive: true },
       );
       if (!confirmed) {
         this.error("Archive cancelled.");
@@ -93,19 +106,23 @@ so a later push does not create the guide again.
       );
     }
 
-    const removedNote = removal.removed
-      ? `Removed local directory at ${localDir} so a later push does not create it again.`
-      : undefined;
-
     if (json) {
-      if (removedNote) this.warn(removedNote);
-      return resp.data;
+      return removal.removed
+        ? { ...resp.data, local_dir_removed: localDir }
+        : resp.data;
     }
 
     this.log(
       `‣ Successfully archived guide \`${guideKey}\` across all environments. ` +
-        `Run \`knock guide unarchive ${guideKey}\` to restore it.`,
+        `Run \`knock guide unarchive ${guideKey} ${formatScopeFlags(
+          flags,
+        )}\` to restore it.`,
     );
-    if (removedNote) this.log(`‣ ${removedNote}`);
+
+    if (removal.removed) {
+      this.log(
+        `‣ Removed local directory at ${localDir} so a later push does not create it again.`,
+      );
+    }
   }
 }
