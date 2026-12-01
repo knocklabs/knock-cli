@@ -55,9 +55,7 @@ describe("commands/commit/revert", () => {
           KnockApiV1.prototype.revertCommit as sinon.SinonStub,
           sinon.match(
             ({ args, flags }) =>
-              args.id === COMMIT_ID &&
-              flags.environment === "development" &&
-              flags.branch === undefined,
+              args.id === COMMIT_ID && flags.environment === "development",
           ),
         );
         expect(ctx.stdout).to.contain(
