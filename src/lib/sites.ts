@@ -1,0 +1,73 @@
+/*
+ * Knock runs in several sites (regions), each with its own control plane and dashboard.
+ * OAuth for every site goes through one AuthKit environment (signin.knock.app), so the
+ * access token says which site owns the account the user picked.
+ */
+import { DEFAULT_API_URL, DEFAULT_DASHBOARD_URL } from "./urls";
+
+export type KnockSite = {
+  apiOrigin: string;
+  dashboardOrigin: string;
+};
+
+export const KNOCK_SITES = {
+  us1: {
+    apiOrigin: DEFAULT_API_URL,
+    dashboardOrigin: DEFAULT_DASHBOARD_URL,
+  },
+  eu1: {
+    apiOrigin: "https://control.eu.knock.app",
+    dashboardOrigin: "https://dashboard.eu.knock.app",
+  },
+} satisfies Record<string, KnockSite>;
+
+export type KnockSiteId = keyof typeof KNOCK_SITES;
+
+const DEFAULT_SITE_ID: KnockSiteId = "us1";
+
+const ACCOUNT_CLAIM = "urn:knock:account";
+
+const isKnockSiteId = (value: string): value is KnockSiteId =>
+  Object.hasOwn(KNOCK_SITES, value);
+
+function decodeJwtPayload(token: string): Record<string, unknown> | undefined {
+  const [, payload] = token.split(".");
+  if (!payload) return undefined;
+
+  try {
+    const decoded = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    );
+    return decoded && typeof decoded === "object" ? decoded : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/*
+ * Reads the site from the token's account claim. The claim is a bare account id on us1 and
+ * `<site>:<account id>` elsewhere. Returns undefined for a token that is not a JWT, or names a
+ * site this CLI does not know, so the caller can keep its current origins.
+ */
+export function siteFromAccessToken(token: string): KnockSiteId | undefined {
+  const claim = decodeJwtPayload(token)?.[ACCOUNT_CLAIM];
+  if (typeof claim !== "string" || claim === "") return undefined;
+
+  const separator = claim.indexOf(":");
+  if (separator === -1) return DEFAULT_SITE_ID;
+
+  const siteId = claim.slice(0, separator);
+  return isKnockSiteId(siteId) ? siteId : undefined;
+}
+
+const KNOWN_API_ORIGINS = new Set(
+  Object.values(KNOCK_SITES).map((site) => site.apiOrigin),
+);
+
+/*
+ * Whether an API origin from the user config was set by a previous login, rather than by
+ * the user for a custom setup such as local development.
+ */
+export const isSiteApiOrigin = (apiOrigin?: string): boolean =>
+  apiOrigin === undefined ||
+  KNOWN_API_ORIGINS.has(apiOrigin.replace(/\/$/, ""));

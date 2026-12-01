@@ -40,4 +40,40 @@ describe("commands/login", () => {
         expect(ctx.stdout).to.contain("Successfully authenticated with Knock.");
       });
   });
+  describe("when the token names an account on another site", () => {
+    const euSession = {
+      ...mockAuthenticatedSession,
+      accessToken: [
+        "e30",
+        Buffer.from(
+          JSON.stringify({ "urn:knock:account": "eu1:acc_123" }),
+        ).toString("base64url"),
+        "sig",
+      ].join("."),
+    };
+
+    test
+      .stdout()
+      .stub(auth, "waitForAccessToken", (stub) => stub.resolves(euSession))
+      .stub(UserConfigStore.prototype, "set", (stub) => stub.resolves())
+      .command(["login"])
+      .it("stores that site's API and dashboard origins", () => {
+        sinon.assert.calledWith(UserConfigStore.prototype.set as any, {
+          userSession: euSession,
+          apiOrigin: "https://control.eu.knock.app",
+          dashboardOrigin: "https://dashboard.eu.knock.app",
+        });
+      });
+
+    test
+      .stdout()
+      .stub(auth, "waitForAccessToken", (stub) => stub.resolves(euSession))
+      .stub(UserConfigStore.prototype, "set", (stub) => stub.resolves())
+      .command(["login", "--api-origin", "http://localhost:4001"])
+      .it("keeps an API origin given by flag", () => {
+        sinon.assert.calledWith(UserConfigStore.prototype.set as any, {
+          userSession: euSession,
+        });
+      });
+  });
 });

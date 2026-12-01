@@ -1,6 +1,7 @@
 import auth from "@/lib/auth";
 import BaseCommand from "@/lib/base-command";
 import { spinner } from "@/lib/helpers/ux";
+import { isSiteApiOrigin, KNOCK_SITES, siteFromAccessToken } from "@/lib/sites";
 
 export default class Login extends BaseCommand<typeof Login> {
   protected requiresAuth = false;
@@ -24,7 +25,19 @@ export default class Login extends BaseCommand<typeof Login> {
 
     spinner.stop();
 
-    await this.configStore.set({ userSession: resp });
+    // Every site signs in through the same AuthKit, so the token decides which site's
+    // API to call. An origin the user set themselves, by flag or config, wins.
+    const siteId = siteFromAccessToken(resp.accessToken);
+    const followSite =
+      siteId !== undefined &&
+      !flags["api-origin"] &&
+      isSiteApiOrigin(this.configStore.get().apiOrigin);
+
+    await this.configStore.set(
+      followSite
+        ? { userSession: resp, ...KNOCK_SITES[siteId] }
+        : { userSession: resp },
+    );
 
     this.log("‣ Successfully authenticated with Knock.");
   }
