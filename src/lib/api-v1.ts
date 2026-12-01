@@ -823,6 +823,40 @@ export default class ApiV1 {
 
   // By resources: Schemas
 
+  async archiveGuide({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<ArchiveGuideResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.delete(`/guides/${args.guideKey}`, { params });
+  }
+
+  async unarchiveGuide({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchiveGuideResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(`/guides/${args.guideKey}/unarchive`, {}, { params });
+  }
+
+  async discardGuide({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardGuideResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(`/guides/${args.guideKey}/discard`, {}, { params });
+  }
+
   async listSchemas(
     { flags }: Props,
     filters: { itemType?: Schema.SchemaItemType; after?: string } = {},
@@ -1472,6 +1506,21 @@ export type UpsertGuideResp<A extends MaybeWithAnnotation = unknown> = {
 };
 
 export type ActivateGuideResp = {
+  guide?: Guide.GuideData;
+  errors?: InputError[];
+};
+
+export type ArchiveGuideResp = {
+  result?: string;
+  errors?: InputError[];
+};
+
+export type UnarchiveGuideResp = {
+  guide?: Guide.GuideData;
+  errors?: InputError[];
+};
+
+export type DiscardGuideResp = {
   guide?: Guide.GuideData;
   errors?: InputError[];
 };
