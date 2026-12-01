@@ -28,6 +28,7 @@ import { InputError } from "@/lib/helpers/error";
 import { AnyObj, prune } from "@/lib/helpers/object.isomorphic";
 import { PaginatedResp, toPageParams } from "@/lib/helpers/page";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import * as Audience from "@/lib/marshal/audience";
 import * as Broadcast from "@/lib/marshal/broadcast";
 import * as EmailLayout from "@/lib/marshal/email-layout";
 import * as Guide from "@/lib/marshal/guide";
@@ -200,6 +201,40 @@ export default class ApiV1 {
   }
 
   // By resources: Commits
+
+  async archiveWorkflow({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<ArchiveWorkflowResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.delete(`/workflows/${args.workflowKey}`, { params });
+  }
+
+  async unarchiveWorkflow({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchiveWorkflowResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(`/workflows/${args.workflowKey}/unarchive`, {}, { params });
+  }
+
+  async discardWorkflow({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardWorkflowResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(`/workflows/${args.workflowKey}/discard`, {}, { params });
+  }
 
   async listCommits({ flags }: Props): Promise<AxiosResponse<ListCommitResp>> {
     const params = prune({
@@ -448,6 +483,40 @@ export default class ApiV1 {
 
   // By resources: Message types
 
+  async archivePartial({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<ArchivePartialResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.delete(`/partials/${args.partialKey}`, { params });
+  }
+
+  async unarchivePartial({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchivePartialResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(`/partials/${args.partialKey}/unarchive`, {}, { params });
+  }
+
+  async discardPartial({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardPartialResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(`/partials/${args.partialKey}/discard`, {}, { params });
+  }
+
   async listMessageTypes<A extends MaybeWithAnnotation>({
     flags,
   }: Props): Promise<AxiosResponse<ListMessageTypeResp<A>>> {
@@ -624,6 +693,34 @@ export default class ApiV1 {
 
   // By resources: Guides
 
+  async archiveBroadcast({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<ArchiveBroadcastResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.delete(`/broadcasts/${args.broadcastKey}`, { params });
+  }
+
+  async unarchiveBroadcast({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchiveBroadcastResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/broadcasts/${args.broadcastKey}/unarchive`,
+      {},
+      { params },
+    );
+  }
+
   async listGuides<A extends MaybeWithAnnotation>({
     flags,
   }: Props): Promise<AxiosResponse<ListGuideResp<A>>> {
@@ -754,6 +851,40 @@ export default class ApiV1 {
   }
 
   // By resources: Schemas
+
+  async archiveGuide({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<ArchiveGuideResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.delete(`/guides/${args.guideKey}`, { params });
+  }
+
+  async unarchiveGuide({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchiveGuideResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(`/guides/${args.guideKey}/unarchive`, {}, { params });
+  }
+
+  async discardGuide({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardGuideResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(`/guides/${args.guideKey}/discard`, {}, { params });
+  }
 
   async listSchemas(
     { flags }: Props,
@@ -981,6 +1112,37 @@ export default class ApiV1 {
     });
   }
 
+  async unarchiveReusableRequest({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<UnarchiveReusableRequestResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(
+      `/reusable_requests/${args.reusableRequestKey}/unarchive`,
+      {},
+      { params },
+    );
+  }
+
+  async discardReusableRequest({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardReusableRequestResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/reusable_requests/${args.reusableRequestKey}/discard`,
+      {},
+      { params },
+    );
+  }
+
   async upsertReusableRequest<A extends MaybeWithAnnotation>(
     { flags }: Props,
     reusableRequest: AnyObj & { key: string },
@@ -1023,6 +1185,17 @@ export default class ApiV1 {
   }
 
   // Feedback is account-wide. This call does not send environment or branch.
+
+  async discardAudience({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<DiscardAudienceResp>> {
+    const params = prune({
+      environment: flags.environment,
+    });
+
+    return this.put(`/audiences/${args.audienceKey}/discard`, {}, { params });
+  }
 
   async createFeedback(
     body: CreateFeedbackBody,
@@ -1270,6 +1443,21 @@ export type ActivateWorkflowResp = {
   errors?: InputError[];
 };
 
+export type ArchiveWorkflowResp = {
+  result?: string;
+  errors?: InputError[];
+};
+
+export type UnarchiveWorkflowResp = {
+  workflow?: Workflow.WorkflowData;
+  errors?: InputError[];
+};
+
+export type DiscardWorkflowResp = {
+  workflow?: Workflow.WorkflowData;
+  errors?: InputError[];
+};
+
 export type RehearseWorkflowResp = {
   workflow_run_id?: string;
   errors?: InputError[];
@@ -1341,6 +1529,21 @@ export type ValidatePartialResp = {
   errors?: InputError[];
 };
 
+export type ArchivePartialResp = {
+  result?: string;
+  errors?: InputError[];
+};
+
+export type UnarchivePartialResp = {
+  partial?: Partial.PartialData;
+  errors?: InputError[];
+};
+
+export type DiscardPartialResp = {
+  partial?: Partial.PartialData;
+  errors?: InputError[];
+};
+
 export type ListMessageTypeResp<A extends MaybeWithAnnotation = unknown> =
   PaginatedResp<MessageType.MessageTypeData<A>>;
 
@@ -1374,6 +1577,21 @@ export type UpsertGuideResp<A extends MaybeWithAnnotation = unknown> = {
 };
 
 export type ActivateGuideResp = {
+  guide?: Guide.GuideData;
+  errors?: InputError[];
+};
+
+export type ArchiveGuideResp = {
+  result?: string;
+  errors?: InputError[];
+};
+
+export type UnarchiveGuideResp = {
+  guide?: Guide.GuideData;
+  errors?: InputError[];
+};
+
+export type DiscardGuideResp = {
   guide?: Guide.GuideData;
   errors?: InputError[];
 };
@@ -1418,6 +1636,16 @@ export type UpsertBroadcastResp<A extends MaybeWithAnnotation = unknown> = {
 };
 
 export type ValidateBroadcastResp = {
+  broadcast?: Broadcast.BroadcastData;
+  errors?: InputError[];
+};
+
+export type ArchiveBroadcastResp = {
+  result?: string;
+  errors?: InputError[];
+};
+
+export type UnarchiveBroadcastResp = {
   broadcast?: Broadcast.BroadcastData;
   errors?: InputError[];
 };
@@ -1467,6 +1695,21 @@ export type GetReusableRequestResp<A extends MaybeWithAnnotation = unknown> =
 
 export type ArchiveReusableRequestResp = {
   result?: string;
+  errors?: InputError[];
+};
+
+export type DiscardAudienceResp = {
+  audience?: Audience.AudienceData;
+  errors?: InputError[];
+};
+
+export type UnarchiveReusableRequestResp = {
+  reusable_request?: ReusableRequest.ReusableRequestData;
+  errors?: InputError[];
+};
+
+export type DiscardReusableRequestResp = {
+  reusable_request?: ReusableRequest.ReusableRequestData;
   errors?: InputError[];
 };
 
