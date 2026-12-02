@@ -883,6 +883,7 @@ describe("commands/mapi", () => {
           "PUT /v1/commits/promote (Promote all changes)",
         );
         expect(message).to.contain("takes no environment");
+        expect(message).not.to.contain("[environment");
       });
 
     withSpec()
@@ -962,17 +963,42 @@ describe("commands/mapi", () => {
         api
           .get("/v1/openapi")
           .reply(200, mapiSpec)
-          .get("/v1/tags")
+          .put("/v1/tags/beta")
           .query({ branch: "my-branch" })
-          .reply(200, { entries: [] }),
+          .reply(200, {}),
+      )
+      .stdout()
+      .stderr()
+      .command([
+        "mapi",
+        "/tags/beta",
+        "-X",
+        "PUT",
+        "-f",
+        "tag[color]=blue",
+        "--branch",
+        "my-branch",
+      ])
+      .it("sends a typed branch, with a warning", (ctx) => {
+        // oclif wraps warnings at the terminal width.
+        const text = ctx.stderr.replace(/\s*›\s*/g, " ").replace(/\s+/g, " ");
+        expect(text).to.contain(
+          "PUT /v1/tags/{name} doesn't list a branch param in the API spec. Sending the branch anyway.",
+        );
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api.get("/v1/tags").query({ branch: "my-branch" }).reply(200, {}),
       )
       .stdout()
       .stderr()
       .command(["mapi", "/tags", "--branch", "my-branch"])
-      .it("sends a typed branch, with a warning", (ctx) => {
-        expect(ctx.stderr).to.contain(
-          "GET /v1/tags doesn't list a branch param in the API spec",
-        );
+      .it("doesn't load the spec for a GET with a typed branch", (ctx) => {
+        // nock has no /v1/openapi reply, so a fetch would show up as a
+        // pending-mock or network error.
+        expect(ctx.stderr).to.equal("");
       });
 
     test
@@ -998,6 +1024,37 @@ describe("commands/mapi", () => {
       .it("sends it quietly where the endpoint takes one", (ctx) => {
         expect(ctx.stderr).not.to.contain("branch");
       });
+  });
+
+  describe("given commit=true on a write", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(terminal, "isInteractive", (stub) => stub.returns(false))
+      .stdout()
+      .command([
+        "mapi",
+        "/workflows/welcome",
+        "-X",
+        "PUT",
+        "-f",
+        "workflow[name]=Welcome",
+        "-p",
+        "commit=true",
+      ])
+      .catch(/Pass --force/)
+      .it("asks first, since the change is committed straight away");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/workflows/welcome")
+          .query({ commit: "true" })
+          .reply(200, {}),
+      )
+      .stdout()
+      .command(["mapi", "/workflows/welcome", "-p", "commit=true"])
+      .it("doesn't ask on a GET");
   });
 
   describe("given --curl", () => {
@@ -1033,6 +1090,21 @@ describe("commands/mapi", () => {
       .command(["mapi", "/tags", "--curl", "--dry-run"])
       .exit(2)
       .it("can't be combined with --dry-run");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .command(["mapi", "/tags", "--curl", "--paginate"])
+      .exit(2)
+      .it("can't be combined with --paginate");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: undefined })
+      .stdout()
+      .command(["mapi", "/tags", "-H", "Cookie: session=abc", "--curl"])
+      .it("works without a login and redacts secret headers", (ctx) => {
+        expect(ctx.stdout).to.contain("-H 'Cookie: ***'");
+        expect(ctx.stdout).not.to.contain("session=abc");
+      });
   });
 
   describe("given no path", () => {

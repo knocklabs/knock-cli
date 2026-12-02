@@ -16,12 +16,24 @@ import {
   matchOperation,
   matchOperations,
   parseSpec,
+  SPEC_FAILURE_BACKOFF_MS,
   SPEC_TTL_MS,
 } from "@/lib/mapi-spec";
 
 const ORIGIN = "https://control.knock.app";
 
 const operations = parseSpec(mapiSpec);
+
+const expectRejection = async (promise: Promise<unknown>): Promise<void> => {
+  let rejected = false;
+  try {
+    await promise;
+  } catch {
+    rejected = true;
+  }
+
+  expect(rejected).to.equal(true);
+};
 
 const destructive = (method: HttpMethod, p: string): boolean =>
   isDestructiveOperation(matchOperation(operations, method, p)!);
@@ -329,6 +341,81 @@ describe("lib/mapi-spec", () => {
       }
 
       expect(error?.message).to.equal("offline");
+    });
+
+    it("with backoff, skips fetching for a while after a failure", async () => {
+      const failing = {
+        backoffAfterFailure: true,
+        fetchSpec: async () => {
+          fetches++;
+          throw new Error("offline");
+        },
+      };
+
+      const errors: string[] = [];
+      for (const step of [0, 60_000, SPEC_FAILURE_BACKOFF_MS]) {
+        now += step;
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await loadSpec(opts(failing));
+        } catch (error) {
+          errors.push((error as Error).message);
+        }
+      }
+
+      // Fetched, skipped, then fetched again once the backoff ran out.
+      expect(fetches).to.equal(2);
+      expect(errors).to.deep.equal([
+        "offline",
+        "the last fetch failed less than 10 minutes ago",
+        "offline",
+      ]);
+    });
+
+    it("with backoff, serves an expired cache without fetching", async () => {
+      await loadSpec(opts());
+      now += SPEC_TTL_MS;
+      await loadSpec(
+        opts({
+          fetchSpec: async () => {
+            throw new Error("offline");
+          },
+        }),
+      );
+
+      const spec = await loadSpec(opts({ backoffAfterFailure: true }));
+      expect(spec.stale).to.equal(true);
+      expect(fetches).to.equal(1);
+    });
+
+    it("without backoff, always tries again", async () => {
+      const failing = {
+        fetchSpec: async () => {
+          fetches++;
+          throw new Error("offline");
+        },
+      };
+      await expectRejection(loadSpec(opts(failing)));
+      await expectRejection(loadSpec(opts(failing)));
+
+      expect(fetches).to.equal(2);
+    });
+
+    it("clears the backoff after a good fetch", async () => {
+      await expectRejection(
+        loadSpec(
+          opts({
+            fetchSpec: async () => {
+              throw new Error("offline");
+            },
+          }),
+        ),
+      );
+      await loadSpec(opts({ refresh: true }));
+      now += SPEC_TTL_MS;
+      await loadSpec(opts({ backoffAfterFailure: true }));
+
+      expect(fetches).to.equal(2);
     });
 
     it("ignores a corrupt cache file", async () => {

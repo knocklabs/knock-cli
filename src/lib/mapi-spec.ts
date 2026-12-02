@@ -16,6 +16,9 @@ import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { HTTP_METHODS, HttpMethod, MAPI_VERSION_PREFIX } from "./helpers/mapi";
 
 export const SPEC_TTL_MS = 24 * 60 * 60 * 1000;
+// After a failed fetch, requests skip fetching for this long, so an
+// unreachable spec doesn't slow every `knock mapi` call down.
+export const SPEC_FAILURE_BACKOFF_MS = 10 * 60 * 1000;
 
 export type MapiParam = {
   name: string;
@@ -321,6 +324,18 @@ export type LoadSpecOpts = {
   now?: () => number;
   fetchSpec: FetchSpec;
   debug?: (msg: string) => void;
+  // Skip the fetch for a while after a failed one. `knock mapi list` and
+  // --describe leave this off and always try.
+  backoffAfterFailure?: boolean;
+};
+
+const readFailedAt = async (file: string): Promise<number | undefined> => {
+  try {
+    const data = await fs.readJson(file);
+    return typeof data?.failedAt === "number" ? data.failedAt : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /*
@@ -347,27 +362,52 @@ export const loadSpec = async (opts: LoadSpecOpts): Promise<MapiSpec> => {
     };
   }
 
+  const usableCache = cached && cached.origin === opts.apiOrigin;
+  const failureFile = `${file}.failed`;
+
+  if (opts.backoffAfterFailure && !opts.refresh) {
+    const failedAt = await readFailedAt(failureFile);
+    if (failedAt !== undefined && now() - failedAt < SPEC_FAILURE_BACKOFF_MS) {
+      if (usableCache) {
+        return {
+          operations: parseSpec(cached.spec),
+          fetchedAt: cached.fetchedAt,
+          stale: true,
+        };
+      }
+
+      throw new Error("the last fetch failed less than 10 minutes ago");
+    }
+  }
+
   try {
     const spec = await opts.fetchSpec(opts.apiOrigin);
     const fetchedAt = now();
 
     try {
       await fs.outputJson(file, { origin: opts.apiOrigin, fetchedAt, spec });
+      await fs.remove(failureFile);
     } catch (error) {
       opts.debug?.(`Could not cache the spec: ${(error as Error).message}`);
     }
 
     return { operations: parseSpec(spec), fetchedAt, stale: false };
   } catch (error) {
-    if (cached && cached.origin === opts.apiOrigin) {
+    try {
+      await fs.outputJson(failureFile, { failedAt: now() });
+    } catch {
+      // Not being able to note the failure only costs a retry next time.
+    }
+
+    if (usableCache) {
       opts.debug?.(
         `Using the cached spec, since fetching failed: ${
           (error as Error).message
         }`,
       );
       return {
-        operations: parseSpec(cached.spec),
-        fetchedAt: cached.fetchedAt,
+        operations: parseSpec(cached!.spec),
+        fetchedAt: cached!.fetchedAt,
         stale: true,
       };
     }
