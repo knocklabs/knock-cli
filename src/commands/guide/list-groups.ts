@@ -8,7 +8,9 @@ import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 import { countGuides, formatDisplayInterval } from "@/lib/marshal/guide-group";
 
-export default class GuideGroupList extends BaseCommand<typeof GuideGroupList> {
+export default class GuideListGroups extends BaseCommand<
+  typeof GuideListGroups
+> {
   static summary = "Display all guide groups for an environment.";
 
   static description =

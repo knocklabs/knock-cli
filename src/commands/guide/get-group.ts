@@ -11,7 +11,7 @@ import {
   formatGuideKeys,
 } from "@/lib/marshal/guide-group";
 
-export default class GuideGroupGet extends BaseCommand<typeof GuideGroupGet> {
+export default class GuideGetGroup extends BaseCommand<typeof GuideGetGroup> {
   static summary = "Display a single guide group from an environment.";
 
   static description =
