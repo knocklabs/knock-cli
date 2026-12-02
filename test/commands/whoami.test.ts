@@ -150,6 +150,46 @@ describe("commands/whoami", () => {
       );
   });
 
+  describe("given a user session with a site and a resource", () => {
+    const session = {
+      ...mockAuthenticatedSession,
+      siteId: "eu1",
+      resource: "https://control.knock.app",
+    };
+
+    test
+      .stub(UserConfigStore.prototype, "get", (stub) =>
+        stub.returns({ userSession: session }),
+      )
+      .stub(UserConfigStore.prototype, "set", (stub) => stub.resolves())
+      .stub(Auth.prototype, "verify", (stub) => stub.resolves(userData))
+      .stub(auth, "refreshAccessToken", (stub) =>
+        stub.resolves({
+          ...mockAuthenticatedSession,
+          accessToken: "new-access-token",
+        }),
+      )
+      .stdout()
+      .command(["whoami"])
+      .it("repeats the resource and keeps the site when refreshing", () => {
+        sinon.assert.calledWith(auth.refreshAccessToken as any, {
+          authUrl: DEFAULT_AUTH_URL,
+          clientId: session.clientId,
+          refreshToken: session.refreshToken,
+          resource: "https://control.knock.app",
+        });
+
+        sinon.assert.calledWith(UserConfigStore.prototype.set as any, {
+          userSession: {
+            ...mockAuthenticatedSession,
+            accessToken: "new-access-token",
+            siteId: "eu1",
+            resource: "https://control.knock.app",
+          },
+        });
+      });
+  });
+
   describe("given no service token flag", () => {
     test.command(["whoami"]).exit(2).it("exits with status 2");
   });

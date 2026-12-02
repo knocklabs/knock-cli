@@ -3,7 +3,7 @@ import { Command, Flags, Interfaces } from "@oclif/core";
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 
 import KnockApiV1 from "./api-v1";
-import auth from "./auth";
+import auth, { AuthenticatedSession } from "./auth";
 import { checkTranslationsFeature } from "./helpers/account-features";
 import {
   findAndReadProjectConfig,
@@ -27,7 +27,7 @@ import {
   DEFAULT_AUTH_URL,
   DEFAULT_DASHBOARD_URL,
 } from "./urls";
-import { UserConfigStore } from "./user-config";
+import { UserConfig, UserConfigStore } from "./user-config";
 
 export type BFlags = Interfaces.InferredFlags<
   (typeof BaseCommand)["baseFlags"]
@@ -62,6 +62,21 @@ function sessionWithDefaultOrigins(sessionContext: Partial<SessionContext>) {
     authOrigin: sessionContext.authOrigin ?? DEFAULT_AUTH_URL,
   };
 }
+
+/*
+ * A refreshed session keeps the site and resource the person signed in with, since the token
+ * endpoint only returns tokens.
+ */
+type UserSession = NonNullable<UserConfig["userSession"]>;
+
+const keepSessionDetails = (
+  previous: UserConfig["userSession"],
+  refreshed: AuthenticatedSession,
+): UserSession => ({
+  ...refreshed,
+  ...(previous?.siteId ? { siteId: previous.siteId } : {}),
+  ...(previous?.resource ? { resource: previous.resource } : {}),
+});
 
 abstract class BaseCommand<T extends typeof Command> extends Command {
   protected props!: TProps<T>;
@@ -224,10 +239,12 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
           authUrl: this.sessionContext.authOrigin,
           clientId: session.clientId,
           refreshToken: session.refreshToken,
-          resource: auth.apiResource(this.sessionContext.apiOrigin),
+          ...(session.resource ? { resource: session.resource } : {}),
         });
 
-        await this.configStore.set({ userSession: refreshedSession });
+        await this.configStore.set({
+          userSession: keepSessionDetails(session, refreshedSession),
+        });
       }
     } catch {
       this.debug("Failed to refresh access token.");
@@ -243,16 +260,19 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
   private async refreshAccessTokenForSession(): Promise<void> {
     // Maybe refresh the access token?
     try {
+      const session = this.sessionContext.session;
       const refreshedSession = await auth.refreshAccessToken({
         authUrl: this.sessionContext.authOrigin,
-        clientId: this.sessionContext.session?.clientId ?? "",
-        refreshToken: this.sessionContext.session?.refreshToken ?? "",
-        resource: auth.apiResource(this.sessionContext.apiOrigin),
+        clientId: session?.clientId ?? "",
+        refreshToken: session?.refreshToken ?? "",
+        ...(session?.resource ? { resource: session.resource } : {}),
       });
 
       this.debug("Successfully refreshed access token.");
       // Update the user config to use the new session.
-      await this.configStore.set({ userSession: refreshedSession });
+      await this.configStore.set({
+        userSession: keepSessionDetails(session, refreshedSession),
+      });
       // Update the session context to use the new session.
       this.sessionContext = this.buildSessionContext();
     } catch {

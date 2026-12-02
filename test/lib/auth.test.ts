@@ -4,6 +4,7 @@ import { expect } from "@oclif/test";
 import * as sinon from "sinon";
 
 import {
+  apiResource,
   AuthenticatedSession,
   exchangeCodeForToken,
   getOAuthServerUrls,
@@ -259,6 +260,17 @@ describe("lib/auth", () => {
     });
   });
 
+  describe("apiResource", () => {
+    it("returns the API URL's origin", () => {
+      expect(apiResource("https://control.knock.app/")).to.equal(
+        "https://control.knock.app",
+      );
+      expect(apiResource("http://localhost:4000/v1")).to.equal(
+        "http://localhost:4000",
+      );
+    });
+  });
+
   describe("refreshAccessToken", () => {
     const mockParams = {
       authUrl: "https://auth.example.com",
@@ -318,6 +330,26 @@ describe("lib/auth", () => {
           signal: sinon.match.instanceOf(AbortSignal),
         },
       );
+    });
+
+    it("sends the resource when given one", async () => {
+      fetchStub.onSecondCall().resolves({
+        ok: true,
+        json: sinon.stub().resolves({
+          access_token: "new-access-token",
+          refresh_token: "new-refresh-token",
+          id_token: "new-id-token",
+          expires_in: 3600,
+        }),
+      });
+
+      await refreshAccessToken({
+        ...mockParams,
+        resource: "https://control.knock.app",
+      });
+
+      const body = fetchStub.secondCall.args[1].body as URLSearchParams;
+      expect(body.get("resource")).to.equal("https://control.knock.app");
     });
 
     it("should throw error when refresh fails", async () => {

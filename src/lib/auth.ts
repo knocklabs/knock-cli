@@ -31,7 +31,7 @@ type RefreshAccessTokenParams = {
   resource?: string;
 };
 
-/**
+/*
  * The Management API's OAuth resource identifier (RFC 8707) for an API URL, so
  * tokens name the Management API as their audience.
  */

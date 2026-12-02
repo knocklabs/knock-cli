@@ -2,7 +2,7 @@ import auth from "@/lib/auth";
 import BaseCommand from "@/lib/base-command";
 import { spinner } from "@/lib/helpers/ux";
 import { KnockRegion, REGION_SITES, siteFromAccessToken } from "@/lib/sites";
-import { DEFAULT_DASHBOARD_URL } from "@/lib/urls";
+import { DEFAULT_API_URL, DEFAULT_DASHBOARD_URL } from "@/lib/urls";
 
 export default class Login extends BaseCommand<typeof Login> {
   protected requiresAuth = false;
@@ -20,10 +20,14 @@ export default class Login extends BaseCommand<typeof Login> {
     spinner.start("‣ Authenticating with Knock...");
 
     // Every site signs in through the US, so a previous session's site must not pick the page.
+    // Control on every site accepts its tier's Management API resources, so the US one is fine
+    // even when the person picks an EU account.
+    const chosen = this.chosenOrigins();
+    const resource = auth.apiResource(chosen.apiOrigin ?? DEFAULT_API_URL);
     const resp = await auth.waitForAccessToken(
-      this.chosenOrigins().dashboardOrigin ?? DEFAULT_DASHBOARD_URL,
+      chosen.dashboardOrigin ?? DEFAULT_DASHBOARD_URL,
       this.sessionContext.authOrigin,
-      auth.apiResource(this.sessionContext.apiOrigin),
+      resource,
     );
 
     spinner.stop();
@@ -37,7 +41,7 @@ export default class Login extends BaseCommand<typeof Login> {
       : siteFromAccessToken(resp.accessToken);
 
     await this.configStore.set({
-      userSession: { ...resp, ...(siteId ? { siteId } : {}) },
+      userSession: { ...resp, resource, ...(siteId ? { siteId } : {}) },
     });
 
     this.log("‣ Successfully authenticated with Knock.");

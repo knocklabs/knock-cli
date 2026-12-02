@@ -16,6 +16,9 @@ const userSessionSchema = z.object({
   // The site that owns the signed-in account. Kept with the session, so it ends at logout
   // and never applies to service tokens.
   siteId: z.enum(["us1", "eu1"]).optional(),
+  // The Management API resource (RFC 8707) the session was granted, which refreshes must repeat.
+  // Sessions from before the CLI asked for one have none.
+  resource: z.string().optional(),
 });
 
 const userConfigSchema = z.object({
