@@ -1,16 +1,33 @@
 import { expect } from "@oclif/test";
 
 import {
+  buildFields,
   buildQueryString,
+  fieldsToQuery,
   formatBody,
   mapiBaseUrl,
   MapiInputError,
+  orderFieldInputs,
+  parseFieldKey,
+  parseTypedValue,
   resolveMapiPath,
   resolveMethod,
   splitKeyValue,
+  ValueReaders,
 } from "@/lib/helpers/mapi";
 
 const ORIGIN = "https://control.knock.app";
+
+const readers = (
+  files: Record<string, string> = {},
+  stdin = "",
+): ValueReaders => ({
+  readFile: async (path) => {
+    if (!(path in files)) throw new MapiInputError(`missing ${path}`);
+    return files[path];
+  },
+  readStdin: async () => stdin,
+});
 
 describe("lib/helpers/mapi", () => {
   describe("resolveMapiPath", () => {
@@ -108,6 +125,187 @@ describe("lib/helpers/mapi", () => {
     });
   });
 
+  describe("parseTypedValue", () => {
+    it("parses booleans, null and safe integers", () => {
+      expect(parseTypedValue("true")).to.equal(true);
+      expect(parseTypedValue("false")).to.equal(false);
+      expect(parseTypedValue("null")).to.equal(null);
+      expect(parseTypedValue("42")).to.equal(42);
+      expect(parseTypedValue("-7")).to.equal(-7);
+      expect(parseTypedValue("0")).to.equal(0);
+    });
+
+    it("keeps everything else as a string", () => {
+      expect(parseTypedValue("1.5")).to.equal("1.5");
+      expect(parseTypedValue("007")).to.equal("007");
+      expect(parseTypedValue("True")).to.equal("True");
+      expect(parseTypedValue("")).to.equal("");
+      expect(parseTypedValue("12345678901234567890")).to.equal(
+        "12345678901234567890",
+      );
+    });
+  });
+
+  describe("parseFieldKey", () => {
+    it("parses plain, nested and append keys", () => {
+      expect(parseFieldKey("name")).to.deep.equal(["name"]);
+      expect(parseFieldKey("tag[description]")).to.deep.equal([
+        "tag",
+        "description",
+      ]);
+      expect(parseFieldKey("a[b][c]")).to.deep.equal(["a", "b", "c"]);
+      expect(parseFieldKey("tags[]")).to.deep.equal(["tags", ""]);
+      expect(parseFieldKey("a[b][]")).to.deep.equal(["a", "b", ""]);
+    });
+
+    it("rejects malformed keys", () => {
+      expect(() => parseFieldKey("a[b")).to.throw(MapiInputError);
+      expect(() => parseFieldKey("[a]")).to.throw(MapiInputError);
+      expect(() => parseFieldKey("a[][b]")).to.throw(/only allowed at the end/);
+    });
+  });
+
+  describe("buildFields", () => {
+    it("builds a nested body with typed and raw values", async () => {
+      const body = await buildFields(
+        [
+          { raw: true, input: "tag[description]=Beta" },
+          { raw: false, input: "tag[count]=3" },
+          { raw: true, input: "tag[raw_count]=3" },
+          { raw: false, input: "tags[]=a" },
+          { raw: false, input: "tags[]=true" },
+        ],
+        readers(),
+      );
+
+      expect(body).to.deep.equal({
+        tag: { description: "Beta", count: 3, raw_count: "3" },
+        tags: ["a", true],
+      });
+    });
+
+    it("reads @file and @- for typed fields, as strings", async () => {
+      const body = await buildFields(
+        [
+          { raw: false, input: "html=@welcome.html" },
+          { raw: false, input: "count=@count.txt" },
+          { raw: false, input: "notes=@-" },
+        ],
+        readers(
+          { "welcome.html": "<p>Hi</p>", "count.txt": "3" },
+          "stdin text",
+        ),
+      );
+
+      expect(body).to.deep.equal({
+        html: "<p>Hi</p>",
+        count: "3",
+        notes: "stdin text",
+      });
+    });
+
+    it("never reads files for raw fields", async () => {
+      const body = await buildFields(
+        [{ raw: true, input: "handle=@knock" }],
+        readers(),
+      );
+      expect(body).to.deep.equal({ handle: "@knock" });
+    });
+
+    it("refuses __proto__ keys, so nothing global is touched", async () => {
+      for (const input of [
+        "__proto__[admin]=true",
+        "a[__proto__]=1",
+        "__proto__=1",
+      ]) {
+        let error: unknown;
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await buildFields([{ raw: false, input }], readers());
+        } catch (error_) {
+          error = error_;
+        }
+
+        expect(error).to.be.instanceOf(MapiInputError);
+      }
+
+      expect(({} as Record<string, unknown>).admin).to.equal(undefined);
+    });
+
+    it("treats built-in property names as plain keys", async () => {
+      const body = await buildFields(
+        [
+          { raw: true, input: "constructor[name]=x" },
+          { raw: true, input: "toString[]=y" },
+          { raw: true, input: "hasOwnProperty=z" },
+        ],
+        readers(),
+      );
+
+      expect(JSON.parse(JSON.stringify(body))).to.deep.equal({
+        constructor: { name: "x" },
+        toString: ["y"],
+        hasOwnProperty: "z",
+      });
+    });
+
+    it("rejects a field that conflicts with nested fields", async () => {
+      let error: unknown;
+      try {
+        await buildFields(
+          [
+            { raw: true, input: "tag[a]=1" },
+            { raw: true, input: "tag=2" },
+          ],
+          readers(),
+        );
+      } catch (error_) {
+        error = error_;
+      }
+
+      expect(error).to.be.instanceOf(MapiInputError);
+    });
+
+    it("rejects nesting under a scalar", async () => {
+      let error: unknown;
+      try {
+        await buildFields(
+          [
+            { raw: true, input: "tag=2" },
+            { raw: true, input: "tag[a]=1" },
+          ],
+          readers(),
+        );
+      } catch (error_) {
+        error = error_;
+      }
+
+      expect(error).to.be.instanceOf(MapiInputError);
+    });
+  });
+
+  describe("fieldsToQuery", () => {
+    it("flattens nested keys and arrays into bracket form", () => {
+      expect(
+        fieldsToQuery({
+          active: true,
+          a: { b: 1 },
+          ids: ["x", "y", null],
+          n: null,
+        }),
+      ).to.deep.equal({
+        active: "true",
+        "a[b]": "1",
+        "ids[]": ["x", "y", ""],
+        n: "",
+      });
+    });
+
+    it("rejects objects inside arrays", () => {
+      expect(() => fieldsToQuery({ a: [{ b: 1 }] })).to.throw(MapiInputError);
+    });
+  });
+
   describe("buildQueryString", () => {
     it("encodes and repeats keys", () => {
       expect(
@@ -140,6 +338,38 @@ describe("lib/helpers/mapi", () => {
       expect(formatBody("plain", true)).to.equal("plain");
       expect(formatBody(undefined, true)).to.equal("");
       expect(formatBody("", true)).to.equal("");
+    });
+  });
+
+  describe("orderFieldInputs", () => {
+    it("keeps the typed order across -F and -f", () => {
+      const argv = [
+        "/tags",
+        "-f",
+        "a[]=1",
+        "--field",
+        "a[]=2",
+        "-Fa[]=3",
+        "--raw-field=a[]=4",
+        "-F=a[]=5",
+      ];
+
+      expect(
+        orderFieldInputs(argv, ["a[]=2", "a[]=3", "a[]=5"], ["a[]=1", "a[]=4"]),
+      ).to.deep.equal([
+        { raw: true, input: "a[]=1" },
+        { raw: false, input: "a[]=2" },
+        { raw: false, input: "a[]=3" },
+        { raw: true, input: "a[]=4" },
+        { raw: false, input: "a[]=5" },
+      ]);
+    });
+
+    it("falls back to -F then -f when argv doesn't match", () => {
+      expect(orderFieldInputs([], ["x=1"], ["y=2"])).to.deep.equal([
+        { raw: false, input: "x=1" },
+        { raw: true, input: "y=2" },
+      ]);
     });
   });
 });
