@@ -48,13 +48,10 @@ describe("commands/mapi", () => {
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .nock(API, (api) => api.get("/v1/tags").reply(200, { entries: [] }))
       .stdout()
-      .command(["mapi", "/v1/tags"])
-      .it(
-        "accepts a leading /v1 and prints compact JSON off a terminal",
-        (ctx) => {
-          expect(ctx.stdout).to.equal('{"entries":[]}\n');
-        },
-      );
+      .command(["mapi", "/v1/tags", "--raw"])
+      .it("accepts a leading /v1 and prints compact JSON", (ctx) => {
+        expect(ctx.stdout).to.equal('{"entries":[]}\n');
+      });
   });
 
   describe("given --environment, --branch, --param and a query in the path", () => {
@@ -244,6 +241,24 @@ describe("commands/mapi", () => {
       .it("reports a missing file");
   });
 
+  describe("given --header", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api.get("/v1/tags").matchHeader("x-request-id", "abc").reply(200, {}),
+      )
+      .stdout()
+      .command(["mapi", "/tags", "-H", "X-Request-Id: abc"])
+      .it("sends the header");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/tags", "-H", "Authorization: Bearer other"])
+      .catch(/can't be overridden/)
+      .it("refuses to override Authorization");
+  });
+
   describe("given a path outside /v1", () => {
     for (const bad of [
       "https://evil.test/v1/tags",
@@ -279,6 +294,86 @@ describe("commands/mapi", () => {
           message: "The request is invalid.",
         });
         expect(ctx.stderr).to.contain("PUT /tags/beta → 422");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) => api.get("/v1/tags/missing").reply(404, {}))
+      .stdout()
+      .stderr()
+      .command(["mapi", "/tags/missing", "--silent"])
+      .exit(1)
+      .it("prints nothing with --silent", (ctx) => {
+        expect(ctx.stdout).to.equal("");
+        expect(ctx.stderr).to.equal("");
+      });
+  });
+
+  describe("given --include", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/tags")
+          .reply(200, { entries: [] }, { "x-request-id": "r1" }),
+      )
+      .stdout()
+      .command(["mapi", "/tags", "-i", "--raw"])
+      .it("prints status and headers first", (ctx) => {
+        expect(ctx.stdout).to.match(/^HTTP 200/);
+        expect(ctx.stdout).to.contain("x-request-id: r1");
+        expect(ctx.stdout).to.contain('{"entries":[]}');
+      });
+  });
+
+  describe("given --verbose", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "secret-token" })
+      .nock(API, (api) => api.get("/v1/tags").reply(200, {}))
+      .stdout()
+      .stderr()
+      .command(["mapi", "/tags", "--verbose"])
+      .it("prints the request on stderr with the token redacted", (ctx) => {
+        expect(ctx.stderr).to.contain(
+          "> GET https://control.knock.app/v1/tags",
+        );
+        expect(ctx.stderr).to.contain("Authorization: Bearer ***");
+        expect(ctx.stderr).to.contain("< HTTP 200");
+        expect(ctx.stderr).not.to.contain("secret-token");
+      });
+  });
+
+  describe("given --dry-run", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "secret-token" })
+      .stdout()
+      .command([
+        "mapi",
+        "/tags/beta",
+        "-X",
+        "PUT",
+        "-f",
+        "tag[description]=Beta",
+        "--environment",
+        "development",
+        "--dry-run",
+      ])
+      .it("prints the request and sends nothing", (ctx) => {
+        // nock has disabled the network, so any request would fail the test.
+        expect(ctx.stdout).to.contain(
+          "PUT https://control.knock.app/v1/tags/beta?environment=development",
+        );
+        expect(ctx.stdout).to.contain("Authorization: Bearer ***");
+        expect(ctx.stdout).to.contain('"description": "Beta"');
+        expect(ctx.stdout).not.to.contain("secret-token");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/webhooks/wh_1", "-X", "DELETE", "--dry-run"])
+      .it("says a DELETE would ask first, without prompting", (ctx) => {
+        expect(ctx.stdout).to.contain("Would ask for confirmation");
       });
   });
 
@@ -348,6 +443,23 @@ describe("commands/mapi", () => {
       });
   });
 
+  describe("given --json", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) => api.get("/v1/tags").reply(200, { entries: [] }))
+      .stdout()
+      .command(["mapi", "/tags", "--json"])
+      .it("prints only the body, as compact JSON", (ctx) => {
+        expect(ctx.stdout).to.equal('{"entries":[]}\n');
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .command(["mapi", "/tags", "--json", "--include"])
+      .exit(2)
+      .it("can't be combined with --include");
+  });
+
   describe("given an API origin with a path prefix", () => {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
@@ -357,6 +469,20 @@ describe("commands/mapi", () => {
       .stdout()
       .command(["mapi", "/tags", "--api-origin", "https://proxy.local/knock"])
       .it("sends the request under the prefix");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command([
+        "mapi",
+        "/tags",
+        "--api-origin",
+        "https://proxy.local/knock",
+        "--dry-run",
+      ])
+      .it("shows the prefix in a dry run", (ctx) => {
+        expect(ctx.stdout).to.contain("GET https://proxy.local/knock/v1/tags");
+      });
   });
 
   describe("given both --branch and a branch query param", () => {

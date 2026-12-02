@@ -401,6 +401,48 @@ export const fieldsToQuery = (fields: AnyObj): QueryParams => {
 };
 
 /*
+ * Headers
+ */
+
+// The command sets these itself. Letting -H replace them could send the
+// token somewhere else, or authenticate as someone else.
+const RESERVED_HEADERS = new Set([
+  "authorization",
+  "host",
+  "x-knock-client-id",
+]);
+
+export const parseHeaders = (inputs: string[]): Record<string, string> => {
+  const headers: Record<string, string> = {};
+
+  for (const input of inputs) {
+    const idx = input.indexOf(":");
+    if (idx <= 0) {
+      throw new MapiInputError(
+        `Invalid --header "${input}": use "Name: value".`,
+      );
+    }
+
+    const name = input.slice(0, idx).trim();
+    const value = input.slice(idx + 1).trim();
+
+    if (!/^[\w!#$%&'*+.^`|~-]+$/.test(name)) {
+      throw new MapiInputError(`Invalid header name "${name}".`);
+    }
+
+    if (RESERVED_HEADERS.has(name.toLowerCase())) {
+      throw new MapiInputError(
+        `The ${name} header is set by the CLI and can't be overridden.`,
+      );
+    }
+
+    headers[name] = value;
+  }
+
+  return headers;
+};
+
+/*
  * Method
  */
 
@@ -423,6 +465,18 @@ export const resolveMethod = (
 /*
  * Output helpers
  */
+
+export const redactHeaders = (
+  headers: Record<string, unknown>,
+): Record<string, unknown> => {
+  const out: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(headers)) {
+    if (value === undefined || value === null) continue;
+    out[name] = name.toLowerCase() === "authorization" ? "Bearer ***" : value;
+  }
+
+  return out;
+};
 
 export const buildQueryString = (params: QueryParams): string => {
   const search = new URLSearchParams();

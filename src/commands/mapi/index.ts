@@ -7,16 +7,20 @@ import * as CustomFlags from "@/lib/helpers/flag";
 import {
   addQueryParam,
   buildFields,
+  buildQueryString,
   fieldsToQuery,
   formatBody,
   HTTP_METHODS,
   HttpMethod,
   MAPI_VERSION_PREFIX,
+  mapiBaseUrl,
   MapiInputError,
   mergeQueryParams,
   orderFieldInputs,
+  parseHeaders,
   QueryParams,
   readAllStdin,
+  redactHeaders,
   resolveMapiPath,
   resolveMethod,
   splitKeyValue,
@@ -29,6 +33,7 @@ export type MapiRequest = {
   subpath: string;
   params: QueryParams;
   data?: unknown;
+  headers: Record<string, string>;
 };
 
 export default class Mapi extends BaseCommand<typeof Mapi> {
@@ -97,11 +102,39 @@ first. Pass --force to skip it, for example in CI.
       summary: "A query param as key=value. Repeat for more.",
       multiple: true,
     }),
+    header: Flags.string({
+      char: "H",
+      summary: 'An extra request header as "Name: value".',
+      multiple: true,
+    }),
     environment: Flags.string({
       summary:
         "Sent as the environment query param. When omitted, the account's default environment is used.",
     }),
     branch: CustomFlags.branch,
+    include: Flags.boolean({
+      char: "i",
+      summary: "Print the response status and headers before the body.",
+    }),
+    raw: Flags.boolean({
+      summary: "Print compact JSON, even in a terminal.",
+    }),
+    json: Flags.boolean({
+      summary:
+        "Print only the response body, as compact JSON, for scripts. Same as --raw, and can't be combined with --include.",
+      exclusive: ["include"],
+    }),
+    silent: Flags.boolean({
+      summary: "Print nothing. The exit code says whether the request worked.",
+      exclusive: ["include", "verbose"],
+    }),
+    verbose: Flags.boolean({
+      summary:
+        "Print the request and response details to stderr, with the token redacted.",
+    }),
+    "dry-run": Flags.boolean({
+      summary: "Print the request that would be sent, without sending it.",
+    }),
     force: Flags.boolean({
       summary: "Skip the confirmation prompt for destructive requests.",
     }),
@@ -109,15 +142,23 @@ first. Pass --force to skip it, for example in CI.
 
   async run(): Promise<void> {
     const req = await this.buildRequest();
+    const { flags } = this.props;
 
-    if (this.needsConfirmation(req) && !this.props.flags.force) {
+    if (flags["dry-run"]) {
+      this.printDryRun(req);
+      return;
+    }
+
+    if (this.needsConfirmation(req) && !flags.force) {
       const confirmed = await promptToConfirm(this.confirmMessage(req), {
         requireInteractive: true,
       });
       if (!confirmed) this.error("Request cancelled.");
     }
 
-    const showSpinner = Boolean(process.stderr.isTTY);
+    if (flags.verbose) this.printRequest(req);
+
+    const showSpinner = !flags.silent && Boolean(process.stderr.isTTY);
     if (showSpinner) spinner.start(`‣ ${req.method} ${req.subpath}`);
 
     let resp: AxiosResponse;
@@ -135,7 +176,10 @@ first. Pass --force to skip it, for example in CI.
 
     const ok = resp.status >= 200 && resp.status < 300;
     if (!ok) {
-      this.logToStderr(`${req.method} ${req.subpath} → ${resp.status}`);
+      if (!flags.silent) {
+        this.logToStderr(`${req.method} ${req.subpath} → ${resp.status}`);
+      }
+
       this.exit(1);
     }
   }
@@ -195,7 +239,9 @@ first. Pass --force to skip it, for example in CI.
         Boolean(this.parseMetadata.flags.branch?.setFromDefault),
       );
 
-      return { method, subpath, params, data };
+      const headers = parseHeaders(flags.header ?? []);
+
+      return { method, subpath, params, data, headers };
     } catch (error) {
       if (error instanceof MapiInputError) this.error(error.message);
       throw error;
@@ -271,8 +317,83 @@ first. Pass --force to skip it, for example in CI.
     return `${req.method} ${MAPI_VERSION_PREFIX}${req.subpath} (${scope}). This can't be undone. Continue?`;
   }
 
+  private fullUrl(req: MapiRequest): string {
+    return (
+      mapiBaseUrl(this.sessionContext.apiOrigin) +
+      req.subpath +
+      buildQueryString(req.params)
+    );
+  }
+
+  private requestHeaders(req: MapiRequest): Record<string, unknown> {
+    return redactHeaders({
+      ...(this.apiV1.client.defaults.headers.common as AnyObj),
+      ...(this.apiV1.client.defaults.headers as AnyObj),
+      ...(req.data === undefined ? {} : { "Content-Type": "application/json" }),
+      ...req.headers,
+    });
+  }
+
+  private printDryRun(req: MapiRequest): void {
+    const headers = this.requestHeaders(req);
+    const lines = [`${req.method} ${this.fullUrl(req)}`];
+
+    for (const [name, value] of Object.entries(headers)) {
+      if (typeof value === "object") continue;
+      lines.push(`${name}: ${value}`);
+    }
+
+    if (req.data !== undefined) {
+      lines.push("", formatBody(req.data, true));
+    }
+
+    if (this.needsConfirmation(req)) {
+      lines.push(
+        "",
+        this.props.flags.force
+          ? "# Would skip the confirmation prompt (--force)."
+          : "# Would ask for confirmation before sending.",
+      );
+    }
+
+    this.log(lines.join("\n"));
+  }
+
+  private printRequest(req: MapiRequest): void {
+    this.logToStderr(`> ${req.method} ${this.fullUrl(req)}`);
+    for (const [name, value] of Object.entries(this.requestHeaders(req))) {
+      if (typeof value === "object") continue;
+      this.logToStderr(`> ${name}: ${value}`);
+    }
+
+    if (req.data !== undefined) {
+      this.logToStderr(">");
+      this.logToStderr(formatBody(req.data, true));
+    }
+
+    this.logToStderr("");
+  }
+
   private printResponse(resp: AxiosResponse): void {
-    const pretty = Boolean(process.stdout.isTTY);
+    const { flags } = this.props;
+    if (flags.silent) return;
+
+    const statusLine = `HTTP ${resp.status} ${resp.statusText ?? ""}`.trim();
+    const headerLines = Object.entries(redactHeaders(resp.headers ?? {})).map(
+      ([name, value]) => `${name}: ${value}`,
+    );
+
+    if (flags.verbose) {
+      this.logToStderr(`< ${statusLine}`);
+      for (const line of headerLines) this.logToStderr(`< ${line}`);
+      this.logToStderr("");
+    }
+
+    if (flags.include) {
+      this.log([statusLine, ...headerLines, ""].join("\n"));
+    }
+
+    const pretty = Boolean(process.stdout.isTTY) && !flags.raw && !flags.json;
     const body = formatBody(resp.data, pretty);
     if (body) this.log(body);
   }

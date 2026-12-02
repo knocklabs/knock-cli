@@ -9,7 +9,9 @@ import {
   MapiInputError,
   orderFieldInputs,
   parseFieldKey,
+  parseHeaders,
   parseTypedValue,
+  redactHeaders,
   resolveMapiPath,
   resolveMethod,
   splitKeyValue,
@@ -315,6 +317,32 @@ describe("lib/helpers/mapi", () => {
     });
   });
 
+  describe("parseHeaders", () => {
+    it("parses Name: value", () => {
+      expect(
+        parseHeaders(["X-Request-Id: abc", "Accept:application/json"]),
+      ).to.deep.equal({ "X-Request-Id": "abc", Accept: "application/json" });
+    });
+
+    for (const name of [
+      "Authorization",
+      "authorization",
+      "Host",
+      "X-Knock-Client-Id",
+    ]) {
+      it(`refuses to override ${name}`, () => {
+        expect(() => parseHeaders([`${name}: x`])).to.throw(
+          /can't be overridden/,
+        );
+      });
+    }
+
+    it("rejects malformed headers", () => {
+      expect(() => parseHeaders(["no-colon"])).to.throw(/Name: value/);
+      expect(() => parseHeaders(["Bad Name: x"])).to.throw(/Invalid header/);
+    });
+  });
+
   describe("resolveMethod", () => {
     it("defaults to GET, or POST with a body", () => {
       expect(resolveMethod(undefined, false)).to.equal("GET");
@@ -328,6 +356,18 @@ describe("lib/helpers/mapi", () => {
 
     it("rejects unknown methods", () => {
       expect(() => resolveMethod("TRACE", false)).to.throw(/Invalid method/);
+    });
+  });
+
+  describe("redactHeaders", () => {
+    it("hides the token and drops empty headers", () => {
+      expect(
+        redactHeaders({
+          Authorization: "Bearer secret",
+          "x-knock-client-id": undefined,
+          "User-Agent": "ua",
+        }),
+      ).to.deep.equal({ Authorization: "Bearer ***", "User-Agent": "ua" });
     });
   });
 
