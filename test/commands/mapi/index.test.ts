@@ -1,9 +1,13 @@
+import * as path from "node:path";
+
 import { Config } from "@oclif/core";
 import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
+import * as fs from "fs-extra";
 import nock from "nock";
 import * as sinon from "sinon";
 
+import { sandboxDir } from "@/lib/helpers/const";
 import { terminal } from "@/lib/helpers/ux";
 
 const API = "https://control.knock.app";
@@ -102,6 +106,144 @@ describe("commands/mapi", () => {
       .it("sends no environment param, so control uses the default");
   });
 
+  describe("given -f and -F fields", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .put("/v1/tags/beta", {
+            tag: { description: "Beta", color: "blue", priority: 2 },
+          })
+          .reply(200, { tag: { name: "beta" } }),
+      )
+      .stdout()
+      .command([
+        "mapi",
+        "/tags/beta",
+        "-X",
+        "PUT",
+        "-f",
+        "tag[description]=Beta",
+        "-f",
+        "tag[color]=blue",
+        "-F",
+        "tag[priority]=2",
+      ])
+      .it("sends a nested JSON body", (ctx) => {
+        expect(JSON.parse(ctx.stdout)).to.deep.equal({ tag: { name: "beta" } });
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .post("/v1/templates/preview", { channel_type: "email" })
+          .query({ environment: "development" })
+          .reply(200, { result: "ok" }),
+      )
+      .stdout()
+      .command([
+        "mapi",
+        "/templates/preview",
+        "-f",
+        "channel_type=email",
+        "--environment",
+        "development",
+      ])
+      .it("defaults to POST when a body is given");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/webhooks")
+          .query({ active: "true", "filter[type]": "message.sent" })
+          .reply(200, { entries: [] }),
+      )
+      .stdout()
+      .command([
+        "mapi",
+        "/webhooks",
+        "-X",
+        "GET",
+        "-F",
+        "active=true",
+        "-f",
+        "filter[type]=message.sent",
+      ])
+      .it("sends fields as query params on GET");
+  });
+
+  describe("given --input", () => {
+    const inputPath = path.resolve(sandboxDir, "mapi-input.json");
+
+    beforeEach(() => {
+      fs.outputJsonSync(inputPath, { email_layout: { name: "Default" } });
+    });
+
+    afterEach(() => {
+      fs.removeSync(sandboxDir);
+    });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .post("/v1/email_layouts/preview", {
+            email_layout: { name: "Default" },
+          })
+          .reply(200, { html_content: "<p></p>" }),
+      )
+      .stdout()
+      .command(["mapi", "/email_layouts/preview", "--input", inputPath])
+      .it("sends the file as the body, with POST", (ctx) => {
+        expect(ctx.stdout).to.contain("html_content");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/tags", "--input", inputPath, "-f", "tag[name]=x"])
+      .exit(2)
+      .it("can't be combined with fields");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/tags", "-X", "GET", "--input", inputPath])
+      .catch(/--input can't be used with GET/)
+      .it("can't be used with GET");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .do(() => fs.outputFileSync(inputPath, "not json"))
+      .stdout()
+      .command(["mapi", "/tags/x", "-X", "PUT", "--input", inputPath])
+      .catch(/isn't valid JSON/)
+      .it("rejects a body that isn't JSON");
+
+    for (const [label, text] of [
+      ["a number", "5"],
+      ["null", "null"],
+      ["a string", '"abc"'],
+    ]) {
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .do(() => fs.outputFileSync(inputPath, text))
+        .stdout()
+        .command(["mapi", "/tags/x", "-X", "PUT", "--input", inputPath])
+        .catch(/must be a JSON object or array/)
+        .it(`rejects ${label} as the body`);
+    }
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/tags/x", "-X", "PUT", "--input", "nope.json"])
+      .catch(/Could not read --input file "nope.json"/)
+      .it("reports a missing file");
+  });
+
   describe("given a path outside /v1", () => {
     for (const bad of [
       "https://evil.test/v1/tags",
@@ -129,7 +271,7 @@ describe("commands/mapi", () => {
       )
       .stdout()
       .stderr()
-      .command(["mapi", "/tags/beta", "-X", "PUT"])
+      .command(["mapi", "/tags/beta", "-X", "PUT", "-f", "tag[color]=x"])
       .exit(1)
       .it("prints the body and exits 1", (ctx) => {
         expect(JSON.parse(ctx.stdout)).to.deep.equal({

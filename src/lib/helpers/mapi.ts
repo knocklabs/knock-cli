@@ -4,6 +4,10 @@
  * Everything here is pure (no network, no oclif) so it can be unit tested on
  * its own. The command wires these together.
  */
+import * as fs from "fs-extra";
+
+import { AnyObj } from "./object.isomorphic";
+
 export const MAPI_VERSION_PREFIX = "/v1";
 
 export const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
@@ -161,7 +165,7 @@ export const addQueryParam = (
 };
 
 /*
- * key=value parsing, for --param
+ * key=value parsing, for --field, --raw-field and --param
  */
 
 export const splitKeyValue = (
@@ -174,6 +178,226 @@ export const splitKeyValue = (
   }
 
   return [input.slice(0, idx), input.slice(idx + 1)];
+};
+
+/*
+ * Reads a value that may point at a file (`@path`) or stdin (`@-`).
+ */
+export type ValueReaders = {
+  readFile: (path: string) => Promise<string>;
+  readStdin: () => Promise<string>;
+};
+
+export const defaultValueReaders = (): ValueReaders => {
+  // Stdin can be read only once, so every @- in one run shares the text.
+  let stdin: Promise<string> | undefined;
+
+  return {
+    readFile: async (path: string) => {
+      try {
+        return await fs.readFile(path, "utf8");
+      } catch {
+        throw new MapiInputError(`Could not read file "${path}".`);
+      }
+    },
+    readStdin: () => {
+      stdin ??= readAllStdin(
+        "Nothing on stdin. Pipe the value in, or use @<file>.",
+      );
+      return stdin;
+    },
+  };
+};
+
+export const readAllStdin = async (ttyMessage: string): Promise<string> => {
+  if (process.stdin.isTTY) throw new MapiInputError(ttyMessage);
+
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+
+  return Buffer.concat(chunks).toString("utf8");
+};
+
+const maybeReadValue = async (
+  value: string,
+  readers: ValueReaders,
+): Promise<{ value: string; fromSource: boolean }> => {
+  if (value === "@-") {
+    return { value: await readers.readStdin(), fromSource: true };
+  }
+
+  if (value.startsWith("@") && value.length > 1) {
+    return { value: await readers.readFile(value.slice(1)), fromSource: true };
+  }
+
+  return { value, fromSource: false };
+};
+
+/*
+ * Typed values follow `gh api -F`: true, false, null and integers become JSON
+ * values. Anything else, including file contents, stays a string.
+ */
+export const parseTypedValue = (value: string): unknown => {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  if (value === "null") return null;
+  if (/^-?(0|[1-9]\d*)$/.test(value)) {
+    const num = Number(value);
+    // Keep integers too big for a JS number as strings, so no digits are lost.
+    if (Number.isSafeInteger(num)) return num;
+  }
+
+  return value;
+};
+
+/*
+ * Parses a field key into its path, using `gh api` syntax:
+ *
+ *   name          => ["name"]
+ *   template[subject] => ["template", "subject"]
+ *   tags[]        => ["tags", ""]   ("" means "append to an array")
+ */
+export const parseFieldKey = (key: string): string[] => {
+  const match = /^([^[\]]+)((?:\[[^[\]]*])*)$/.exec(key);
+  if (!match) {
+    throw new MapiInputError(
+      `Invalid field key "${key}": use name, name[key] or name[] syntax.`,
+    );
+  }
+
+  const [, head, rest] = match;
+  const parts = [head];
+  for (const m of rest.matchAll(/\[([^[\]]*)]/g)) parts.push(m[1]);
+
+  const appendIdx = parts.indexOf("");
+  if (appendIdx !== -1 && appendIdx !== parts.length - 1) {
+    throw new MapiInputError(
+      `Invalid field key "${key}": [] is only allowed at the end.`,
+    );
+  }
+
+  return parts;
+};
+
+const isPlainObject = (value: unknown): value is AnyObj =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+export const setFieldValue = (
+  target: AnyObj,
+  key: string,
+  value: unknown,
+): void => {
+  const parts = parseFieldKey(key);
+  if (parts.includes("__proto__")) {
+    throw new MapiInputError(
+      `Invalid field key "${key}": __proto__ isn't allowed.`,
+    );
+  }
+
+  let node: AnyObj = target;
+
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    const isLast = i === parts.length - 1;
+    const nextIsAppend = parts[i + 1] === "";
+
+    if (isLast) {
+      if (Object.hasOwn(node, part) && isPlainObject(node[part])) {
+        throw new MapiInputError(
+          `Field "${key}" conflicts with nested fields set under the same name.`,
+        );
+      }
+
+      node[part] = value;
+      return;
+    }
+
+    if (nextIsAppend) {
+      const existing = Object.hasOwn(node, part) ? node[part] : undefined;
+      if (existing === undefined) {
+        node[part] = [value];
+      } else if (Array.isArray(existing)) {
+        existing.push(value);
+      } else {
+        throw new MapiInputError(
+          `Field "${key}" conflicts with a non-array value set under "${part}".`,
+        );
+      }
+
+      return;
+    }
+
+    if (!Object.hasOwn(node, part)) {
+      node[part] = {};
+    } else if (!isPlainObject(node[part])) {
+      throw new MapiInputError(
+        `Field "${key}" conflicts with a value already set under "${part}".`,
+      );
+    }
+
+    node = node[part] as AnyObj;
+  }
+};
+
+export type FieldInput = { raw: boolean; input: string };
+
+/*
+ * Builds the body (or, on GET, the query) from --field and --raw-field, in
+ * the order they were typed.
+ */
+export const buildFields = async (
+  fields: FieldInput[],
+  readers: ValueReaders = defaultValueReaders(),
+): Promise<AnyObj> => {
+  const body: AnyObj = {};
+
+  for (const { raw, input } of fields) {
+    const flagName = raw ? "--raw-field" : "--field";
+    const [key, rawValue] = splitKeyValue(input, flagName);
+
+    // -f never reads files: its value is always the literal string. Fields
+    // are read one at a time, in order, since @- can only be read once.
+    const { value, fromSource } = raw
+      ? { value: rawValue, fromSource: false }
+      : // eslint-disable-next-line no-await-in-loop
+        await maybeReadValue(rawValue, readers);
+
+    const parsed = raw || fromSource ? value : parseTypedValue(value);
+    setFieldValue(body, key, parsed);
+  }
+
+  return body;
+};
+
+/*
+ * Turns a body built from fields into query params, for GET requests. Nested
+ * keys are written back in bracket form, which control's Plug parser reads.
+ */
+export const fieldsToQuery = (fields: AnyObj): QueryParams => {
+  const params: QueryParams = {};
+
+  const walk = (prefix: string, value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (isPlainObject(item) || Array.isArray(item)) {
+          throw new MapiInputError(
+            `Field "${prefix}" can't hold objects in a query string. Use -X POST or --input.`,
+          );
+        }
+
+        addQueryParam(params, `${prefix}[]`, item === null ? "" : String(item));
+      }
+    } else if (isPlainObject(value)) {
+      for (const [k, v] of Object.entries(value)) walk(`${prefix}[${k}]`, v);
+    } else {
+      addQueryParam(params, prefix, value === null ? "" : String(value));
+    }
+  };
+
+  for (const [k, v] of Object.entries(fields)) walk(k, v);
+  return params;
 };
 
 /*
@@ -215,4 +439,65 @@ export const formatBody = (data: unknown, pretty: boolean): string => {
   if (data === undefined || data === null || data === "") return "";
   if (typeof data === "string") return data;
   return pretty ? JSON.stringify(data, null, 2) : JSON.stringify(data);
+};
+
+/*
+ * oclif hands back -F and -f values as two separate lists, which loses the
+ * order they were typed in. Order matters for repeated array fields
+ * (`-F tags[]=1 -f tags[]=a`), so recover it from argv. Falls back to "all
+ * -F, then all -f" if argv doesn't line up with what oclif parsed.
+ */
+export const orderFieldInputs = (
+  argv: string[],
+  typed: string[],
+  raw: string[],
+): FieldInput[] => {
+  const ordered: FieldInput[] = [];
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--") break;
+
+    const long = /^--(field|raw-field)(?:=(.*))?$/s.exec(arg);
+    if (long) {
+      const value = long[2] ?? argv[++i];
+      if (value !== undefined) {
+        ordered.push({ raw: long[1] === "raw-field", input: value });
+      }
+
+      continue;
+    }
+
+    const short = /^-([Ff])(.*)$/s.exec(arg);
+    if (short) {
+      const inline = short[2].startsWith("=") ? short[2].slice(1) : short[2];
+      const value = inline === "" ? argv[++i] : inline;
+      if (value !== undefined) {
+        ordered.push({ raw: short[1] === "f", input: value });
+      }
+    }
+  }
+
+  const sameAs = (list: string[], isRaw: boolean) => {
+    const got = ordered.filter((f) => f.raw === isRaw).map((f) => f.input);
+    return got.length === list.length && got.every((v, i) => v === list[i]);
+  };
+
+  if (sameAs(typed, false) && sameAs(raw, true)) return ordered;
+
+  return [
+    ...typed.map((input) => ({ raw: false, input })),
+    ...raw.map((input) => ({ raw: true, input })),
+  ];
+};
+
+export const mergeQueryParams = (
+  target: QueryParams,
+  source: QueryParams,
+): void => {
+  for (const [key, value] of Object.entries(source)) {
+    for (const v of Array.isArray(value) ? value : [value]) {
+      addQueryParam(target, key, v);
+    }
+  }
 };
