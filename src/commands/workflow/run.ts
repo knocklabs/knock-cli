@@ -8,6 +8,7 @@ import {
   jsonStr,
   maybeJsonStr,
   maybeJsonStrAsList,
+  nonEmptyStr,
   uuidStr,
 } from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
@@ -42,15 +43,17 @@ export default class WorkflowRun extends BaseCommand<typeof WorkflowRun> {
     "skip-delay": Flags.boolean({
       summary: "When enabled, delay steps in this workflow will be skipped",
     }),
-    "cancellation-key": Flags.string({
+    "cancellation-key": nonEmptyStr({
       summary:
         "A key for this workflow run, used to cancel the run later with the same key.",
     }),
     "step-id": uuidStr({
       summary:
-        "The id (UUID) of a message-sending channel step. When set, runs only that step.",
+        "The id (UUID, not the step ref) of a message-sending channel step. When set, runs only that step.",
     }),
   };
+
+  static enableJsonFlag = true;
 
   static args = {
     workflowKey: Args.string({
@@ -58,13 +61,15 @@ export default class WorkflowRun extends BaseCommand<typeof WorkflowRun> {
     }),
   };
 
-  async run(): Promise<void> {
+  async run(): Promise<ApiV1.RehearseWorkflowResp | void> {
     const { args, flags } = this.props;
 
     const resp = await withSpinner<ApiV1.RehearseWorkflowResp>(
       () => this.apiV1.runWorkflow(this.props),
       { action: "‣ Running" },
     );
+
+    if (flags.json) return resp.data;
 
     const scope = formatCommandScope(flags);
     this.log(`‣ Successfully ran \`${args.workflowKey}\` workflow in ${scope}`);

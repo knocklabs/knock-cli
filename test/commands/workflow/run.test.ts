@@ -417,4 +417,38 @@ describe("commands/workflow/run", () => {
         sinon.assert.notCalled(KnockApiV1.prototype.runWorkflow as any);
       });
   });
+
+  describe("given an empty cancellation-key flag", () => {
+    setupWithStub({ data: { workflow_run_id: "run-123" } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--recipients",
+        "alice",
+        "--cancellation-key",
+        "",
+      ])
+      .catch((error) =>
+        expect(error.message).to.match(/Value must not be empty/),
+      )
+      .it("rejects the flag without calling the API", () => {
+        sinon.assert.notCalled(KnockApiV1.prototype.runWorkflow as any);
+      });
+  });
+
+  describe("given a --json flag", () => {
+    setupWithStub({ data: { workflow_run_id: "run-123" } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--recipients",
+        "alice",
+        "--json",
+      ])
+      .it("prints the API response as JSON", (ctx) => {
+        expect(JSON.parse(ctx.stdout)).to.eql({ workflow_run_id: "run-123" });
+      });
+  });
 });

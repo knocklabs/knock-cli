@@ -77,7 +77,8 @@ export const jsonStr = Flags.custom<AnyObj>({
   },
 });
 
-// Any RFC 4122 variant, including the v7 ids Knock returns.
+// Checks the 8-4-4-4-12 hex shape only, so any UUID version (including the v7
+// ids Knock returns) passes. The API rejects ids that don't match a step.
 const UUID_PATTERN = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
 /*
@@ -87,6 +88,20 @@ export const uuidStr = Flags.custom<string>({
   parse: async (input: string) => {
     if (!UUID_PATTERN.test(input)) {
       throw new Error(`${input} is not a valid UUID.`);
+    }
+
+    return input;
+  },
+});
+
+/*
+ * Takes a flag input that must be a non-blank string, and rejects an empty
+ * value (for example from an unset shell variable) instead of sending it.
+ */
+export const nonEmptyStr = Flags.custom<string>({
+  parse: async (input: string) => {
+    if (input.trim() === "") {
+      throw new Error("Value must not be empty.");
     }
 
     return input;

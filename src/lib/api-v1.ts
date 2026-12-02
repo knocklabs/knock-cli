@@ -129,7 +129,10 @@ export default class ApiV1 {
       hide_uncommitted_changes: flags["hide-uncommitted-changes"],
     });
 
-    return this.get(`/workflows/${args.workflowKey}`, { params });
+    return this.get(
+      `/workflows/${encodeURIComponent(String(args.workflowKey))}`,
+      { params },
+    );
   }
 
   async upsertWorkflow<A extends MaybeWithAnnotation>(
@@ -147,7 +150,9 @@ export default class ApiV1 {
     });
     const data = { workflow };
 
-    return this.put(`/workflows/${workflow.key}`, data, { params });
+    return this.put(`/workflows/${encodeURIComponent(workflow.key)}`, data, {
+      params,
+    });
   }
 
   async validateWorkflow(
@@ -160,9 +165,13 @@ export default class ApiV1 {
     });
     const data = { workflow };
 
-    return this.put(`/workflows/${workflow.key}/validate`, data, {
-      params,
-    });
+    return this.put(
+      `/workflows/${encodeURIComponent(workflow.key)}/validate`,
+      data,
+      {
+        params,
+      },
+    );
   }
 
   async activateWorkflow({
@@ -175,13 +184,17 @@ export default class ApiV1 {
       status: flags.status,
     });
 
-    return this.put(`/workflows/${args.workflowKey}/activate`, {}, { params });
+    return this.put(
+      `/workflows/${encodeURIComponent(String(args.workflowKey))}/activate`,
+      {},
+      { params },
+    );
   }
 
   async runWorkflow({
     args,
     flags,
-  }: Props): Promise<AxiosResponse<ActivateWorkflowResp>> {
+  }: Props): Promise<AxiosResponse<RehearseWorkflowResp>> {
     const params = prune({
       environment: flags.environment,
       branch: flags.branch,
