@@ -156,6 +156,8 @@ describe("commands/message-type/new", () => {
           "development",
           "--branch",
           "my-feature-branch",
+          "--service-token",
+          "valid-token",
         ]);
       });
   });

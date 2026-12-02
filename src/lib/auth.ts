@@ -21,13 +21,30 @@ type ExchangeCodeForTokenParams = {
   code: string;
   codeVerifier: string;
   redirectUri: string;
+  resource?: string;
 };
 
 type RefreshAccessTokenParams = {
   authUrl: string;
   clientId: string;
   refreshToken: string;
+  resource?: string;
 };
+
+/*
+ * The Management API's OAuth resource identifier (RFC 8707) for an API URL, so
+ * tokens name the Management API as their audience.
+ */
+export function apiResource(apiUrl: string): string {
+  return new URL(apiUrl).origin;
+}
+
+function withResource(
+  params: Record<string, string>,
+  resource?: string,
+): URLSearchParams {
+  return new URLSearchParams(resource ? { ...params, resource } : params);
+}
 
 function createChallenge() {
   // PKCE code verifier and challenge
@@ -132,13 +149,16 @@ export async function exchangeCodeForToken(
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: new URLSearchParams({
-      grant_type: "authorization_code",
-      client_id: params.clientId,
-      code: params.code,
-      code_verifier: params.codeVerifier,
-      redirect_uri: params.redirectUri,
-    }),
+    body: withResource(
+      {
+        grant_type: "authorization_code",
+        client_id: params.clientId,
+        code: params.code,
+        code_verifier: params.codeVerifier,
+        redirect_uri: params.redirectUri,
+      },
+      params.resource,
+    ),
     signal: AbortSignal.timeout(5000),
   });
 
@@ -171,11 +191,14 @@ export async function refreshAccessToken(
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: new URLSearchParams({
-      grant_type: "refresh_token",
-      client_id: params.clientId,
-      refresh_token: params.refreshToken,
-    }),
+    body: withResource(
+      {
+        grant_type: "refresh_token",
+        client_id: params.clientId,
+        refresh_token: params.refreshToken,
+      },
+      params.resource,
+    ),
     signal: AbortSignal.timeout(5000),
   });
 
@@ -192,6 +215,7 @@ export async function refreshAccessToken(
 export async function waitForAccessToken(
   dashboardUrl: string,
   authUrl: string,
+  resource?: string,
 ): Promise<AuthenticatedSession> {
   const { authorizationEndpoint, tokenEndpoint, registrationEndpoint } =
     await getOAuthServerUrls(authUrl);
@@ -247,8 +271,9 @@ export async function waitForAccessToken(
     scope: "openid email offline_access",
   };
 
-  const browserUrl = `${authorizationEndpoint}?${new URLSearchParams(
+  const browserUrl = `${authorizationEndpoint}?${withResource(
     params,
+    resource,
   ).toString()}`;
 
   server.on("request", async (req, res) => {
@@ -291,6 +316,7 @@ export async function waitForAccessToken(
       code,
       codeVerifier,
       redirectUri,
+      resource,
     });
 
     if ("error" in response) {
@@ -322,4 +348,4 @@ export async function waitForAccessToken(
   return promise;
 }
 
-export default { waitForAccessToken, refreshAccessToken };
+export default { apiResource, waitForAccessToken, refreshAccessToken };

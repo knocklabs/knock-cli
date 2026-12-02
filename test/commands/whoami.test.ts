@@ -150,7 +150,81 @@ describe("commands/whoami", () => {
       );
   });
 
+  describe("given a user session with a site and a resource", () => {
+    const session = {
+      ...mockAuthenticatedSession,
+      siteId: "eu1",
+      resource: "https://control.knock.app",
+    };
+
+    test
+      .stub(UserConfigStore.prototype, "get", (stub) =>
+        stub.returns({ userSession: session }),
+      )
+      .stub(UserConfigStore.prototype, "set", (stub) => stub.resolves())
+      .stub(Auth.prototype, "verify", (stub) => stub.resolves(userData))
+      .stub(auth, "refreshAccessToken", (stub) =>
+        stub.resolves({
+          ...mockAuthenticatedSession,
+          accessToken: "new-access-token",
+        }),
+      )
+      .stdout()
+      .command(["whoami"])
+      .it("repeats the resource and keeps the site when refreshing", () => {
+        sinon.assert.calledWith(auth.refreshAccessToken as any, {
+          authUrl: DEFAULT_AUTH_URL,
+          clientId: session.clientId,
+          refreshToken: session.refreshToken,
+          resource: "https://control.knock.app",
+        });
+
+        sinon.assert.calledWith(UserConfigStore.prototype.set as any, {
+          userSession: {
+            ...mockAuthenticatedSession,
+            accessToken: "new-access-token",
+            siteId: "eu1",
+            resource: "https://control.knock.app",
+          },
+        });
+      });
+  });
+
   describe("given no service token flag", () => {
     test.command(["whoami"]).exit(2).it("exits with status 2");
+  });
+  describe("given a region", () => {
+    let baseURL: string | undefined;
+
+    beforeEach(() => {
+      baseURL = undefined;
+    });
+
+    test
+      .stub(Auth.prototype, "verify", (stub) =>
+        stub.callsFake(function (this: any) {
+          baseURL = this._client.baseURL;
+          return Promise.resolve(serviceTokenData);
+        }),
+      )
+      .stdout()
+      .command(["whoami", "--service-token", "valid-token", "--region", "eu"])
+      .it("calls that region's control", () => {
+        expect(baseURL).to.equal("https://control.eu.knock.app");
+      });
+
+    test
+      .env({ KNOCK_REGION: "eu" })
+      .stub(Auth.prototype, "verify", (stub) =>
+        stub.callsFake(function (this: any) {
+          baseURL = this._client.baseURL;
+          return Promise.resolve(serviceTokenData);
+        }),
+      )
+      .stdout()
+      .command(["whoami", "--service-token", "valid-token"])
+      .it("reads the region from KNOCK_REGION", () => {
+        expect(baseURL).to.equal("https://control.eu.knock.app");
+      });
   });
 });

@@ -6,6 +6,7 @@ import { prompt } from "enquirer";
 import BaseCommand from "@/lib/base-command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
+import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as ReusableRequest from "@/lib/marshal/reusable-request";
@@ -149,6 +150,7 @@ export default class ReusableRequestNew extends BaseCommand<
       const pushArgs = [
         key,
         ...(flags.environment ? ["--environment", flags.environment] : []),
+        ...sessionFlagArgs(flags),
       ];
       if (flags.branch) {
         pushArgs.push("--branch", flags.branch);

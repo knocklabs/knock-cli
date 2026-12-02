@@ -3,13 +3,20 @@ import { Command, Flags, Interfaces } from "@oclif/core";
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 
 import KnockApiV1 from "./api-v1";
-import auth from "./auth";
+import auth, { AuthenticatedSession } from "./auth";
 import { checkTranslationsFeature } from "./helpers/account-features";
 import {
   findAndReadProjectConfig,
   ProjectConfig,
 } from "./helpers/project-config";
 import * as RunContext from "./run-context";
+import {
+  KNOCK_REGIONS,
+  KNOCK_SITES,
+  KnockRegion,
+  parseRegion,
+  siteForRegion,
+} from "./sites";
 import {
   OAuthTokenContext,
   ServiceTokenContext,
@@ -20,7 +27,7 @@ import {
   DEFAULT_AUTH_URL,
   DEFAULT_DASHBOARD_URL,
 } from "./urls";
-import { UserConfigStore } from "./user-config";
+import { UserConfig, UserConfigStore } from "./user-config";
 
 export type BFlags = Interfaces.InferredFlags<
   (typeof BaseCommand)["baseFlags"]
@@ -55,6 +62,21 @@ function sessionWithDefaultOrigins(sessionContext: Partial<SessionContext>) {
     authOrigin: sessionContext.authOrigin ?? DEFAULT_AUTH_URL,
   };
 }
+
+/*
+ * A refreshed session keeps the site and resource the person signed in with, since the token
+ * endpoint only returns tokens.
+ */
+type UserSession = NonNullable<UserConfig["userSession"]>;
+
+const keepSessionDetails = (
+  previous: UserConfig["userSession"],
+  refreshed: AuthenticatedSession,
+): UserSession => ({
+  ...refreshed,
+  ...(previous?.siteId ? { siteId: previous.siteId } : {}),
+  ...(previous?.resource ? { resource: previous.resource } : {}),
+});
 
 abstract class BaseCommand<T extends typeof Command> extends Command {
   protected props!: TProps<T>;
@@ -124,17 +146,42 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     return super.toErrorJson(err);
   }
 
+  /*
+   * Origins the user chose, by flag or config, ignoring any signed-in session. --api-origin
+   * (for development) wins over --region, which wins over the config. --api-origin keeps the
+   * config's dashboard, so the two never point at different places.
+   */
+  protected chosenOrigins(): { apiOrigin?: string; dashboardOrigin?: string } {
+    const userConfig = this.configStore.get();
+    const apiOriginFlag = this.props.flags["api-origin"] as string | undefined;
+    const region = this.props.flags.region as KnockRegion | undefined;
+    const regionSite =
+      region && !apiOriginFlag ? siteForRegion(region) : undefined;
+
+    return {
+      apiOrigin: apiOriginFlag ?? regionSite?.apiOrigin ?? userConfig.apiOrigin,
+      dashboardOrigin:
+        regionSite?.dashboardOrigin ?? userConfig.dashboardOrigin,
+    };
+  }
+
   private buildSessionContext(): SessionContext {
     const userConfig = this.configStore.get();
     const session = userConfig.userSession;
+    const chosen = this.chosenOrigins();
 
-    // If the user has a session and a service token is not provided, use the session.
+    // If the user has a session and a service token is not provided, use the session. Its
+    // site comes last, after anything the user chose.
     if (session && !this.props.flags["service-token"]) {
+      const sessionSite = session.siteId
+        ? KNOCK_SITES[session.siteId]
+        : undefined;
+
       return sessionWithDefaultOrigins({
         type: "oauth",
         session,
-        apiOrigin: this.props.flags["api-origin"] ?? userConfig.apiOrigin,
-        dashboardOrigin: userConfig.dashboardOrigin,
+        apiOrigin: chosen.apiOrigin ?? sessionSite?.apiOrigin,
+        dashboardOrigin: chosen.dashboardOrigin ?? sessionSite?.dashboardOrigin,
         authOrigin: userConfig.authOrigin,
       }) as OAuthTokenContext;
     }
@@ -143,8 +190,7 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     return sessionWithDefaultOrigins({
       type: "service",
       token: this.props.flags["service-token"] ?? userConfig.serviceToken,
-      apiOrigin: this.props.flags["api-origin"] ?? userConfig.apiOrigin,
-      dashboardOrigin: userConfig.dashboardOrigin,
+      ...chosen,
       authOrigin: userConfig.authOrigin,
     }) as ServiceTokenContext;
   }
@@ -193,9 +239,12 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
           authUrl: this.sessionContext.authOrigin,
           clientId: session.clientId,
           refreshToken: session.refreshToken,
+          ...(session.resource ? { resource: session.resource } : {}),
         });
 
-        await this.configStore.set({ userSession: refreshedSession });
+        await this.configStore.set({
+          userSession: keepSessionDetails(session, refreshedSession),
+        });
       }
     } catch {
       this.debug("Failed to refresh access token.");
@@ -211,15 +260,19 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
   private async refreshAccessTokenForSession(): Promise<void> {
     // Maybe refresh the access token?
     try {
+      const session = this.sessionContext.session;
       const refreshedSession = await auth.refreshAccessToken({
         authUrl: this.sessionContext.authOrigin,
-        clientId: this.sessionContext.session?.clientId ?? "",
-        refreshToken: this.sessionContext.session?.refreshToken ?? "",
+        clientId: session?.clientId ?? "",
+        refreshToken: session?.refreshToken ?? "",
+        ...(session?.resource ? { resource: session.resource } : {}),
       });
 
       this.debug("Successfully refreshed access token.");
       // Update the user config to use the new session.
-      await this.configStore.set({ userSession: refreshedSession });
+      await this.configStore.set({
+        userSession: keepSessionDetails(session, refreshedSession),
+      });
       // Update the session context to use the new session.
       this.sessionContext = this.buildSessionContext();
     } catch {
@@ -239,6 +292,17 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
       required: false,
       multiple: false,
       env: "KNOCK_SERVICE_TOKEN",
+    }),
+
+    // Service tokens carry no region, so EU accounts need this outside of `knock login`.
+    region: Flags.string({
+      summary: `The Knock region your account is in: ${KNOCK_REGIONS.join(
+        " or ",
+      )}.`,
+      required: false,
+      multiple: false,
+      env: "KNOCK_REGION",
+      parse: async (input) => parseRegion(input),
     }),
 
     // Hidden flags to use a different api url for development purposes.

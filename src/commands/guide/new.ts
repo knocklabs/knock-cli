@@ -6,6 +6,7 @@ import { prompt } from "enquirer";
 import BaseCommand from "@/lib/base-command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
+import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Guide from "@/lib/marshal/guide";
@@ -144,6 +145,7 @@ export default class GuideNew extends BaseCommand<typeof GuideNew> {
           key,
           ...(flags.environment ? ["--environment", flags.environment] : []),
           ...(flags.branch ? ["--branch", flags.branch] : []),
+          ...sessionFlagArgs(flags),
         ]);
       } catch (error) {
         this.error(`Failed to push guide to Knock: ${error}`);

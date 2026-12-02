@@ -1,5 +1,6 @@
 import type { CommitListParams } from "@knocklabs/mgmt/resources/commits";
 
+import { sessionFlagArgs } from "./helpers/session-flags";
 import type { ResourceType } from "./run-context";
 
 type CommitResourceType = Extract<
@@ -140,6 +141,7 @@ export type BulkPullFlags = {
   branch?: string;
   "hide-uncommitted-changes"?: boolean;
   "service-token"?: string;
+  region?: string;
   "api-origin"?: string;
 };
 
@@ -147,6 +149,7 @@ export type BulkPushFlags = {
   environment?: string;
   branch?: string;
   "service-token"?: string;
+  region?: string;
   "api-origin"?: string;
   commit?: boolean;
   "commit-message"?: string;
@@ -168,10 +171,7 @@ export const buildBulkPullArgs = (
     ...(caps.supportsHideUncommitted && flags["hide-uncommitted-changes"]
       ? ["--hide-uncommitted-changes"]
       : []),
-    ...(flags["service-token"]
-      ? ["--service-token", flags["service-token"]]
-      : []),
-    ...(flags["api-origin"] ? ["--api-origin", flags["api-origin"]] : []),
+    ...sessionFlagArgs(flags),
   ];
 };
 
@@ -185,10 +185,7 @@ export const buildBulkPushArgs = (
     "--all",
     ...(flags.environment ? ["--environment", flags.environment] : []),
     ...(caps.supportsBranch && flags.branch ? ["--branch", flags.branch] : []),
-    ...(flags["service-token"]
-      ? ["--service-token", flags["service-token"]]
-      : []),
-    ...(flags["api-origin"] ? ["--api-origin", flags["api-origin"]] : []),
+    ...sessionFlagArgs(flags),
     ...(caps.supportsCommit && flags.commit ? ["--commit"] : []),
     ...(caps.supportsCommit && flags["commit-message"]
       ? ["--commit-message", flags["commit-message"]]
