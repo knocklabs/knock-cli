@@ -19,6 +19,7 @@ import {
   orderFieldInputs,
   parseHeaders,
   QueryParams,
+  QueryValue,
   readAllStdin,
   redactHeaders,
   resolveMapiPath,
@@ -28,16 +29,25 @@ import {
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import {
+  branchHandling,
   isDestructiveOperation,
+  isDestructiveRequest,
   isEnvironmentScoped,
   loadSpec,
   MapiOperation,
   MapiSpec,
+  matchOperation,
   matchOperations,
   specCache,
 } from "@/lib/mapi-spec";
 
 const DEFAULT_MAX_PAGES = 50;
+
+const isTruthyParam = (value: QueryValue | undefined): boolean =>
+  (Array.isArray(value) ? value : [value]).some(
+    (v) => v === "true" || v === "1",
+  );
+const QUICK_SPEC_TIMEOUT_MS = 5000;
 
 type PaginatedBody = {
   entries: unknown[];
@@ -62,9 +72,23 @@ export type MapiRequest = {
   headers: Record<string, string>;
 };
 
+// Wraps a string in single quotes for POSIX shells.
+const shellQuote = (value: string): string =>
+  `'${value.replace(/'/g, "'\\''")}'`;
+
 export default class Mapi extends BaseCommand<typeof Mapi> {
-  // --describe only reads the public spec, so it works before `knock login`.
-  protected requiresAuth = !this.argv.includes("--describe");
+  // The spec operation this request matched, when the spec could be loaded.
+  private operation?: MapiOperation;
+
+  // --describe only reads the public spec and --curl sends nothing, so both
+  // work before `knock login`.
+  protected requiresAuth = !this.argv.some((arg) =>
+    ["--describe", "--curl"].includes(arg),
+  );
+
+  // Whether params.branch came from the .knockbranch file, rather than from
+  // --branch, the path or -p.
+  private branchFromFile = false;
 
   static summary = "Send a request to any Knock management API endpoint.";
 
@@ -86,8 +110,16 @@ and name[] appends to an array.
 
 The response body goes to stdout, pretty-printed in a terminal. The command
 exits 1 for any non-2xx response. --paginate follows page_info.after on list
-endpoints and prints every entry in one list. DELETE requests ask for confirmation
-first. Pass --force to skip it, for example in CI.
+endpoints and prints every entry in one list.
+
+Deletes, archives, one-way actions (commit, promote, revert, send, run,
+cancel, discard, reset) and writes with commit=true ask for confirmation
+first. Pass --force to skip it,
+for example in CI.
+
+Run \`knock mapi list\` to see every endpoint, and add --describe to a request
+to see its params without sending it. A branch from .knockbranch isn't sent
+to endpoints that don't take one.
 `.trim();
 
   static examples = [
@@ -97,6 +129,7 @@ first. Pass --force to skip it, for example in CI.
     "<%= config.bin %> <%= command.id %> /tags/beta -X PUT -f tag[description]='Beta features'",
     "<%= config.bin %> <%= command.id %> /templates/preview -X POST --environment development --input preview.json",
     "<%= config.bin %> <%= command.id %> /webhooks/wh_123 -X DELETE --environment development --force",
+    "<%= config.bin %> <%= command.id %> /sources/stripe/rehearse --environment development --input event.json --curl",
   ];
 
   static args = {
@@ -166,6 +199,11 @@ first. Pass --force to skip it, for example in CI.
     "dry-run": Flags.boolean({
       summary: "Print the request that would be sent, without sending it.",
     }),
+    curl: Flags.boolean({
+      summary:
+        "Print the request as a curl command, without sending it. The token is left as $KNOCK_SERVICE_TOKEN.",
+      exclusive: ["dry-run", "paginate"],
+    }),
     force: Flags.boolean({
       summary: "Skip the confirmation prompt for destructive requests.",
     }),
@@ -184,7 +222,6 @@ first. Pass --force to skip it, for example in CI.
     }),
     refresh: Flags.boolean({
       summary: "Fetch the API spec again instead of using the cached copy.",
-      dependsOn: ["describe"],
     }),
     limit: Flags.integer({
       summary: "Sent as the limit query param: the page size.",
@@ -200,6 +237,12 @@ first. Pass --force to skip it, for example in CI.
     }
 
     const req = await this.buildRequest();
+    await this.matchSpec(req);
+
+    if (flags.curl) {
+      this.log(this.toCurl(req));
+      return;
+    }
 
     if (flags["dry-run"]) {
       this.printDryRun(req);
@@ -486,6 +529,7 @@ first. Pass --force to skip it, for example in CI.
     }
 
     params[name] = value;
+    if (name === "branch") this.branchFromFile = fromDefault;
   }
 
   private async readInput(source: string): Promise<AnyObj | unknown[]> {
@@ -526,7 +570,11 @@ first. Pass --force to skip it, for example in CI.
    * Loads the API spec, or returns undefined (with a debug note) when it
    * can't be loaded. Only --describe treats a missing spec as an error.
    */
-  protected async loadMapiSpec(): Promise<
+  /*
+   * quick is for the spec lookups on ordinary requests: a short timeout, and
+   * no fetch for a while after a failed one, so requests aren't held up.
+   */
+  protected async loadMapiSpec({ quick = false } = {}): Promise<
     { spec: MapiSpec; error?: undefined } | { spec?: undefined; error: Error }
   > {
     try {
@@ -534,7 +582,9 @@ first. Pass --force to skip it, for example in CI.
         cacheDir: specCache.dir(this.config),
         apiOrigin: this.sessionContext.apiOrigin,
         refresh: this.props.flags.refresh,
-        fetchSpec: () => this.apiV1.getOpenApiSpec(),
+        fetchSpec: () =>
+          this.apiV1.getOpenApiSpec(quick ? QUICK_SPEC_TIMEOUT_MS : undefined),
+        backoffAfterFailure: quick,
         debug: (msg) => this.debug(msg),
       });
       return { spec };
@@ -602,19 +652,117 @@ first. Pass --force to skip it, for example in CI.
     this.log(ops.map((op) => formatOperationDetails(op)).join("\n\n"));
   }
 
+  /*
+   * Looks the request up in the API spec, when it can be loaded, and applies
+   * what the spec says: which operation this is (for the confirmation rule),
+   * and whether the endpoint takes a branch.
+   */
+  private async matchSpec(req: MapiRequest): Promise<void> {
+    // GETs never ask for confirmation, so the spec only matters for them
+    // when a .knockbranch branch might need dropping.
+    if (req.method === "GET" && !this.branchFromFile) return;
+
+    const { spec } = await this.loadMapiSpec({ quick: true });
+    if (!spec) return;
+
+    this.operation = matchOperation(spec.operations, req.method, req.subpath);
+    if (!this.operation || req.params.branch === undefined) return;
+
+    const endpoint = `${req.method} ${MAPI_VERSION_PREFIX}${this.operation.path}`;
+
+    switch (branchHandling(this.operation, this.branchFromFile)) {
+      case "drop":
+        if (spec.stale) {
+          // An old spec may predate branch support here, so don't risk
+          // writing to the parent environment.
+          this.warn(
+            `The cached API spec lists no branch param for ${endpoint}, but it may be out of date. Sending the branch from .knockbranch anyway.`,
+          );
+          break;
+        }
+
+        delete req.params.branch;
+        this.logToStderr(
+          `‣ Not sending the branch from .knockbranch: ${endpoint} doesn't take a branch.`,
+        );
+        break;
+      case "warn":
+        this.warn(
+          `${endpoint} doesn't list a branch param in the API spec. Sending the branch anyway.`,
+        );
+        break;
+      default:
+        break;
+    }
+  }
+
   needsConfirmation(req: MapiRequest): boolean {
-    return req.method === "DELETE";
+    // Upserts with ?commit=true commit the change straight away.
+    const commits = req.method !== "GET" && isTruthyParam(req.params.commit);
+
+    return (
+      commits ||
+      (this.operation
+        ? isDestructiveOperation(this.operation)
+        : isDestructiveRequest(req.method, req.subpath))
+    );
   }
 
   private confirmMessage(req: MapiRequest): string {
+    const notScoped = this.operation && !isEnvironmentScoped(this.operation);
+
     const scope = [
-      `environment: ${req.params.environment ?? "account default"}`,
+      notScoped
+        ? undefined
+        : `environment: ${req.params.environment ?? "account default"}`,
       req.params.branch ? `branch: ${req.params.branch}` : undefined,
     ]
       .filter(Boolean)
       .join(", ");
 
-    return `${req.method} ${MAPI_VERSION_PREFIX}${req.subpath} (${scope}). This can't be undone. Continue?`;
+    const what = this.operation?.summary ? ` (${this.operation.summary})` : "";
+    const scopeText = scope ? ` [${scope}]` : "";
+    const notScopedText = notScoped
+      ? " This endpoint takes no environment, so it isn't limited to one."
+      : "";
+
+    return `${req.method} ${MAPI_VERSION_PREFIX}${req.subpath}${what}${scopeText}.${notScopedText} This can't be undone. Continue?`;
+  }
+
+  /*
+   * The request as a curl command, with the token left as an env var so it
+   * never lands in shell history or a pasted snippet.
+   */
+  private toCurl(req: MapiRequest): string {
+    const parts = ["curl", "-X", req.method, shellQuote(this.fullUrl(req))];
+    parts.push("-H", shellQuote("Authorization: Bearer $KNOCK_SERVICE_TOKEN"));
+
+    for (const [name, value] of Object.entries(redactHeaders(req.headers))) {
+      parts.push("-H", shellQuote(`${name}: ${value}`));
+    }
+
+    if (req.data !== undefined) {
+      parts.push(
+        "-H",
+        shellQuote("Content-Type: application/json"),
+        "--data",
+        shellQuote(JSON.stringify(req.data)),
+      );
+    }
+
+    // The token placeholder needs double quotes to expand.
+    const command = parts
+      .join(" ")
+      .replace(
+        "'Authorization: Bearer $KNOCK_SERVICE_TOKEN'",
+        '"Authorization: Bearer $KNOCK_SERVICE_TOKEN"',
+      );
+
+    // A `knock login` session token only works with the CLI's OAuth client,
+    // so the command needs a service token instead.
+    return this.sessionContext.type === "oauth"
+      ? `# Uses a service token from $KNOCK_SERVICE_TOKEN; your knock login session won't work with curl.\n${command}`
+      : command;
   }
 
   private fullUrl(req: MapiRequest): string {

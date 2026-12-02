@@ -16,6 +16,9 @@ import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { HTTP_METHODS, HttpMethod, MAPI_VERSION_PREFIX } from "./helpers/mapi";
 
 export const SPEC_TTL_MS = 24 * 60 * 60 * 1000;
+// After a failed fetch, requests skip fetching for this long, so an
+// unreachable spec doesn't slow every `knock mapi` call down.
+export const SPEC_FAILURE_BACKOFF_MS = 10 * 60 * 1000;
 
 export type MapiParam = {
   name: string;
@@ -220,8 +223,71 @@ export const acceptsQueryParam = (op: MapiOperation, name: string): boolean =>
 export const isEnvironmentScoped = (op: MapiOperation): boolean =>
   acceptsQueryParam(op, "environment");
 
-export const isDestructiveOperation = (op: MapiOperation): boolean =>
-  op.method === "DELETE";
+/*
+ * What to do with a branch param on an endpoint. A branch the user typed is
+ * sent (with a warning if the spec doesn't list one). A branch that only
+ * came from .knockbranch is dropped where the endpoint takes none, so the
+ * file can't change what a request like GET /tags does.
+ */
+export const branchHandling = (
+  op: MapiOperation,
+  fromBranchFile: boolean,
+): "send" | "drop" | "warn" => {
+  if (acceptsQueryParam(op, "branch")) return "send";
+  return fromBranchFile ? "drop" : "warn";
+};
+
+/*
+ * Final path segments of PUT and POST actions that can't be taken back:
+ * commit and promote changes, revert a commit, send, run or cancel a
+ * broadcast, run a workflow or warehouse sync, discard changes, and reset
+ * the preference center. Deletes and archives are DELETE requests.
+ */
+export const ONE_WAY_ACTIONS = new Set([
+  "promote",
+  "revert",
+  "send",
+  "run",
+  "cancel",
+  "discard",
+  "reset",
+]);
+
+const isWrite = (method: HttpMethod): boolean =>
+  method === "PUT" || method === "POST" || method === "PATCH";
+
+/*
+ * Whether a request should ask first. With the spec, the template decides,
+ * so PUT /workflows/{key} for a workflow keyed "run" is a plain upsert.
+ */
+export const isDestructiveOperation = (op: MapiOperation): boolean => {
+  if (op.method === "DELETE") return true;
+  if (!isWrite(op.method)) return false;
+
+  // PUT /v1/commits commits every change in the environment.
+  if (op.path === "/commits") return true;
+
+  const last = splitPath(op.path).pop() ?? "";
+  return !isTemplateSegment(last) && ONE_WAY_ACTIONS.has(last);
+};
+
+/*
+ * Without the spec there's no template, so judge the concrete path. This can
+ * ask about a resource whose key happens to be "run", which is the safe way
+ * to be wrong.
+ */
+export const isDestructiveRequest = (
+  method: HttpMethod,
+  subpath: string,
+): boolean => {
+  if (method === "DELETE") return true;
+  if (!isWrite(method)) return false;
+
+  const segments = splitPath(subpath).map((seg) => safeDecode(seg));
+  if (segments.length === 1 && segments[0] === "commits") return true;
+
+  return ONE_WAY_ACTIONS.has(segments.at(-1) ?? "");
+};
 
 /*
  * Loading, with a cache
@@ -258,6 +324,18 @@ export type LoadSpecOpts = {
   now?: () => number;
   fetchSpec: FetchSpec;
   debug?: (msg: string) => void;
+  // Skip the fetch for a while after a failed one. `knock mapi list` and
+  // --describe leave this off and always try.
+  backoffAfterFailure?: boolean;
+};
+
+const readFailedAt = async (file: string): Promise<number | undefined> => {
+  try {
+    const data = await fs.readJson(file);
+    return typeof data?.failedAt === "number" ? data.failedAt : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /*
@@ -284,27 +362,52 @@ export const loadSpec = async (opts: LoadSpecOpts): Promise<MapiSpec> => {
     };
   }
 
+  const usableCache = cached && cached.origin === opts.apiOrigin;
+  const failureFile = `${file}.failed`;
+
+  if (opts.backoffAfterFailure && !opts.refresh) {
+    const failedAt = await readFailedAt(failureFile);
+    if (failedAt !== undefined && now() - failedAt < SPEC_FAILURE_BACKOFF_MS) {
+      if (usableCache) {
+        return {
+          operations: parseSpec(cached.spec),
+          fetchedAt: cached.fetchedAt,
+          stale: true,
+        };
+      }
+
+      throw new Error("the last fetch failed less than 10 minutes ago");
+    }
+  }
+
   try {
     const spec = await opts.fetchSpec(opts.apiOrigin);
     const fetchedAt = now();
 
     try {
       await fs.outputJson(file, { origin: opts.apiOrigin, fetchedAt, spec });
+      await fs.remove(failureFile);
     } catch (error) {
       opts.debug?.(`Could not cache the spec: ${(error as Error).message}`);
     }
 
     return { operations: parseSpec(spec), fetchedAt, stale: false };
   } catch (error) {
-    if (cached && cached.origin === opts.apiOrigin) {
+    try {
+      await fs.outputJson(failureFile, { failedAt: now() });
+    } catch {
+      // Not being able to note the failure only costs a retry next time.
+    }
+
+    if (usableCache) {
       opts.debug?.(
         `Using the cached spec, since fetching failed: ${
           (error as Error).message
         }`,
       );
       return {
-        operations: parseSpec(cached.spec),
-        fetchedAt: cached.fetchedAt,
+        operations: parseSpec(cached!.spec),
+        fetchedAt: cached!.fetchedAt,
         stale: true,
       };
     }

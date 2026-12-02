@@ -466,13 +466,27 @@ export const resolveMethod = (
  * Output helpers
  */
 
+const SECRET_HEADERS = new Set([
+  "cookie",
+  "set-cookie",
+  "proxy-authorization",
+  "x-api-key",
+]);
+
 export const redactHeaders = (
   headers: Record<string, unknown>,
 ): Record<string, unknown> => {
   const out: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(headers)) {
     if (value === undefined || value === null) continue;
-    out[name] = name.toLowerCase() === "authorization" ? "Bearer ***" : value;
+
+    const lower = name.toLowerCase();
+    out[name] =
+      lower === "authorization"
+        ? "Bearer ***"
+        : SECRET_HEADERS.has(lower)
+        ? "***"
+        : value;
   }
 
   return out;

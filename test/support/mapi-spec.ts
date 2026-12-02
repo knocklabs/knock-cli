@@ -84,6 +84,48 @@ export const mapiSpec = {
         parameters: [{ name: "id", in: "path", required: true }],
       },
     },
+    "/v1/commits": {
+      put: {
+        operationId: "commitAllChanges",
+        summary: "Commit all changes",
+        tags: ["Commits"],
+        parameters: [envParam, branchParam],
+      },
+    },
+    "/v1/workflows/{key}": {
+      put: {
+        operationId: "upsertWorkflow",
+        summary: "Upsert a workflow",
+        tags: ["Workflows"],
+        parameters: [
+          { name: "key", in: "path", required: true },
+          envParam,
+          branchParam,
+        ],
+        requestBody: body,
+      },
+    },
+    "/v1/workflows/{key}/run": {
+      put: {
+        operationId: "runWorkflow",
+        summary: "Run a workflow",
+        tags: ["Workflows"],
+        parameters: [
+          { name: "key", in: "path", required: true },
+          envParam,
+          branchParam,
+        ],
+        requestBody: body,
+      },
+    },
+    "/v1/preference_center/reset": {
+      put: {
+        operationId: "resetPreferenceCenter",
+        summary: "Reset the preference center",
+        tags: ["Preference center"],
+        parameters: [envParam],
+      },
+    },
     "/private/tasks/run": {
       post: { operationId: "runTask", summary: "Not part of /v1" },
     },

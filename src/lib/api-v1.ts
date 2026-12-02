@@ -1475,9 +1475,11 @@ export default class ApiV1 {
    * Fetches the management API's OpenAPI spec. Control serves it without
    * auth, so no token is sent. Throws unless it gets an OpenAPI document.
    */
-  async getOpenApiSpec(): Promise<AnyObj> {
+  async getOpenApiSpec(
+    timeoutMs: number = OPENAPI_SPEC_TIMEOUT_MS,
+  ): Promise<AnyObj> {
     const resp = await axios.get(mapiBaseUrl(this.apiOrigin) + "/openapi", {
-      timeout: OPENAPI_SPEC_TIMEOUT_MS,
+      timeout: timeoutMs,
       headers: { "User-Agent": this.userAgent },
       validateStatus: null,
     });
