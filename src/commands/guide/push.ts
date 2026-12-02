@@ -198,7 +198,13 @@ export default class GuidePush extends BaseCommand<typeof GuidePush> {
         remoteResp.data,
       );
 
-      if (skippedKeys.length > 0) {
+      if (skippedKeys.length > 0 && !input.display_sequence) {
+        warnings.push(
+          `None of the guides in guide group \`${key}\` are in ${formatCommandScope(
+            flags,
+          )}, so its display sequence was not pushed.`,
+        );
+      } else if (skippedKeys.length > 0) {
         warnings.push(
           `Skipped guides in guide group \`${key}\` that aren't in ${formatCommandScope(
             flags,
@@ -224,7 +230,7 @@ export default class GuidePush extends BaseCommand<typeof GuidePush> {
 
     // The file can be pushed to several environments, so keep the guide keys
     // that this one doesn't have yet. Otherwise, write back what Knock holds.
-    if (warnings.length === 0) {
+    if (warnings.length === 0 && Object.keys(remoteByKey).length > 0) {
       await GuideGroup.writeGuideGroupsFile(
         guidesDirPath,
         Object.values(remoteByKey),
@@ -237,11 +243,18 @@ export default class GuidePush extends BaseCommand<typeof GuidePush> {
       ux.warn(`${warning} ${GuideGroup.GUIDE_GROUPS_JSON} was left as it is.`);
     }
 
+    // Guide group changes are live once pushed, so say so when the guides in
+    // the same run were committed.
+    const note = flags.commit
+      ? "\nGuide group changes apply right away and are not committed."
+      : "";
+
     this.log(
       `‣ Successfully pushed ${
         lines.length
       } guide group(s) to ${formatCommandScope(flags)}:\n` +
-        indentString(lines.join("\n"), 4),
+        indentString(lines.join("\n"), 4) +
+        note,
     );
   }
 

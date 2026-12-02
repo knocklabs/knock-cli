@@ -58,6 +58,7 @@ describe("lib/marshal/guide-group/file", () => {
       for (const content of [
         "{",
         "[]",
+        "null",
         '{"default": 1}',
         '{"default": {"key": "default"}}',
       ]) {

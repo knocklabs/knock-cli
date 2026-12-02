@@ -67,11 +67,11 @@ export const readGuideGroupsFile = async (
   if (!(await fs.pathExists(filePath))) return [undefined, []];
 
   const [json, readErrors] = await readJson(filePath);
-  if (!json) {
+  if (readErrors.length > 0) {
     return [undefined, [new SourceError(formatErrors(readErrors), filePath)]];
   }
 
-  if (typeof json !== "object" || Array.isArray(json)) {
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
     return [
       undefined,
       [

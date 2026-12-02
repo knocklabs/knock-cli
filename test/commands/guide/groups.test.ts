@@ -119,23 +119,42 @@ describe("guide groups in commands/guide pull and push", () => {
 
     describe("when listing guide groups fails", () => {
       beforeEach(() => {
-        fs.outputJsonSync(path.resolve(guidesDir, "existing", GUIDE_JSON), {
-          name: "Existing",
-        });
         fs.outputJsonSync(groupsPath, pulledGroups);
       });
 
       setupPull(errorResp(403, "Not allowed to read guide groups"))
         .stdout()
+        .stderr()
         .command(["guide pull", "--all", "--guides-dir", "guides", "--force"])
-        .catch((error) =>
-          expect(error.message).to.contain("Not allowed to read guide groups"),
-        )
-        .it("errors before writing anything", () => {
+        .it("still pulls the guides, warns, and keeps groups.json", (ctx) => {
+          expect(ctx.stderr).to.contain("Not allowed to read guide groups");
           expect(fs.readJsonSync(groupsPath)).to.deep.equal(pulledGroups);
           expect(
-            fs.pathExistsSync(path.resolve(guidesDir, "existing", GUIDE_JSON)),
+            fs.pathExistsSync(
+              path.resolve(guidesDir, "welcome-modal", GUIDE_JSON),
+            ),
           ).to.equal(true);
+        });
+    });
+
+    describe("with --hide-uncommitted-changes", () => {
+      setupPull()
+        .stdout()
+        .command([
+          "guide pull",
+          "--all",
+          "--guides-dir",
+          "guides",
+          "--hide-uncommitted-changes",
+          "--force",
+        ])
+        .it("lists only the pulled guides in groups.json", () => {
+          expect(
+            fs.readJsonSync(groupsPath).default.display_sequence,
+          ).to.deep.equal({
+            unthrottled: ["welcome-modal"],
+            throttled: [],
+          });
         });
     });
   });
@@ -364,6 +383,77 @@ describe("guide groups in commands/guide pull and push", () => {
         .command(["guide push", "--all", "--groups-only", "--commit"])
         .exit(2)
         .it("exits 2");
+    });
+
+    describe("with --commit", () => {
+      beforeEach(() => {
+        fs.outputJsonSync(
+          path.resolve(guidesDir, "welcome-modal", GUIDE_JSON),
+          { name: "Welcome" },
+        );
+        fs.outputJsonSync(groupsPath, changedGroups);
+      });
+
+      setup()
+        .stdout()
+        .command(["guide push", "--all", "--guides-dir", "guides", "--commit"])
+        .it("says guide group changes are not committed", (ctx) => {
+          expect(ctx.stdout).to.contain(
+            "Guide group changes apply right away and are not committed.",
+          );
+        });
+    });
+
+    describe("with an empty groups.json", () => {
+      beforeEach(() => fs.outputJsonSync(groupsPath, {}));
+
+      setup()
+        .stdout()
+        .command([
+          "guide push",
+          "--all",
+          "--groups-only",
+          "--guides-dir",
+          "guides",
+        ])
+        .it("keeps the file", () => {
+          expect(fs.readJsonSync(groupsPath)).to.deep.equal({});
+        });
+    });
+
+    describe("when none of the guides in groups.json are in the environment", () => {
+      const file = {
+        default: {
+          display_interval: { unit: "minutes", value: 30 },
+          display_sequence: {
+            unthrottled: ["other-a"],
+            throttled: ["other-b"],
+          },
+        },
+      };
+
+      beforeEach(() => fs.outputJsonSync(groupsPath, file));
+
+      setup()
+        .stdout()
+        .stderr()
+        .command([
+          "guide push",
+          "--all",
+          "--groups-only",
+          "--guides-dir",
+          "guides",
+        ])
+        .it("pushes the other fields and leaves the order alone", (ctx) => {
+          sinon.assert.calledWith(
+            KnockApiV1.prototype.updateGuideGroup as sinon.SinonStub,
+            sinon.match.any,
+            "default",
+            { display_interval: { unit: "minutes", value: 30 } },
+          );
+          expect(ctx.stderr).to.contain("display sequence was not pushed");
+          expect(fs.readJsonSync(groupsPath)).to.deep.equal(file);
+        });
     });
 
     describe("with an invalid groups.json", () => {

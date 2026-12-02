@@ -1,4 +1,4 @@
-import { isEqual } from "lodash";
+import { isEqual, omit } from "lodash";
 
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 
@@ -84,7 +84,7 @@ const validateDisplaySequence = (value: unknown): string | undefined => {
 };
 
 /*
- * Checks the shape of the writable fields in a local guide_group.json, so a
+ * Checks the shape of one guide group entry in groups.json, so a
  * malformed file fails before anything is sent. The API still checks that each
  * guide key names a guide in the target environment.
  */
@@ -157,15 +157,37 @@ export const reconcileWithRemote = (
 
   if (skippedKeys.length === 0) return { input, skippedKeys };
 
+  const sequence = {
+    unthrottled: unthrottled.filter((key) => remoteKeys.has(key)),
+    throttled: throttled.filter((key) => remoteKeys.has(key)),
+  };
+
+  // With no keys left, an empty sequence would move every remote guide to the
+  // back as throttled. Leave the remote order as it is instead.
+  if (sequence.unthrottled.length === 0 && sequence.throttled.length === 0) {
+    return { input: omit(input, ["display_sequence"]), skippedKeys };
+  }
+
+  return { input: { ...input, display_sequence: sequence }, skippedKeys };
+};
+
+/*
+ * Keeps only the given guide keys in a guide group's display sequence. Used on
+ * pull, so groups.json doesn't name guides that weren't pulled.
+ */
+export const withOnlyGuideKeys = (
+  guideGroup: GuideGroupData,
+  guideKeys: string[],
+): GuideGroupData => {
+  const keys = new Set(guideKeys);
+  const { unthrottled, throttled } = guideGroup.display_sequence;
+
   return {
-    input: {
-      ...input,
-      display_sequence: {
-        unthrottled: unthrottled.filter((key) => remoteKeys.has(key)),
-        throttled: throttled.filter((key) => remoteKeys.has(key)),
-      },
+    ...guideGroup,
+    display_sequence: {
+      unthrottled: unthrottled.filter((key) => keys.has(key)),
+      throttled: throttled.filter((key) => keys.has(key)),
     },
-    skippedKeys,
   };
 };
 
