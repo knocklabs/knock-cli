@@ -26,6 +26,23 @@ import {
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 
+const DEFAULT_MAX_PAGES = 50;
+
+type PaginatedBody = {
+  entries: unknown[];
+  page_info: { after?: string | null; before?: string | null } & AnyObj;
+};
+
+const isOk = (resp: AxiosResponse): boolean =>
+  resp.status >= 200 && resp.status < 300;
+
+const isPaginated = (data: unknown): data is PaginatedBody =>
+  typeof data === "object" &&
+  data !== null &&
+  Array.isArray((data as AnyObj).entries) &&
+  typeof (data as AnyObj).page_info === "object" &&
+  (data as AnyObj).page_info !== null;
+
 export type MapiRequest = {
   method: HttpMethod;
   subpath: string;
@@ -54,13 +71,15 @@ The method defaults to GET, or POST when you pass a body with --field,
 and name[] appends to an array.
 
 The response body goes to stdout, pretty-printed in a terminal. The command
-exits 1 for any non-2xx response. DELETE requests ask for confirmation
+exits 1 for any non-2xx response. --paginate follows page_info.after on list
+endpoints and prints every entry in one list. DELETE requests ask for confirmation
 first. Pass --force to skip it, for example in CI.
 `.trim();
 
   static examples = [
     "<%= config.bin %> <%= command.id %> /tags",
     "<%= config.bin %> <%= command.id %> /sources/stripe/logs --environment production -p event=invoice.paid",
+    "<%= config.bin %> <%= command.id %> /sources/stripe/events --environment development --paginate",
     "<%= config.bin %> <%= command.id %> /tags/beta -X PUT -f tag[description]='Beta features'",
     "<%= config.bin %> <%= command.id %> /templates/preview -X POST --environment development --input preview.json",
     "<%= config.bin %> <%= command.id %> /webhooks/wh_123 -X DELETE --environment development --force",
@@ -131,6 +150,19 @@ first. Pass --force to skip it, for example in CI.
     force: Flags.boolean({
       summary: "Skip the confirmation prompt for destructive requests.",
     }),
+    paginate: Flags.boolean({
+      summary:
+        "Follow page_info.after to fetch every page, and print one combined list of entries. GET only.",
+    }),
+    "max-pages": Flags.integer({
+      summary: `The most pages --paginate fetches. Defaults to ${DEFAULT_MAX_PAGES}.`,
+      min: 1,
+      dependsOn: ["paginate"],
+    }),
+    limit: Flags.integer({
+      summary: "Sent as the limit query param: the page size.",
+      min: 1,
+    }),
   };
 
   async run(): Promise<void> {
@@ -149,6 +181,23 @@ first. Pass --force to skip it, for example in CI.
       if (!confirmed) this.error("Request cancelled.");
     }
 
+    const resp = flags.paginate
+      ? await this.sendAllPages(req)
+      : await this.send(req);
+
+    this.printResponse(resp);
+
+    if (!isOk(resp)) {
+      if (!flags.silent) {
+        this.logToStderr(`${req.method} ${req.subpath} → ${resp.status}`);
+      }
+
+      this.exit(1);
+    }
+  }
+
+  private async send(req: MapiRequest): Promise<AxiosResponse> {
+    const { flags } = this.props;
     if (flags.verbose) this.printRequest(req);
 
     const showSpinner = !flags.silent && Boolean(process.stderr.isTTY);
@@ -164,17 +213,68 @@ first. Pass --force to skip it, for example in CI.
     }
 
     if (showSpinner) spinner.stop();
+    if (flags.verbose) this.printResponseMeta(resp);
 
-    this.printResponse(resp);
+    return resp;
+  }
 
-    const ok = resp.status >= 200 && resp.status < 300;
-    if (!ok) {
+  /*
+   * Follows page_info.after until it runs out, or until --max-pages, and
+   * returns one response whose body holds every entry. The page_info is the
+   * last page's, so a stopped run shows the cursor to carry on from.
+   */
+  private async sendAllPages(req: MapiRequest): Promise<AxiosResponse> {
+    const { flags } = this.props;
+    const maxPages = flags["max-pages"] ?? DEFAULT_MAX_PAGES;
+
+    const first = await this.send(req);
+    if (!isOk(first)) return first;
+
+    if (!isPaginated(first.data)) {
       if (!flags.silent) {
-        this.logToStderr(`${req.method} ${req.subpath} → ${resp.status}`);
+        this.logToStderr(
+          "‣ The response has no entries and page_info, so --paginate had nothing to follow.",
+        );
       }
 
-      this.exit(1);
+      return first;
     }
+
+    const entries: unknown[] = [...first.data.entries];
+    let pageInfo = first.data.page_info;
+    let last = first;
+    let pages = 1;
+
+    while (pageInfo.after && pages < maxPages) {
+      const params: QueryParams = { ...req.params, after: pageInfo.after };
+      delete params.before;
+
+      // Pages depend on the cursor from the one before.
+      // eslint-disable-next-line no-await-in-loop
+      const resp = await this.send({ ...req, params });
+      if (!isOk(resp)) return resp;
+
+      if (!isPaginated(resp.data)) {
+        this.error(
+          `Page ${pages + 1} of ${
+            req.subpath
+          } had no entries and page_info, so pagination stopped.`,
+        );
+      }
+
+      entries.push(...resp.data.entries);
+      pageInfo = resp.data.page_info;
+      last = resp;
+      pages++;
+    }
+
+    if (pageInfo.after && !flags.silent) {
+      this.logToStderr(
+        `‣ Stopped after ${pages} pages (--max-pages). Pass -p after=${pageInfo.after} to carry on.`,
+      );
+    }
+
+    return { ...last, data: { entries, page_info: pageInfo } };
   }
 
   /*
@@ -222,6 +322,20 @@ first. Pass --force to skip it, for example in CI.
         if (fields) mergeQueryParams(params, fieldsToQuery(fields));
       } else {
         data = inputBody ?? fields;
+      }
+
+      if (flags.paginate && method !== "GET") {
+        throw new MapiInputError("--paginate only works with GET requests.");
+      }
+
+      if (flags.limit !== undefined) {
+        if (params.limit !== undefined) {
+          throw new MapiInputError(
+            "Pass limit once: use --limit, not a limit query param.",
+          );
+        }
+
+        params.limit = String(flags.limit);
       }
 
       this.addScopeParam(params, "environment", flags.environment);
@@ -357,6 +471,17 @@ first. Pass --force to skip it, for example in CI.
     this.logToStderr("");
   }
 
+  private printResponseMeta(resp: AxiosResponse): void {
+    this.logToStderr(`< HTTP ${resp.status} ${resp.statusText ?? ""}`.trim());
+    for (const [name, value] of Object.entries(
+      redactHeaders(resp.headers ?? {}),
+    )) {
+      this.logToStderr(`< ${name}: ${value}`);
+    }
+
+    this.logToStderr("");
+  }
+
   private printResponse(resp: AxiosResponse): void {
     const { flags } = this.props;
     if (flags.silent) return;
@@ -365,12 +490,6 @@ first. Pass --force to skip it, for example in CI.
     const headerLines = Object.entries(redactHeaders(resp.headers ?? {})).map(
       ([name, value]) => `${name}: ${value}`,
     );
-
-    if (flags.verbose) {
-      this.logToStderr(`< ${statusLine}`);
-      for (const line of headerLines) this.logToStderr(`< ${line}`);
-      this.logToStderr("");
-    }
 
     if (flags.include) {
       this.log([statusLine, ...headerLines, ""].join("\n"));

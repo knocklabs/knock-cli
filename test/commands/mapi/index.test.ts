@@ -12,6 +12,11 @@ import { terminal } from "@/lib/helpers/ux";
 
 const API = "https://control.knock.app";
 
+const page = (names: string[], after: string | null) => ({
+  entries: names.map((name) => ({ name })),
+  page_info: { after, before: null, page_size: names.length },
+});
+
 describe("commands/mapi", () => {
   // Load the CLI before tests change cwd, so oclif keeps using src/.
   before(async () => {
@@ -441,6 +446,125 @@ describe("commands/mapi", () => {
       ])
       .catch(/Pass environment once/)
       .it("refuses the ambiguous request");
+  });
+
+  describe("given --paginate", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/sources/stripe/events")
+          .query({ environment: "development", limit: "2" })
+          .reply(200, page(["a", "b"], "c1"))
+          .get("/v1/sources/stripe/events")
+          .query({ environment: "development", limit: "2", after: "c1" })
+          .reply(200, page(["c", "d"], "c2"))
+          .get("/v1/sources/stripe/events")
+          .query({ environment: "development", limit: "2", after: "c2" })
+          .reply(200, page(["e"], null)),
+      )
+      .stdout()
+      .command([
+        "mapi",
+        "/sources/stripe/events",
+        "--environment",
+        "development",
+        "--limit",
+        "2",
+        "--paginate",
+      ])
+      .it("follows page_info.after and merges every entry", (ctx) => {
+        expect(JSON.parse(ctx.stdout)).to.deep.equal({
+          entries: ["a", "b", "c", "d", "e"].map((name) => ({ name })),
+          page_info: { after: null, before: null, page_size: 1 },
+        });
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/webhooks")
+          .reply(200, page(["a"], "c1"))
+          .get("/v1/webhooks")
+          .query({ after: "c1" })
+          .reply(200, page(["b"], "c2")),
+      )
+      .stdout()
+      .stderr()
+      .command(["mapi", "/webhooks", "--paginate", "--max-pages", "2"])
+      .it("stops at --max-pages and says how to carry on", (ctx) => {
+        expect(JSON.parse(ctx.stdout).entries).to.have.length(2);
+        expect(ctx.stderr).to.contain("Stopped after 2 pages");
+        expect(ctx.stderr).to.contain("-p after=c2");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/webhooks")
+          .query({ before: "b0" })
+          .reply(200, page(["a"], "c1"))
+          .get("/v1/webhooks")
+          .query({ after: "c1" })
+          .reply(200, page(["b"], null)),
+      )
+      .stdout()
+      .command(["mapi", "/webhooks", "-p", "before=b0", "--paginate"])
+      .it("drops a before cursor when following after", (ctx) => {
+        expect(JSON.parse(ctx.stdout).entries).to.have.length(2);
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/webhooks")
+          .reply(200, page(["a"], "c1"))
+          .get("/v1/webhooks")
+          .query({ after: "c1" })
+          .reply(500, { message: "boom" }),
+      )
+      .stdout()
+      .stderr()
+      .command(["mapi", "/webhooks", "--paginate"])
+      .exit(1)
+      .it("prints a failing page's body and exits 1", (ctx) => {
+        expect(JSON.parse(ctx.stdout)).to.deep.equal({ message: "boom" });
+        expect(ctx.stderr).to.contain("GET /webhooks → 500");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) => api.get("/v1/tags").reply(200, { entries: [] }))
+      .stdout()
+      .stderr()
+      .command(["mapi", "/tags", "--paginate"])
+      .it("prints an unpaginated response as it came", (ctx) => {
+        expect(JSON.parse(ctx.stdout)).to.deep.equal({ entries: [] });
+        expect(ctx.stderr).to.contain("nothing to follow");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/tags/x", "-X", "PUT", "--paginate"])
+      .catch(/--paginate only works with GET/)
+      .it("refuses non-GET requests");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .command(["mapi", "/tags", "--max-pages", "3"])
+      .exit(2)
+      .it("needs --paginate for --max-pages");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/tags?limit=5", "--limit", "10"])
+      .catch(/Pass limit once/)
+      .it("refuses two limits");
   });
 
   describe("given no path", () => {
