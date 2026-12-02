@@ -224,6 +224,7 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
           authUrl: this.sessionContext.authOrigin,
           clientId: session.clientId,
           refreshToken: session.refreshToken,
+          resource: auth.apiResource(this.sessionContext.apiOrigin),
         });
 
         await this.configStore.set({ userSession: refreshedSession });
@@ -246,6 +247,7 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
         authUrl: this.sessionContext.authOrigin,
         clientId: this.sessionContext.session?.clientId ?? "",
         refreshToken: this.sessionContext.session?.refreshToken ?? "",
+        resource: auth.apiResource(this.sessionContext.apiOrigin),
       });
 
       this.debug("Successfully refreshed access token.");

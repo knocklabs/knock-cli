@@ -23,6 +23,7 @@ export default class Login extends BaseCommand<typeof Login> {
     const resp = await auth.waitForAccessToken(
       this.chosenOrigins().dashboardOrigin ?? DEFAULT_DASHBOARD_URL,
       this.sessionContext.authOrigin,
+      auth.apiResource(this.sessionContext.apiOrigin),
     );
 
     spinner.stop();
