@@ -4,7 +4,12 @@ import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import * as CustomFlags from "@/lib/helpers/flag";
-import { jsonStr, maybeJsonStr, maybeJsonStrAsList } from "@/lib/helpers/flag";
+import {
+  jsonStr,
+  maybeJsonStr,
+  maybeJsonStrAsList,
+  uuidStr,
+} from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
 
@@ -36,6 +41,14 @@ export default class WorkflowRun extends BaseCommand<typeof WorkflowRun> {
     }),
     "skip-delay": Flags.boolean({
       summary: "When enabled, delay steps in this workflow will be skipped",
+    }),
+    "cancellation-key": Flags.string({
+      summary:
+        "A key for this workflow run, used to cancel the run later with the same key.",
+    }),
+    "step-id": uuidStr({
+      summary:
+        "The id (UUID) of a message-sending channel step. When set, runs only that step.",
     }),
   };
 

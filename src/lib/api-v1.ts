@@ -195,9 +195,15 @@ export default class ApiV1 {
       tenant: flags.tenant,
       data: flags.data,
       actor: flags.actor,
+      cancellation_key: flags["cancellation-key"],
+      step_id: flags["step-id"],
       ...(Object.keys(settings).length > 0 ? { settings } : {}),
     });
-    return this.put(`/workflows/${args.workflowKey}/run`, data, { params });
+    return this.put(
+      `/workflows/${encodeURIComponent(String(args.workflowKey))}/run`,
+      data,
+      { params },
+    );
   }
 
   async archiveWorkflow({

@@ -1,4 +1,4 @@
-import { test } from "@oclif/test";
+import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
@@ -364,6 +364,57 @@ describe("commands/workflow/run", () => {
               }),
           ),
         );
+      });
+  });
+
+  describe("given cancellation-key and step-id flags", () => {
+    setupWithStub({ data: { workflow_run_id: "run-123" } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--recipients",
+        "alice",
+        "--cancellation-key",
+        "order-123",
+        "--step-id",
+        "0195ad5e-7c8f-7b3a-9d12-4f6e8a9b0c1d",
+      ])
+      .it("calls apiV1 runWorkflow with expected props", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.runWorkflow as any,
+          sinon.match(
+            ({ args, flags }) =>
+              isEqual(args, {
+                workflowKey: "workflow-x",
+              }) &&
+              isEqual(flags, {
+                "service-token": "valid-token",
+                recipients: ["alice"],
+                "cancellation-key": "order-123",
+                "step-id": "0195ad5e-7c8f-7b3a-9d12-4f6e8a9b0c1d",
+              }),
+          ),
+        );
+      });
+  });
+
+  describe("given a step-id flag that is not a UUID", () => {
+    setupWithStub({ data: { workflow_run_id: "run-123" } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--recipients",
+        "alice",
+        "--step-id",
+        "email_1",
+      ])
+      .catch((error) =>
+        expect(error.message).to.match(/email_1 is not a valid UUID/),
+      )
+      .it("rejects the flag without calling the API", () => {
+        sinon.assert.notCalled(KnockApiV1.prototype.runWorkflow as any);
       });
   });
 });

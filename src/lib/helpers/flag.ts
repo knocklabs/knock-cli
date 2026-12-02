@@ -77,6 +77,22 @@ export const jsonStr = Flags.custom<AnyObj>({
   },
 });
 
+// Any RFC 4122 variant, including the v7 ids Knock returns.
+const UUID_PATTERN = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+
+/*
+ * Takes a flag input that's supposed to be a UUID and validates its format.
+ */
+export const uuidStr = Flags.custom<string>({
+  parse: async (input: string) => {
+    if (!UUID_PATTERN.test(input)) {
+      throw new Error(`${input} is not a valid UUID.`);
+    }
+
+    return input;
+  },
+});
+
 /*
  * Takes a flag input that can be a valid json or an arbitrary string,
  * tries parsing it before returning it.
