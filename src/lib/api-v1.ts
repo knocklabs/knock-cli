@@ -25,6 +25,11 @@ import {
   type AgentEvent,
 } from "@/lib/helpers/agent-session";
 import { InputError } from "@/lib/helpers/error";
+import {
+  buildQueryString,
+  type HttpMethod,
+  type QueryParams,
+} from "@/lib/helpers/mapi";
 import { AnyObj, prune } from "@/lib/helpers/object.isomorphic";
 import { PaginatedResp, toPageParams } from "@/lib/helpers/page";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
@@ -1439,6 +1444,27 @@ export default class ApiV1 {
     });
   }
 
+  // By resources: Any management API endpoint (`knock mapi`)
+
+  /*
+   * Sends a request to any /v1 path. The caller must validate the path first
+   * (see resolveMapiPath). Non-2xx responses resolve, they don't throw.
+   */
+  async mapiRequest(opts: MapiRequestOpts): Promise<AxiosResponse> {
+    return this.client.request({
+      method: opts.method,
+      url: `/${API_VERSION}` + opts.subpath,
+      params: opts.params,
+      // Keep keys as given (`tags[]`, `a[b]`), rather than axios's own
+      // bracket encoding of arrays and objects.
+      paramsSerializer: {
+        serialize: (params) => buildQueryString(params).slice(1),
+      },
+      data: opts.data,
+      headers: opts.headers,
+    });
+  }
+
   // By methods:
 
   async get(
@@ -1473,6 +1499,15 @@ export default class ApiV1 {
 }
 
 export type T = ApiV1;
+
+export type MapiRequestOpts = {
+  method: HttpMethod;
+  // A path under /v1 that resolveMapiPath has already validated.
+  subpath: string;
+  params?: QueryParams;
+  data?: unknown;
+  headers?: Record<string, string>;
+};
 
 /*
  * Agent API types:
