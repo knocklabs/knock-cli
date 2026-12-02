@@ -1,3 +1,4 @@
+import * as os from "node:os";
 import * as path from "node:path";
 
 import { Config } from "@oclif/core";
@@ -7,8 +8,10 @@ import * as fs from "fs-extra";
 import nock from "nock";
 import * as sinon from "sinon";
 
+import { mapiSpec } from "@/../test/support/mapi-spec";
 import { sandboxDir } from "@/lib/helpers/const";
 import { terminal } from "@/lib/helpers/ux";
+import { specCache } from "@/lib/mapi-spec";
 
 const API = "https://control.knock.app";
 
@@ -565,6 +568,77 @@ describe("commands/mapi", () => {
       .command(["mapi", "/tags?limit=5", "--limit", "10"])
       .catch(/Pass limit once/)
       .it("refuses two limits");
+  });
+
+  describe("given --describe", () => {
+    let cacheDir: string;
+
+    beforeEach(() => {
+      cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "mapi-describe-"));
+    });
+
+    afterEach(() => {
+      fs.removeSync(cacheDir);
+    });
+
+    const withSpec = (reply: [number, unknown] = [200, mapiSpec]) =>
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .stub(specCache, "dir", (stub) => stub.callsFake(() => cacheDir))
+        .nock(API, (api) => api.get("/v1/openapi").reply(...reply));
+
+    withSpec()
+      .stdout()
+      .command(["mapi", "/sources/stripe/logs", "--describe"])
+      .it("prints the matching operation and sends nothing else", (ctx) => {
+        expect(ctx.stdout).to.contain(
+          "GET /v1/sources/{key}/logs  (listSourceLogs)",
+        );
+        expect(ctx.stdout).to.contain("List source logs");
+        expect(ctx.stdout).to.contain("Path params:\n  key");
+        expect(ctx.stdout).to.contain("environment (required)");
+        expect(ctx.stdout).to.contain("event  Filter by event.");
+        expect(ctx.stdout).to.contain("Body: none");
+        expect(ctx.stdout).to.contain("Environment-scoped: yes");
+        expect(ctx.stdout).to.contain("Asks for confirmation: no");
+      });
+
+    withSpec()
+      .stdout()
+      .command(["mapi", "/tags/beta", "--describe"])
+      .it("prints every method for the path without -X", (ctx) => {
+        expect(ctx.stdout).to.contain("PUT /v1/tags/{name}  (upsertTag)");
+        expect(ctx.stdout).to.contain("DELETE /v1/tags/{name}  (deleteTag)");
+        expect(ctx.stdout).to.contain("Body: JSON");
+        expect(ctx.stdout).to.contain("Asks for confirmation: yes");
+      });
+
+    withSpec()
+      .stdout()
+      .command(["mapi", "/tags/beta", "-X", "DELETE", "--describe"])
+      .it("narrows to one method with -X", (ctx) => {
+        expect(ctx.stdout).not.to.contain("upsertTag");
+        expect(ctx.stdout).to.contain("deleteTag");
+      });
+
+    withSpec()
+      .stdout()
+      .command(["mapi", "/nope", "--describe"])
+      .catch(/The API spec has no operation for \/nope/)
+      .it("says when nothing matches");
+
+    withSpec([503, {}])
+      .stdout()
+      .command(["mapi", "/tags", "--describe"])
+      .catch(/Couldn't load the management API spec/)
+      .it("explains when the spec can't be loaded");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "https://evil.test/tags", "--describe"])
+      .catch(/Invalid path/)
+      .it("still validates the path");
   });
 
   describe("given no path", () => {

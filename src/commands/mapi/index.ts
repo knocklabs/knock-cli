@@ -25,6 +25,16 @@ import {
 } from "@/lib/helpers/mapi";
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
+import {
+  fetchSpecFromApi,
+  isDestructiveOperation,
+  isEnvironmentScoped,
+  loadSpec,
+  MapiOperation,
+  MapiSpec,
+  matchOperations,
+  specCache,
+} from "@/lib/mapi-spec";
 
 const DEFAULT_MAX_PAGES = 50;
 
@@ -159,6 +169,13 @@ first. Pass --force to skip it, for example in CI.
       min: 1,
       dependsOn: ["paginate"],
     }),
+    describe: Flags.boolean({
+      summary:
+        "Show what the API spec says about this endpoint (params, body, scope), without sending anything.",
+    }),
+    refresh: Flags.boolean({
+      summary: "Fetch the API spec again instead of using the cached copy.",
+    }),
     limit: Flags.integer({
       summary: "Sent as the limit query param: the page size.",
       min: 1,
@@ -166,8 +183,13 @@ first. Pass --force to skip it, for example in CI.
   };
 
   async run(): Promise<void> {
-    const req = await this.buildRequest();
     const { flags } = this.props;
+    if (flags.describe) {
+      await this.describe();
+      return;
+    }
+
+    const req = await this.buildRequest();
 
     if (flags["dry-run"]) {
       this.printDryRun(req);
@@ -400,6 +422,64 @@ first. Pass --force to skip it, for example in CI.
     }
   }
 
+  /*
+   * Loads the API spec, or returns undefined (with a debug note) when it
+   * can't be loaded. Only --describe treats a missing spec as an error.
+   */
+  protected async loadMapiSpec(): Promise<MapiSpec | undefined> {
+    try {
+      return await loadSpec({
+        cacheDir: specCache.dir(this.config),
+        apiOrigin: this.sessionContext.apiOrigin,
+        refresh: this.props.flags.refresh,
+        fetchSpec: (origin) => fetchSpecFromApi(origin, this.config.userAgent),
+        debug: (msg) => this.debug(msg),
+      });
+    } catch (error) {
+      this.debug(`Couldn't load the API spec: ${(error as Error).message}`);
+      return undefined;
+    }
+  }
+
+  private async describe(): Promise<void> {
+    const { args, flags } = this.props;
+
+    let subpath: string;
+    try {
+      ({ subpath } = resolveMapiPath(args.path, this.sessionContext.apiOrigin));
+    } catch (error) {
+      if (error instanceof MapiInputError) this.error(error.message);
+      throw error;
+    }
+
+    const method = flags.method
+      ? resolveMethod(flags.method, false)
+      : undefined;
+
+    const spec = await this.loadMapiSpec();
+    if (!spec) {
+      this.error(
+        "Couldn't load the management API spec, so there is nothing to describe. Run with DEBUG=* for details.",
+      );
+    }
+
+    if (spec.stale) {
+      this.warn(
+        "Couldn't fetch the latest spec, so this comes from an older cached copy.",
+      );
+    }
+
+    const ops = matchOperations(spec.operations, subpath, method);
+    if (ops.length === 0) {
+      const what = method ? `${method} ${subpath}` : subpath;
+      this.error(
+        `The API spec has no operation for ${what}. Run \`knock mapi list\` to see what's available.`,
+      );
+    }
+
+    this.log(ops.map((op) => formatOperationDetails(op)).join("\n\n"));
+  }
+
   needsConfirmation(req: MapiRequest): boolean {
     return req.method === "DELETE";
   }
@@ -500,3 +580,39 @@ first. Pass --force to skip it, for example in CI.
     if (body) this.log(body);
   }
 }
+
+const formatParams = (op: MapiOperation, location: string): string[] =>
+  op.params
+    .filter((p) => p.in === location)
+    .map((p) => {
+      const required = p.required && location !== "path" ? " (required)" : "";
+      const desc = p.description ? `  ${p.description.split("\n")[0]}` : "";
+      return `  ${p.name}${required}${desc}`;
+    });
+
+export const formatOperationDetails = (op: MapiOperation): string => {
+  const id = op.operationId ? `  (${op.operationId})` : "";
+  const lines = [`${op.method} ${MAPI_VERSION_PREFIX}${op.path}${id}`];
+
+  if (op.summary) lines.push(op.summary);
+  if (op.description && op.description.trim() !== op.summary) {
+    lines.push("", op.description.trim());
+  }
+
+  const pathParams = formatParams(op, "path");
+  if (pathParams.length > 0) lines.push("", "Path params:", ...pathParams);
+
+  const queryParams = formatParams(op, "query");
+  if (queryParams.length > 0) lines.push("", "Query params:", ...queryParams);
+
+  lines.push(
+    "",
+    `Body: ${op.hasBody ? "JSON (pass -F/-f fields or --input)" : "none"}`,
+    `Environment-scoped: ${
+      isEnvironmentScoped(op) ? "yes (--environment)" : "no"
+    }`,
+    `Asks for confirmation: ${isDestructiveOperation(op) ? "yes" : "no"}`,
+  );
+
+  return lines.join("\n");
+};

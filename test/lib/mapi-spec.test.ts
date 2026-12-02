@@ -1,0 +1,248 @@
+import * as os from "node:os";
+import * as path from "node:path";
+
+import { expect } from "@oclif/test";
+import * as fs from "fs-extra";
+import nock from "nock";
+
+import { mapiSpec } from "@/../test/support/mapi-spec";
+import {
+  acceptsQueryParam,
+  fetchSpecFromApi,
+  isDestructiveOperation,
+  isEnvironmentScoped,
+  loadSpec,
+  matchOperation,
+  matchOperations,
+  parseSpec,
+  SPEC_TTL_MS,
+} from "@/lib/mapi-spec";
+
+const ORIGIN = "https://control.knock.app";
+
+describe("lib/mapi-spec", () => {
+  const operations = parseSpec(mapiSpec);
+
+  describe("parseSpec", () => {
+    it("reads every /v1 operation and strips the prefix", () => {
+      expect(operations.map((op) => `${op.method} ${op.path}`)).to.deep.equal([
+        "PUT /commits/promote",
+        "GET /commits/{id}",
+        "PUT /commits/{id}/promote",
+        "GET /openapi",
+        "GET /sources/{key}/logs",
+        "GET /tags",
+        "PUT /tags/{name}",
+        "DELETE /tags/{name}",
+        "POST /templates/preview",
+      ]);
+    });
+
+    it("merges path-level params and marks path params required", () => {
+      const op = matchOperation(operations, "DELETE", "/tags/beta")!;
+      expect(op.params).to.deep.equal([
+        { name: "name", in: "path", required: true, description: undefined },
+      ]);
+    });
+
+    it("records summary, tags and whether there is a body", () => {
+      const op = matchOperation(operations, "POST", "/templates/preview")!;
+      expect(op.operationId).to.equal("previewTemplate");
+      expect(op.summary).to.equal("Preview a template");
+      expect(op.tags).to.deep.equal(["Templates"]);
+      expect(op.hasBody).to.equal(true);
+    });
+
+    it("copes with an empty or odd document", () => {
+      expect(parseSpec({})).to.deep.equal([]);
+      expect(
+        parseSpec({ paths: { "/v1/x": null, "/v1/y": { get: 1 } } }),
+      ).to.deep.equal([]);
+    });
+  });
+
+  describe("matchOperations", () => {
+    it("matches a concrete path to its template", () => {
+      expect(
+        matchOperation(operations, "GET", "/sources/stripe/logs")?.operationId,
+      ).to.equal("listSourceLogs");
+    });
+
+    it("prefers literal segments over templates", () => {
+      expect(
+        matchOperation(operations, "PUT", "/commits/promote")?.operationId,
+      ).to.equal("promoteAllCommits");
+      expect(
+        matchOperation(operations, "PUT", "/commits/abc/promote")?.operationId,
+      ).to.equal("promoteOneCommit");
+    });
+
+    it("decodes segments before comparing literals", () => {
+      expect(
+        matchOperation(operations, "GET", "/sources/stripe/%6Cogs")
+          ?.operationId,
+      ).to.equal("listSourceLogs");
+    });
+
+    it("returns every method for a path without one", () => {
+      expect(
+        matchOperations(operations, "/tags/beta").map((op) => op.method),
+      ).to.deep.equal(["PUT", "DELETE"]);
+    });
+
+    it("returns nothing for unknown paths or methods", () => {
+      expect(matchOperations(operations, "/nope")).to.deep.equal([]);
+      expect(matchOperation(operations, "PATCH", "/tags/beta")).to.equal(
+        undefined,
+      );
+      expect(matchOperation(operations, "GET", "/tags/beta/extra")).to.equal(
+        undefined,
+      );
+    });
+  });
+
+  describe("operation facts", () => {
+    it("knows environment scope, query params and destructive methods", () => {
+      const logs = matchOperation(operations, "GET", "/sources/x/logs")!;
+      const tags = matchOperation(operations, "GET", "/tags")!;
+      const del = matchOperation(operations, "DELETE", "/tags/x")!;
+
+      expect(isEnvironmentScoped(logs)).to.equal(true);
+      expect(isEnvironmentScoped(tags)).to.equal(false);
+      expect(acceptsQueryParam(logs, "event")).to.equal(true);
+      expect(acceptsQueryParam(logs, "key")).to.equal(false);
+      expect(isDestructiveOperation(del)).to.equal(true);
+      expect(isDestructiveOperation(tags)).to.equal(false);
+    });
+  });
+
+  describe("loadSpec", () => {
+    let cacheDir: string;
+    let fetches: number;
+    let now: number;
+
+    const opts = (extra = {}) => ({
+      cacheDir,
+      apiOrigin: ORIGIN,
+      now: () => now,
+      fetchSpec: async () => {
+        fetches++;
+        return mapiSpec;
+      },
+      ...extra,
+    });
+
+    beforeEach(() => {
+      cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "mapi-spec-"));
+      fetches = 0;
+      now = 1_000_000;
+    });
+
+    afterEach(() => {
+      fs.removeSync(cacheDir);
+    });
+
+    it("fetches once, then serves from cache within the TTL", async () => {
+      const first = await loadSpec(opts());
+      now += SPEC_TTL_MS - 1;
+      const second = await loadSpec(opts());
+
+      expect(fetches).to.equal(1);
+      expect(second.operations).to.deep.equal(first.operations);
+      expect(second.stale).to.equal(false);
+    });
+
+    it("fetches again after the TTL, or with refresh", async () => {
+      await loadSpec(opts());
+      now += SPEC_TTL_MS;
+      await loadSpec(opts());
+      await loadSpec(opts({ refresh: true }));
+
+      expect(fetches).to.equal(3);
+    });
+
+    it("keeps a separate cache per API origin", async () => {
+      await loadSpec(opts());
+      await loadSpec(opts({ apiOrigin: "http://localhost:4000" }));
+
+      expect(fetches).to.equal(2);
+    });
+
+    it("falls back to an expired cache, marked stale, when a fetch fails", async () => {
+      await loadSpec(opts());
+      now += SPEC_TTL_MS * 2;
+
+      const spec = await loadSpec(
+        opts({
+          fetchSpec: async () => {
+            throw new Error("offline");
+          },
+        }),
+      );
+
+      expect(spec.stale).to.equal(true);
+      expect(spec.operations.length).to.be.greaterThan(0);
+    });
+
+    it("throws when there's no spec at all", async () => {
+      let error: Error | undefined;
+      try {
+        await loadSpec(
+          opts({
+            fetchSpec: async () => {
+              throw new Error("offline");
+            },
+          }),
+        );
+      } catch (error_) {
+        error = error_ as Error;
+      }
+
+      expect(error?.message).to.equal("offline");
+    });
+
+    it("ignores a corrupt cache file", async () => {
+      await loadSpec(opts());
+      for (const file of fs.readdirSync(cacheDir)) {
+        fs.writeFileSync(path.join(cacheDir, file), "{not json");
+      }
+
+      await loadSpec(opts());
+      expect(fetches).to.equal(2);
+    });
+  });
+
+  describe("fetchSpecFromApi", () => {
+    beforeEach(() => nock.disableNetConnect());
+    afterEach(() => {
+      nock.cleanAll();
+      nock.enableNetConnect();
+    });
+
+    it("GETs /v1/openapi on the origin, without a token", async () => {
+      nock(ORIGIN)
+        .get("/v1/openapi")
+        .matchHeader("authorization", (v) => v === undefined)
+        .reply(200, mapiSpec);
+
+      expect(await fetchSpecFromApi(ORIGIN, "ua")).to.deep.equal(mapiSpec);
+    });
+
+    it("rejects a non-200 or non-OpenAPI response", async () => {
+      nock(ORIGIN).get("/v1/openapi").reply(404, {});
+      nock(ORIGIN).get("/v1/openapi").reply(200, { hello: "world" });
+
+      let first: Error | undefined;
+      let second: Error | undefined;
+      await fetchSpecFromApi(ORIGIN).catch((error) => {
+        first = error;
+      });
+      await fetchSpecFromApi(ORIGIN).catch((error) => {
+        second = error;
+      });
+
+      expect(first?.message).to.contain("returned 404");
+      expect(second?.message).to.contain("didn't return an OpenAPI document");
+    });
+  });
+});

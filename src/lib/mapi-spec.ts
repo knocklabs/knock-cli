@@ -1,0 +1,300 @@
+/*
+ * The management API's OpenAPI spec, for `knock mapi list` and
+ * `knock mapi --describe`.
+ *
+ * Control renders it at GET /v1/openapi without auth. It's cached per API
+ * origin in the CLI's cache dir for a day. Nothing here is required to send a
+ * request: if the spec can't be loaded, `knock mapi` still works.
+ */
+import { createHash } from "node:crypto";
+import * as path from "node:path";
+
+import axios from "axios";
+import * as fs from "fs-extra";
+
+import { AnyObj } from "@/lib/helpers/object.isomorphic";
+
+import { HTTP_METHODS, HttpMethod, MAPI_VERSION_PREFIX } from "./helpers/mapi";
+
+export const SPEC_TTL_MS = 24 * 60 * 60 * 1000;
+const SPEC_FETCH_TIMEOUT_MS = 15_000;
+
+export type MapiParam = {
+  name: string;
+  in: "path" | "query" | "header" | "cookie";
+  required: boolean;
+  description?: string;
+};
+
+export type MapiOperation = {
+  method: HttpMethod;
+  // The path template under /v1, e.g. "/sources/{key}/logs".
+  path: string;
+  operationId?: string;
+  summary?: string;
+  description?: string;
+  tags: string[];
+  params: MapiParam[];
+  hasBody: boolean;
+};
+
+export type MapiSpec = {
+  operations: MapiOperation[];
+  fetchedAt: number;
+  // True when the spec came from an expired cache because a fetch failed.
+  stale: boolean;
+};
+
+type CacheFile = { origin: string; fetchedAt: number; spec: AnyObj };
+
+/*
+ * Parsing
+ */
+
+const asString = (value: unknown): string | undefined =>
+  typeof value === "string" ? value : undefined;
+
+export const parseSpec = (spec: AnyObj): MapiOperation[] => {
+  const operations: MapiOperation[] = [];
+  const paths = (spec?.paths ?? {}) as AnyObj;
+
+  for (const [fullPath, rawItem] of Object.entries(paths)) {
+    if (!fullPath.startsWith(MAPI_VERSION_PREFIX + "/")) continue;
+    if (typeof rawItem !== "object" || rawItem === null) continue;
+    const item = rawItem as AnyObj;
+
+    const subpath = fullPath.slice(MAPI_VERSION_PREFIX.length);
+    const shared = Array.isArray(item.parameters) ? item.parameters : [];
+
+    for (const method of HTTP_METHODS) {
+      const rawOp: unknown = item[method.toLowerCase()];
+      if (typeof rawOp !== "object" || rawOp === null) continue;
+      const op = rawOp as AnyObj;
+
+      const rawParams = [
+        ...shared,
+        ...(Array.isArray(op.parameters) ? op.parameters : []),
+      ];
+      const params: MapiParam[] = rawParams
+        .filter((p: AnyObj) => p && typeof p.name === "string")
+        .map((p: AnyObj) => ({
+          name: p.name as string,
+          in: p.in as MapiParam["in"],
+          required: Boolean(p.required) || p.in === "path",
+          description: asString(p.description),
+        }));
+
+      operations.push({
+        method,
+        path: subpath,
+        operationId: asString(op.operationId),
+        summary: asString(op.summary),
+        description: asString(op.description),
+        tags: Array.isArray(op.tags)
+          ? op.tags.filter((t: unknown) => typeof t === "string")
+          : [],
+        params,
+        hasBody: typeof op.requestBody === "object" && op.requestBody !== null,
+      });
+    }
+  }
+
+  // Plain code-point order, so /commits/promote sorts before /commits/{id}.
+  return operations.sort((a, b) =>
+    a.path === b.path
+      ? HTTP_METHODS.indexOf(a.method) - HTTP_METHODS.indexOf(b.method)
+      : a.path < b.path
+      ? -1
+      : 1,
+  );
+};
+
+/*
+ * Matching a concrete path to a template
+ */
+
+const splitPath = (p: string): string[] => p.split("/").filter(Boolean);
+
+const isTemplateSegment = (segment: string): boolean =>
+  /^{[^{}]+}$/.test(segment);
+
+const safeDecode = (segment: string): string => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+};
+
+/*
+ * Returns the number of literal segments matched, or -1 for no match. More
+ * literal segments win, so /commits/promote beats /commits/{id}.
+ */
+const matchScore = (template: string, subpath: string): number => {
+  const t = splitPath(template);
+  const s = splitPath(subpath).map((seg) => safeDecode(seg));
+  if (t.length !== s.length) return -1;
+
+  let literals = 0;
+  for (const [i, segment] of t.entries()) {
+    if (isTemplateSegment(segment)) continue;
+    if (segment !== s[i]) return -1;
+    literals++;
+  }
+
+  return literals;
+};
+
+/*
+ * Finds the operations whose template matches a concrete path, best match
+ * first. Pass a method to narrow it to one.
+ */
+export const matchOperations = (
+  operations: MapiOperation[],
+  subpath: string,
+  method?: HttpMethod,
+): MapiOperation[] => {
+  const scored = operations
+    .filter((op) => !method || op.method === method)
+    .map((op) => ({ op, score: matchScore(op.path, subpath) }))
+    .filter(({ score }) => score >= 0);
+
+  if (scored.length === 0) return [];
+
+  // Keep only the most specific template, so a literal route hides the
+  // parameterised one it overlaps with.
+  const best = Math.max(...scored.map(({ score }) => score));
+  return scored.filter(({ score }) => score === best).map(({ op }) => op);
+};
+
+export const matchOperation = (
+  operations: MapiOperation[],
+  method: HttpMethod,
+  subpath: string,
+): MapiOperation | undefined => matchOperations(operations, subpath, method)[0];
+
+/*
+ * Facts about an operation
+ */
+
+export const acceptsQueryParam = (op: MapiOperation, name: string): boolean =>
+  op.params.some((p) => p.in === "query" && p.name === name);
+
+export const isEnvironmentScoped = (op: MapiOperation): boolean =>
+  acceptsQueryParam(op, "environment");
+
+export const isDestructiveOperation = (op: MapiOperation): boolean =>
+  op.method === "DELETE";
+
+/*
+ * Loading, with a cache
+ */
+
+// Wrapped in an object so tests can point the cache somewhere else.
+export const specCache = {
+  dir: (config: { cacheDir: string }): string => config.cacheDir,
+};
+
+const cacheFilePath = (cacheDir: string, apiOrigin: string): string => {
+  const hash = createHash("sha256")
+    .update(apiOrigin)
+    .digest("hex")
+    .slice(0, 12);
+  return path.join(cacheDir, `mapi-openapi-${hash}.json`);
+};
+
+const readCache = async (file: string): Promise<CacheFile | undefined> => {
+  try {
+    const data = (await fs.readJson(file)) as CacheFile;
+    if (typeof data?.fetchedAt !== "number" || !data.spec) return undefined;
+    return data;
+  } catch {
+    return undefined;
+  }
+};
+
+export type FetchSpec = (apiOrigin: string) => Promise<AnyObj>;
+
+export const fetchSpecFromApi = async (
+  apiOrigin: string,
+  userAgent?: string,
+): Promise<AnyObj> => {
+  const origin = new URL(apiOrigin).origin;
+  const resp = await axios.get(`${origin}${MAPI_VERSION_PREFIX}/openapi`, {
+    timeout: SPEC_FETCH_TIMEOUT_MS,
+    headers: userAgent ? { "User-Agent": userAgent } : {},
+    validateStatus: null,
+  });
+
+  if (resp.status !== 200 || typeof resp.data !== "object" || !resp.data) {
+    throw new Error(`GET /v1/openapi returned ${resp.status}`);
+  }
+
+  if (typeof resp.data.paths !== "object") {
+    throw new TypeError("GET /v1/openapi didn't return an OpenAPI document");
+  }
+
+  return resp.data as AnyObj;
+};
+
+export type LoadSpecOpts = {
+  cacheDir: string;
+  apiOrigin: string;
+  refresh?: boolean;
+  now?: () => number;
+  fetchSpec: FetchSpec;
+  debug?: (msg: string) => void;
+};
+
+/*
+ * Returns the spec from cache when it's fresh, otherwise fetches it. When the
+ * fetch fails, falls back to an expired cache, marked stale. Throws only when
+ * there is no spec at all.
+ */
+export const loadSpec = async (opts: LoadSpecOpts): Promise<MapiSpec> => {
+  const now = opts.now ?? Date.now;
+  const file = cacheFilePath(opts.cacheDir, opts.apiOrigin);
+  const cached = await readCache(file);
+
+  const fresh =
+    cached &&
+    cached.origin === opts.apiOrigin &&
+    now() - cached.fetchedAt < SPEC_TTL_MS &&
+    now() >= cached.fetchedAt;
+
+  if (cached && fresh && !opts.refresh) {
+    return {
+      operations: parseSpec(cached.spec),
+      fetchedAt: cached.fetchedAt,
+      stale: false,
+    };
+  }
+
+  try {
+    const spec = await opts.fetchSpec(opts.apiOrigin);
+    const fetchedAt = now();
+
+    try {
+      await fs.outputJson(file, { origin: opts.apiOrigin, fetchedAt, spec });
+    } catch (error) {
+      opts.debug?.(`Could not cache the spec: ${(error as Error).message}`);
+    }
+
+    return { operations: parseSpec(spec), fetchedAt, stale: false };
+  } catch (error) {
+    if (cached && cached.origin === opts.apiOrigin) {
+      opts.debug?.(
+        `Using the cached spec, since fetching failed: ${
+          (error as Error).message
+        }`,
+      );
+      return {
+        operations: parseSpec(cached.spec),
+        fetchedAt: cached.fetchedAt,
+        stale: true,
+      };
+    }
+
+    throw error;
+  }
+};
