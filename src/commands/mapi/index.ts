@@ -13,11 +13,13 @@ import {
   HTTP_METHODS,
   HttpMethod,
   MAPI_VERSION_PREFIX,
+  mapiBaseUrl,
   MapiInputError,
   mergeQueryParams,
   orderFieldInputs,
   parseHeaders,
   QueryParams,
+  readAllStdin,
   redactHeaders,
   resolveMapiPath,
   resolveMethod,
@@ -146,6 +148,11 @@ first. Pass --force to skip it, for example in CI.
     raw: Flags.boolean({
       summary: "Print compact JSON, even in a terminal.",
     }),
+    json: Flags.boolean({
+      summary:
+        "Print only the response body, as compact JSON, for scripts. Same as --raw, and can't be combined with --include.",
+      exclusive: ["include"],
+    }),
     silent: Flags.boolean({
       summary: "Print nothing. The exit code says whether the request worked.",
       exclusive: ["include", "verbose"],
@@ -219,6 +226,17 @@ first. Pass --force to skip it, for example in CI.
   }
 
   private async send(req: MapiRequest): Promise<AxiosResponse> {
+    try {
+      return await this.sendOrThrow(req);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.error(`Request failed: ${message}`);
+    }
+  }
+
+  // Like send, but a network failure throws the raw error, so pagination can
+  // keep what it already fetched.
+  private async sendOrThrow(req: MapiRequest): Promise<AxiosResponse> {
     const { flags } = this.props;
     if (flags.verbose) this.printRequest(req);
 
@@ -230,8 +248,7 @@ first. Pass --force to skip it, for example in CI.
       resp = await this.apiV1.mapiRequest(req);
     } catch (error) {
       if (showSpinner) spinner.stop("failed");
-      const message = error instanceof Error ? error.message : String(error);
-      this.error(`Request failed: ${message}`);
+      throw error;
     }
 
     if (showSpinner) spinner.stop();
@@ -242,8 +259,13 @@ first. Pass --force to skip it, for example in CI.
 
   /*
    * Follows page_info.after until it runs out, or until --max-pages, and
-   * returns one response whose body holds every entry. The page_info is the
-   * last page's, so a stopped run shows the cursor to carry on from.
+   * returns one response whose body holds every entry, plus any other
+   * top-level fields from the first page. The page_info is the last page's,
+   * so a stopped run shows the cursor to carry on from.
+   *
+   * If a later page fails, the entries fetched so far are still printed, the
+   * failure goes to stderr with the cursor to retry from, and the command
+   * exits 1.
    */
   private async sendAllPages(req: MapiRequest): Promise<AxiosResponse> {
     const { flags } = this.props;
@@ -266,37 +288,87 @@ first. Pass --force to skip it, for example in CI.
     let pageInfo = first.data.page_info;
     let last = first;
     let pages = 1;
+    let failure: string | undefined;
+
+    const combined = (): AxiosResponse => {
+      // Size headers describe one page, not the combined body.
+      const headers = { ...last.headers };
+      delete headers["content-length"];
+
+      return {
+        ...last,
+        headers,
+        data: { ...first.data, entries, page_info: pageInfo },
+      } as AxiosResponse;
+    };
 
     while (pageInfo.after && pages < maxPages) {
-      const params: QueryParams = { ...req.params, after: pageInfo.after };
-      delete params.before;
+      const cursor = pageInfo.after;
+      const params: QueryParams = { ...req.params, after: cursor };
 
-      // Pages depend on the cursor from the one before.
-      // eslint-disable-next-line no-await-in-loop
-      const resp = await this.send({ ...req, params });
-      if (!isOk(resp)) return resp;
+      let resp: AxiosResponse;
+      try {
+        // Pages depend on the cursor from the one before.
+        // eslint-disable-next-line no-await-in-loop
+        resp = await this.sendOrThrow({ ...req, params });
+      } catch (error) {
+        failure = `the request failed: ${(error as Error).message}`;
+        break;
+      }
+
+      if (!isOk(resp)) {
+        failure = `it returned ${resp.status}: ${formatBody(resp.data, false)}`;
+        break;
+      }
 
       if (!isPaginated(resp.data)) {
-        this.error(
-          `Page ${pages + 1} of ${
-            req.subpath
-          } had no entries and page_info, so pagination stopped.`,
-        );
+        failure = "it had no entries and page_info";
+        break;
       }
 
       entries.push(...resp.data.entries);
       pageInfo = resp.data.page_info;
       last = resp;
       pages++;
+
+      if (pageInfo.after === cursor) {
+        if (!flags.silent) {
+          this.logToStderr(
+            `‣ Stopped after ${pages} pages: page_info.after didn't move past ${cursor}.`,
+          );
+        }
+
+        return combined();
+      }
+    }
+
+    if (failure) {
+      if (!flags.silent) {
+        this.logToStderr(
+          `‣ Page ${pages + 1} failed, so the output has the ${
+            entries.length
+          } entries from the first ${pages} pages. ${failure}`,
+        );
+        this.logToStderr(
+          `‣ To carry on, run the command again with after=${pageInfo.after} (in place of any after you passed).`,
+        );
+      }
+
+      this.printResponse(combined());
+      this.exit(1);
     }
 
     if (pageInfo.after && !flags.silent) {
+      const limit =
+        flags["max-pages"] === undefined
+          ? `the default limit of ${DEFAULT_MAX_PAGES} pages; raise it with --max-pages`
+          : `--max-pages ${maxPages}`;
       this.logToStderr(
-        `‣ Stopped after ${pages} pages (--max-pages). Pass -p after=${pageInfo.after} to carry on.`,
+        `‣ Stopped after ${pages} pages (${limit}). To carry on, run the command again with after=${pageInfo.after} (in place of any after you passed).`,
       );
     }
 
-    return { ...last, data: { entries, page_info: pageInfo } };
+    return combined();
   }
 
   /*
@@ -346,22 +418,15 @@ first. Pass --force to skip it, for example in CI.
         data = inputBody ?? fields;
       }
 
-      if (flags.paginate && method !== "GET") {
-        throw new MapiInputError("--paginate only works with GET requests.");
-      }
+      this.addPagingParams(params, method);
 
-      if (flags.limit !== undefined) {
-        if (params.limit !== undefined) {
-          throw new MapiInputError(
-            "Pass limit once: use --limit, not a limit query param.",
-          );
-        }
-
-        params.limit = String(flags.limit);
-      }
-
-      this.addScopeParam(params, "environment", flags.environment);
-      this.addScopeParam(params, "branch", flags.branch);
+      this.addScopeParam(params, "environment", flags.environment, false);
+      this.addScopeParam(
+        params,
+        "branch",
+        flags.branch,
+        Boolean(this.parseMetadata.flags.branch?.setFromDefault),
+      );
 
       const headers = parseHeaders(flags.header ?? []);
 
@@ -372,14 +437,46 @@ first. Pass --force to skip it, for example in CI.
     }
   }
 
+  private addPagingParams(params: QueryParams, method: HttpMethod): void {
+    const { flags } = this.props;
+
+    if (flags.paginate && method !== "GET") {
+      throw new MapiInputError("--paginate only works with GET requests.");
+    }
+
+    if (flags.paginate && params.before !== undefined) {
+      throw new MapiInputError(
+        "--paginate follows page_info.after, so it can't start from a before cursor.",
+      );
+    }
+
+    if (flags.limit !== undefined && method !== "GET") {
+      throw new MapiInputError("--limit only works with GET requests.");
+    }
+
+    if (flags.limit !== undefined) {
+      if (params.limit !== undefined) {
+        throw new MapiInputError(
+          "Pass limit once: use --limit, not a limit query param.",
+        );
+      }
+
+      params.limit = String(flags.limit);
+    }
+  }
+
   private addScopeParam(
     params: QueryParams,
     name: "environment" | "branch",
     value: string | undefined,
+    fromDefault: boolean,
   ): void {
     if (value === undefined) return;
 
     if (params[name] !== undefined) {
+      // A branch typed in the path or with -p beats the .knockbranch file.
+      if (fromDefault) return;
+
       throw new MapiInputError(
         `Pass ${name} once: use --${name}, not a ${name} query param.`,
       );
@@ -388,22 +485,13 @@ first. Pass --force to skip it, for example in CI.
     params[name] = value;
   }
 
-  private async readInput(source: string): Promise<unknown> {
+  private async readInput(source: string): Promise<AnyObj | unknown[]> {
     let text: string;
 
     if (source === "-") {
-      if (process.stdin.isTTY) {
-        throw new MapiInputError(
-          "Nothing on stdin. Pipe the JSON body in, or pass a file path.",
-        );
-      }
-
-      const chunks: Buffer[] = [];
-      for await (const chunk of process.stdin) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      }
-
-      text = Buffer.concat(chunks).toString("utf8");
+      text = await readAllStdin(
+        "Nothing on stdin. Pipe the JSON body in, or pass a file path.",
+      );
     } else {
       try {
         text = await fs.readFile(source, "utf8");
@@ -412,14 +500,23 @@ first. Pass --force to skip it, for example in CI.
       }
     }
 
+    const where = source === "-" ? "stdin" : `"${source}"`;
+    let body: unknown;
     try {
-      return JSON.parse(text) as AnyObj;
+      body = JSON.parse(text);
     } catch {
-      const where = source === "-" ? "stdin" : `"${source}"`;
       throw new MapiInputError(
         `The --input body in ${where} isn't valid JSON. The management API only accepts JSON bodies.`,
       );
     }
+
+    if (typeof body !== "object" || body === null) {
+      throw new MapiInputError(
+        `The --input body in ${where} must be a JSON object or array.`,
+      );
+    }
+
+    return body as AnyObj | unknown[];
   }
 
   /*
@@ -496,9 +593,10 @@ first. Pass --force to skip it, for example in CI.
   }
 
   private fullUrl(req: MapiRequest): string {
-    const origin = new URL(this.sessionContext.apiOrigin).origin;
     return (
-      origin + MAPI_VERSION_PREFIX + req.subpath + buildQueryString(req.params)
+      mapiBaseUrl(this.sessionContext.apiOrigin) +
+      req.subpath +
+      buildQueryString(req.params)
     );
   }
 
@@ -522,6 +620,14 @@ first. Pass --force to skip it, for example in CI.
 
     if (req.data !== undefined) {
       lines.push("", formatBody(req.data, true));
+    }
+
+    if (this.props.flags.paginate) {
+      const maxPages = this.props.flags["max-pages"] ?? DEFAULT_MAX_PAGES;
+      lines.push(
+        "",
+        `# Would follow page_info.after for up to ${maxPages} pages.`,
+      );
     }
 
     if (this.needsConfirmation(req)) {
@@ -575,7 +681,7 @@ first. Pass --force to skip it, for example in CI.
       this.log([statusLine, ...headerLines, ""].join("\n"));
     }
 
-    const pretty = Boolean(process.stdout.isTTY) && !flags.raw;
+    const pretty = Boolean(process.stdout.isTTY) && !flags.raw && !flags.json;
     const body = formatBody(resp.data, pretty);
     if (body) this.log(body);
   }
