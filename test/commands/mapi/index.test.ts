@@ -980,8 +980,10 @@ describe("commands/mapi", () => {
         "my-branch",
       ])
       .it("sends a typed branch, with a warning", (ctx) => {
-        // oclif wraps warnings at the terminal width.
-        const text = ctx.stderr.replace(/\s*›\s*/g, " ").replace(/\s+/g, " ");
+        // oclif wraps warnings at the terminal width, with › (or » on Windows).
+        const text = ctx.stderr
+          .replace(/\s*[»›]\s*/g, " ")
+          .replace(/\s+/g, " ");
         expect(text).to.contain(
           "PUT /v1/tags/{name} doesn't list a branch param in the API spec. Sending the branch anyway.",
         );
