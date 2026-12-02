@@ -560,26 +560,16 @@ describe("commands/mapi", () => {
       .command(["mapi", "/webhooks", "--paginate", "--max-pages", "2"])
       .it("stops at --max-pages and says how to carry on", (ctx) => {
         expect(JSON.parse(ctx.stdout).entries).to.have.length(2);
-        expect(ctx.stderr).to.contain("Stopped after 2 pages");
-        expect(ctx.stderr).to.contain("-p after=c2");
+        expect(ctx.stderr).to.contain("Stopped after 2 pages (--max-pages 2)");
+        expect(ctx.stderr).to.contain("again with after=c2");
       });
 
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
-      .nock(API, (api) =>
-        api
-          .get("/v1/webhooks")
-          .query({ before: "b0" })
-          .reply(200, page(["a"], "c1"))
-          .get("/v1/webhooks")
-          .query({ after: "c1" })
-          .reply(200, page(["b"], null)),
-      )
       .stdout()
       .command(["mapi", "/webhooks", "-p", "before=b0", "--paginate"])
-      .it("drops a before cursor when following after", (ctx) => {
-        expect(JSON.parse(ctx.stdout).entries).to.have.length(2);
-      });
+      .catch(/can't start from a before cursor/)
+      .it("refuses a before cursor");
 
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
@@ -595,9 +585,15 @@ describe("commands/mapi", () => {
       .stderr()
       .command(["mapi", "/webhooks", "--paginate"])
       .exit(1)
-      .it("prints a failing page's body and exits 1", (ctx) => {
-        expect(JSON.parse(ctx.stdout)).to.deep.equal({ message: "boom" });
-        expect(ctx.stderr).to.contain("GET /webhooks → 500");
+      .it("keeps the pages it got, reports the failure and exits 1", (ctx) => {
+        expect(JSON.parse(ctx.stdout)).to.deep.equal({
+          entries: [{ name: "a" }],
+          page_info: { after: "c1", before: null, page_size: 1 },
+        });
+        expect(ctx.stderr).to.contain(
+          'Page 2 failed, so the output has the 1 entries from the first 1 pages. it returned 500: {"message":"boom"}',
+        );
+        expect(ctx.stderr).to.contain("again with after=c1");
       });
 
     test
@@ -610,6 +606,101 @@ describe("commands/mapi", () => {
         expect(JSON.parse(ctx.stdout)).to.deep.equal({ entries: [] });
         expect(ctx.stderr).to.contain("nothing to follow");
       });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/webhooks")
+          .reply(200, page(["a"], "c1"))
+          .get("/v1/webhooks")
+          .query({ after: "c1" })
+          .replyWithError("socket hang up"),
+      )
+      .stdout()
+      .stderr()
+      .command(["mapi", "/webhooks", "--paginate"])
+      .exit(1)
+      .it("keeps the pages it got when a later request errors", (ctx) => {
+        expect(JSON.parse(ctx.stdout).entries).to.have.length(1);
+        expect(ctx.stderr).to.contain("the request failed: socket hang up");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/webhooks")
+          .reply(200, page(["a"], "c1"))
+          .get("/v1/webhooks")
+          .query({ after: "c1" })
+          .reply(200, page(["a"], "c1")),
+      )
+      .stdout()
+      .stderr()
+      .command(["mapi", "/webhooks", "--paginate"])
+      .it("stops when the cursor doesn't move", (ctx) => {
+        expect(JSON.parse(ctx.stdout).entries).to.have.length(2);
+        expect(ctx.stderr).to.contain("didn't move past c1");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) => {
+        let scope = api
+          .get("/v1/webhooks")
+          .reply(200, page(["p1"], "c1"), { "content-length": "99" });
+        for (let i = 1; i < 50; i++) {
+          scope = scope
+            .get("/v1/webhooks")
+            .query({ after: `c${i}` })
+            .reply(200, page([`p${i + 1}`], `c${i + 1}`), {
+              "content-length": "99",
+            });
+        }
+      })
+      .stdout()
+      .stderr()
+      .command(["mapi", "/webhooks", "--paginate", "-i"])
+      .it("stops at the default 50 pages and drops content-length", (ctx) => {
+        expect(ctx.stderr).to.contain(
+          "the default limit of 50 pages; raise it with --max-pages",
+        );
+        expect(ctx.stdout).not.to.contain("content-length");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/webhooks")
+          .reply(200, { ...page(["a"], "c1"), meta: { total: 2 } })
+          .get("/v1/webhooks")
+          .query({ after: "c1" })
+          .reply(200, { ...page(["b"], null), meta: { total: 2 } }),
+      )
+      .stdout()
+      .command(["mapi", "/webhooks", "--paginate"])
+      .it("keeps other top-level fields from the first page", (ctx) => {
+        expect(JSON.parse(ctx.stdout).meta).to.deep.equal({ total: 2 });
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/webhooks", "--paginate", "--dry-run"])
+      .it("says how many pages a dry run would follow", (ctx) => {
+        expect(ctx.stdout).to.contain(
+          "# Would follow page_info.after for up to 50 pages.",
+        );
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/webhooks/w1", "-X", "DELETE", "--limit", "5"])
+      .catch(/--limit only works with GET/)
+      .it("refuses --limit on other methods");
 
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
