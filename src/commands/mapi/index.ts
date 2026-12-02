@@ -13,11 +13,13 @@ import {
   HTTP_METHODS,
   HttpMethod,
   MAPI_VERSION_PREFIX,
+  mapiBaseUrl,
   MapiInputError,
   mergeQueryParams,
   orderFieldInputs,
   parseHeaders,
   QueryParams,
+  readAllStdin,
   redactHeaders,
   resolveMapiPath,
   resolveMethod,
@@ -27,7 +29,6 @@ import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import {
   branchHandling,
-  fetchSpecFromApi,
   isDestructiveOperation,
   isDestructiveRequest,
   isEnvironmentScoped,
@@ -71,6 +72,9 @@ const shellQuote = (value: string): string =>
 export default class Mapi extends BaseCommand<typeof Mapi> {
   // The spec operation this request matched, when the spec could be loaded.
   private operation?: MapiOperation;
+
+  // --describe only reads the public spec, so it works before `knock login`.
+  protected requiresAuth = !this.argv.includes("--describe");
 
   static summary = "Send a request to any Knock management API endpoint.";
 
@@ -164,6 +168,11 @@ to endpoints that don't take one.
     raw: Flags.boolean({
       summary: "Print compact JSON, even in a terminal.",
     }),
+    json: Flags.boolean({
+      summary:
+        "Print only the response body, as compact JSON, for scripts. Same as --raw, and can't be combined with --include.",
+      exclusive: ["include"],
+    }),
     silent: Flags.boolean({
       summary: "Print nothing. The exit code says whether the request worked.",
       exclusive: ["include", "verbose"],
@@ -248,6 +257,17 @@ to endpoints that don't take one.
   }
 
   private async send(req: MapiRequest): Promise<AxiosResponse> {
+    try {
+      return await this.sendOrThrow(req);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.error(`Request failed: ${message}`);
+    }
+  }
+
+  // Like send, but a network failure throws the raw error, so pagination can
+  // keep what it already fetched.
+  private async sendOrThrow(req: MapiRequest): Promise<AxiosResponse> {
     const { flags } = this.props;
     if (flags.verbose) this.printRequest(req);
 
@@ -259,8 +279,7 @@ to endpoints that don't take one.
       resp = await this.apiV1.mapiRequest(req);
     } catch (error) {
       if (showSpinner) spinner.stop("failed");
-      const message = error instanceof Error ? error.message : String(error);
-      this.error(`Request failed: ${message}`);
+      throw error;
     }
 
     if (showSpinner) spinner.stop();
@@ -271,8 +290,13 @@ to endpoints that don't take one.
 
   /*
    * Follows page_info.after until it runs out, or until --max-pages, and
-   * returns one response whose body holds every entry. The page_info is the
-   * last page's, so a stopped run shows the cursor to carry on from.
+   * returns one response whose body holds every entry, plus any other
+   * top-level fields from the first page. The page_info is the last page's,
+   * so a stopped run shows the cursor to carry on from.
+   *
+   * If a later page fails, the entries fetched so far are still printed, the
+   * failure goes to stderr with the cursor to retry from, and the command
+   * exits 1.
    */
   private async sendAllPages(req: MapiRequest): Promise<AxiosResponse> {
     const { flags } = this.props;
@@ -295,37 +319,87 @@ to endpoints that don't take one.
     let pageInfo = first.data.page_info;
     let last = first;
     let pages = 1;
+    let failure: string | undefined;
+
+    const combined = (): AxiosResponse => {
+      // Size headers describe one page, not the combined body.
+      const headers = { ...last.headers };
+      delete headers["content-length"];
+
+      return {
+        ...last,
+        headers,
+        data: { ...first.data, entries, page_info: pageInfo },
+      } as AxiosResponse;
+    };
 
     while (pageInfo.after && pages < maxPages) {
-      const params: QueryParams = { ...req.params, after: pageInfo.after };
-      delete params.before;
+      const cursor = pageInfo.after;
+      const params: QueryParams = { ...req.params, after: cursor };
 
-      // Pages depend on the cursor from the one before.
-      // eslint-disable-next-line no-await-in-loop
-      const resp = await this.send({ ...req, params });
-      if (!isOk(resp)) return resp;
+      let resp: AxiosResponse;
+      try {
+        // Pages depend on the cursor from the one before.
+        // eslint-disable-next-line no-await-in-loop
+        resp = await this.sendOrThrow({ ...req, params });
+      } catch (error) {
+        failure = `the request failed: ${(error as Error).message}`;
+        break;
+      }
+
+      if (!isOk(resp)) {
+        failure = `it returned ${resp.status}: ${formatBody(resp.data, false)}`;
+        break;
+      }
 
       if (!isPaginated(resp.data)) {
-        this.error(
-          `Page ${pages + 1} of ${
-            req.subpath
-          } had no entries and page_info, so pagination stopped.`,
-        );
+        failure = "it had no entries and page_info";
+        break;
       }
 
       entries.push(...resp.data.entries);
       pageInfo = resp.data.page_info;
       last = resp;
       pages++;
+
+      if (pageInfo.after === cursor) {
+        if (!flags.silent) {
+          this.logToStderr(
+            `‣ Stopped after ${pages} pages: page_info.after didn't move past ${cursor}.`,
+          );
+        }
+
+        return combined();
+      }
+    }
+
+    if (failure) {
+      if (!flags.silent) {
+        this.logToStderr(
+          `‣ Page ${pages + 1} failed, so the output has the ${
+            entries.length
+          } entries from the first ${pages} pages. ${failure}`,
+        );
+        this.logToStderr(
+          `‣ To carry on, run the command again with after=${pageInfo.after} (in place of any after you passed).`,
+        );
+      }
+
+      this.printResponse(combined());
+      this.exit(1);
     }
 
     if (pageInfo.after && !flags.silent) {
+      const limit =
+        flags["max-pages"] === undefined
+          ? `the default limit of ${DEFAULT_MAX_PAGES} pages; raise it with --max-pages`
+          : `--max-pages ${maxPages}`;
       this.logToStderr(
-        `‣ Stopped after ${pages} pages (--max-pages). Pass -p after=${pageInfo.after} to carry on.`,
+        `‣ Stopped after ${pages} pages (${limit}). To carry on, run the command again with after=${pageInfo.after} (in place of any after you passed).`,
       );
     }
 
-    return { ...last, data: { entries, page_info: pageInfo } };
+    return combined();
   }
 
   /*
@@ -375,22 +449,15 @@ to endpoints that don't take one.
         data = inputBody ?? fields;
       }
 
-      if (flags.paginate && method !== "GET") {
-        throw new MapiInputError("--paginate only works with GET requests.");
-      }
+      this.addPagingParams(params, method);
 
-      if (flags.limit !== undefined) {
-        if (params.limit !== undefined) {
-          throw new MapiInputError(
-            "Pass limit once: use --limit, not a limit query param.",
-          );
-        }
-
-        params.limit = String(flags.limit);
-      }
-
-      this.addScopeParam(params, "environment", flags.environment);
-      this.addScopeParam(params, "branch", flags.branch);
+      this.addScopeParam(params, "environment", flags.environment, false);
+      this.addScopeParam(
+        params,
+        "branch",
+        flags.branch,
+        Boolean(this.parseMetadata.flags.branch?.setFromDefault),
+      );
 
       const headers = parseHeaders(flags.header ?? []);
 
@@ -401,14 +468,46 @@ to endpoints that don't take one.
     }
   }
 
+  private addPagingParams(params: QueryParams, method: HttpMethod): void {
+    const { flags } = this.props;
+
+    if (flags.paginate && method !== "GET") {
+      throw new MapiInputError("--paginate only works with GET requests.");
+    }
+
+    if (flags.paginate && params.before !== undefined) {
+      throw new MapiInputError(
+        "--paginate follows page_info.after, so it can't start from a before cursor.",
+      );
+    }
+
+    if (flags.limit !== undefined && method !== "GET") {
+      throw new MapiInputError("--limit only works with GET requests.");
+    }
+
+    if (flags.limit !== undefined) {
+      if (params.limit !== undefined) {
+        throw new MapiInputError(
+          "Pass limit once: use --limit, not a limit query param.",
+        );
+      }
+
+      params.limit = String(flags.limit);
+    }
+  }
+
   private addScopeParam(
     params: QueryParams,
     name: "environment" | "branch",
     value: string | undefined,
+    fromDefault: boolean,
   ): void {
     if (value === undefined) return;
 
     if (params[name] !== undefined) {
+      // A branch typed in the path or with -p beats the .knockbranch file.
+      if (fromDefault) return;
+
       throw new MapiInputError(
         `Pass ${name} once: use --${name}, not a ${name} query param.`,
       );
@@ -417,22 +516,13 @@ to endpoints that don't take one.
     params[name] = value;
   }
 
-  private async readInput(source: string): Promise<unknown> {
+  private async readInput(source: string): Promise<AnyObj | unknown[]> {
     let text: string;
 
     if (source === "-") {
-      if (process.stdin.isTTY) {
-        throw new MapiInputError(
-          "Nothing on stdin. Pipe the JSON body in, or pass a file path.",
-        );
-      }
-
-      const chunks: Buffer[] = [];
-      for await (const chunk of process.stdin) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      }
-
-      text = Buffer.concat(chunks).toString("utf8");
+      text = await readAllStdin(
+        "Nothing on stdin. Pipe the JSON body in, or pass a file path.",
+      );
     } else {
       try {
         text = await fs.readFile(source, "utf8");
@@ -441,32 +531,44 @@ to endpoints that don't take one.
       }
     }
 
+    const where = source === "-" ? "stdin" : `"${source}"`;
+    let body: unknown;
     try {
-      return JSON.parse(text) as AnyObj;
+      body = JSON.parse(text);
     } catch {
-      const where = source === "-" ? "stdin" : `"${source}"`;
       throw new MapiInputError(
         `The --input body in ${where} isn't valid JSON. The management API only accepts JSON bodies.`,
       );
     }
+
+    if (typeof body !== "object" || body === null) {
+      throw new MapiInputError(
+        `The --input body in ${where} must be a JSON object or array.`,
+      );
+    }
+
+    return body as AnyObj | unknown[];
   }
 
   /*
    * Loads the API spec, or returns undefined (with a debug note) when it
    * can't be loaded. Only --describe treats a missing spec as an error.
    */
-  protected async loadMapiSpec(): Promise<MapiSpec | undefined> {
+  protected async loadMapiSpec(): Promise<
+    { spec: MapiSpec; error?: undefined } | { spec?: undefined; error: Error }
+  > {
     try {
-      return await loadSpec({
+      const spec = await loadSpec({
         cacheDir: specCache.dir(this.config),
         apiOrigin: this.sessionContext.apiOrigin,
         refresh: this.props.flags.refresh,
-        fetchSpec: (origin) => fetchSpecFromApi(origin, this.config.userAgent),
+        fetchSpec: () => this.apiV1.getOpenApiSpec(),
         debug: (msg) => this.debug(msg),
       });
+      return { spec };
     } catch (error) {
       this.debug(`Couldn't load the API spec: ${(error as Error).message}`);
-      return undefined;
+      return { error: error as Error };
     }
   }
 
@@ -481,14 +583,20 @@ to endpoints that don't take one.
       throw error;
     }
 
-    const method = flags.method
-      ? resolveMethod(flags.method, false)
-      : undefined;
+    // Describe the method the request would use: -X, or POST with a body.
+    const hasBody =
+      (flags.field?.length ?? 0) > 0 ||
+      (flags["raw-field"]?.length ?? 0) > 0 ||
+      flags.input !== undefined;
+    const method =
+      flags.method || hasBody
+        ? resolveMethod(flags.method, hasBody)
+        : undefined;
 
-    const spec = await this.loadMapiSpec();
+    const { spec, error } = await this.loadMapiSpec();
     if (!spec) {
       this.error(
-        "Couldn't load the management API spec, so there is nothing to describe. Run with DEBUG=* for details.",
+        `Couldn't load the management API spec, so there is nothing to describe: ${error.message}`,
       );
     }
 
@@ -506,6 +614,19 @@ to endpoints that don't take one.
       );
     }
 
+    if (flags.json) {
+      this.log(
+        JSON.stringify(
+          ops.map((op) => ({
+            ...op,
+            environment_scoped: isEnvironmentScoped(op),
+            confirms: isDestructiveOperation(op),
+          })),
+        ),
+      );
+      return;
+    }
+
     this.log(ops.map((op) => formatOperationDetails(op)).join("\n\n"));
   }
 
@@ -515,7 +636,7 @@ to endpoints that don't take one.
    * and whether the endpoint takes a branch.
    */
   private async matchSpec(req: MapiRequest): Promise<void> {
-    const spec = await this.loadMapiSpec();
+    const { spec } = await this.loadMapiSpec();
     if (!spec) return;
 
     this.operation = matchOperation(spec.operations, req.method, req.subpath);
@@ -595,9 +716,10 @@ to endpoints that don't take one.
   }
 
   private fullUrl(req: MapiRequest): string {
-    const origin = new URL(this.sessionContext.apiOrigin).origin;
     return (
-      origin + MAPI_VERSION_PREFIX + req.subpath + buildQueryString(req.params)
+      mapiBaseUrl(this.sessionContext.apiOrigin) +
+      req.subpath +
+      buildQueryString(req.params)
     );
   }
 
@@ -621,6 +743,14 @@ to endpoints that don't take one.
 
     if (req.data !== undefined) {
       lines.push("", formatBody(req.data, true));
+    }
+
+    if (this.props.flags.paginate) {
+      const maxPages = this.props.flags["max-pages"] ?? DEFAULT_MAX_PAGES;
+      lines.push(
+        "",
+        `# Would follow page_info.after for up to ${maxPages} pages.`,
+      );
     }
 
     if (this.needsConfirmation(req)) {
@@ -674,7 +804,7 @@ to endpoints that don't take one.
       this.log([statusLine, ...headerLines, ""].join("\n"));
     }
 
-    const pretty = Boolean(process.stdout.isTTY) && !flags.raw;
+    const pretty = Boolean(process.stdout.isTTY) && !flags.raw && !flags.json;
     const body = formatBody(resp.data, pretty);
     if (body) this.log(body);
   }

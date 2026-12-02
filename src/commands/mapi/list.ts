@@ -2,7 +2,6 @@ import { Flags } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import {
-  fetchSpecFromApi,
   isDestructiveOperation,
   loadSpec,
   MapiOperation,
@@ -54,7 +53,7 @@ The spec is fetched from <api origin>/v1/openapi and cached for a day; pass
         cacheDir: specCache.dir(this.config),
         apiOrigin: this.sessionContext.apiOrigin,
         refresh: flags.refresh,
-        fetchSpec: (origin) => fetchSpecFromApi(origin, this.config.userAgent),
+        fetchSpec: () => this.apiV1.getOpenApiSpec(),
         debug: (msg) => this.debug(msg),
       });
       operations = spec.operations;

@@ -56,7 +56,9 @@ export const resolveMapiPath = (
     );
   }
 
-  if (/^[a-z][\d+.a-z-]*:/i.test(raw) || raw.startsWith("//")) {
+  // Every path is encoded and put under /v1, so `user:123/feeds` is just a
+  // path. Only refuse input that is plainly a URL.
+  if (/^[a-z][\d+.a-z-]*:\/\//i.test(raw) || raw.startsWith("//")) {
     throw new MapiInputError(
       `Invalid path "${input}": pass a path under /v1, such as /tags, not a URL.`,
     );
@@ -116,14 +118,11 @@ export const resolveMapiPath = (
 
   const subpath = "/" + decoded.map((s) => encodeURIComponent(s)).join("/");
 
-  // Belt and braces: the URL the client will build must stay on the API
-  // origin and under /v1.
-  const origin = new URL(apiOrigin).origin;
-  const url = new URL(MAPI_VERSION_PREFIX + subpath, origin);
-  if (
-    url.origin !== origin ||
-    !url.pathname.startsWith(MAPI_VERSION_PREFIX + "/")
-  ) {
+  // Belt and braces: the URL the client will build (axios joins the full
+  // API origin, path included, with /v1/...) must stay under <origin>/v1/.
+  const base = mapiBaseUrl(apiOrigin);
+  const url = new URL(base + subpath);
+  if (url.origin !== new URL(base).origin || !url.href.startsWith(base + "/")) {
     throw new MapiInputError(
       `Invalid path "${input}": it resolves outside the management API.`,
     );
@@ -131,6 +130,13 @@ export const resolveMapiPath = (
 
   return { subpath, query: parseQueryString(queryPart) };
 };
+
+/*
+ * The base every request goes to: the API origin as configured (a path
+ * prefix included, as axios keeps it), plus /v1.
+ */
+export const mapiBaseUrl = (apiOrigin: string): string =>
+  apiOrigin.replace(/\/+$/, "") + MAPI_VERSION_PREFIX;
 
 const parseQueryString = (query: string): QueryParams => {
   const params: QueryParams = {};
@@ -182,39 +188,36 @@ export type ValueReaders = {
   readStdin: () => Promise<string>;
 };
 
-export const defaultValueReaders = (): ValueReaders => ({
-  readFile: async (path: string) => {
-    try {
-      return await fs.readFile(path, "utf8");
-    } catch {
-      throw new MapiInputError(`Could not read file "${path}".`);
-    }
-  },
-  readStdin: () => readStdinOnce(),
-});
+export const defaultValueReaders = (): ValueReaders => {
+  // Stdin can be read only once, so every @- in one run shares the text.
+  let stdin: Promise<string> | undefined;
 
-let stdinCache: Promise<string> | undefined;
-
-// Stdin can be read only once, so every @- in one run shares the same text.
-const readStdinOnce = (): Promise<string> => {
-  if (!stdinCache) {
-    stdinCache = (async () => {
-      if (process.stdin.isTTY) {
-        throw new MapiInputError(
-          "Nothing on stdin. Pipe the value in, or use @<file>.",
-        );
+  return {
+    readFile: async (path: string) => {
+      try {
+        return await fs.readFile(path, "utf8");
+      } catch {
+        throw new MapiInputError(`Could not read file "${path}".`);
       }
+    },
+    readStdin: () => {
+      stdin ??= readAllStdin(
+        "Nothing on stdin. Pipe the value in, or use @<file>.",
+      );
+      return stdin;
+    },
+  };
+};
 
-      const chunks: Buffer[] = [];
-      for await (const chunk of process.stdin) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      }
+export const readAllStdin = async (ttyMessage: string): Promise<string> => {
+  if (process.stdin.isTTY) throw new MapiInputError(ttyMessage);
 
-      return Buffer.concat(chunks).toString("utf8");
-    })();
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
 
-  return stdinCache;
+  return Buffer.concat(chunks).toString("utf8");
 };
 
 const maybeReadValue = async (
@@ -287,6 +290,12 @@ export const setFieldValue = (
   value: unknown,
 ): void => {
   const parts = parseFieldKey(key);
+  if (parts.includes("__proto__")) {
+    throw new MapiInputError(
+      `Invalid field key "${key}": __proto__ isn't allowed.`,
+    );
+  }
+
   let node: AnyObj = target;
 
   for (let i = 0; i < parts.length; i++) {
@@ -295,7 +304,7 @@ export const setFieldValue = (
     const nextIsAppend = parts[i + 1] === "";
 
     if (isLast) {
-      if (part in node && isPlainObject(node[part])) {
+      if (Object.hasOwn(node, part) && isPlainObject(node[part])) {
         throw new MapiInputError(
           `Field "${key}" conflicts with nested fields set under the same name.`,
         );
@@ -306,7 +315,7 @@ export const setFieldValue = (
     }
 
     if (nextIsAppend) {
-      const existing = node[part];
+      const existing = Object.hasOwn(node, part) ? node[part] : undefined;
       if (existing === undefined) {
         node[part] = [value];
       } else if (Array.isArray(existing)) {
@@ -320,7 +329,7 @@ export const setFieldValue = (
       return;
     }
 
-    if (node[part] === undefined) {
+    if (!Object.hasOwn(node, part)) {
       node[part] = {};
     } else if (!isPlainObject(node[part])) {
       throw new MapiInputError(
@@ -378,7 +387,7 @@ export const fieldsToQuery = (fields: AnyObj): QueryParams => {
           );
         }
 
-        addQueryParam(params, `${prefix}[]`, String(item));
+        addQueryParam(params, `${prefix}[]`, item === null ? "" : String(item));
       }
     } else if (isPlainObject(value)) {
       for (const [k, v] of Object.entries(value)) walk(`${prefix}[${k}]`, v);
