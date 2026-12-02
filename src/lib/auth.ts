@@ -348,4 +348,4 @@ export async function waitForAccessToken(
   return promise;
 }
 
-export default { waitForAccessToken, refreshAccessToken };
+export default { apiResource, waitForAccessToken, refreshAccessToken };
