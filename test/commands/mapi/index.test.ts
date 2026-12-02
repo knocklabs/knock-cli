@@ -224,6 +224,20 @@ describe("commands/mapi", () => {
       .catch(/isn't valid JSON/)
       .it("rejects a body that isn't JSON");
 
+    for (const [label, text] of [
+      ["a number", "5"],
+      ["null", "null"],
+      ["a string", '"abc"'],
+    ]) {
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .do(() => fs.outputFileSync(inputPath, text))
+        .stdout()
+        .command(["mapi", "/tags/x", "-X", "PUT", "--input", inputPath])
+        .catch(/must be a JSON object or array/)
+        .it(`rejects ${label} as the body`);
+    }
+
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .stdout()
@@ -432,6 +446,57 @@ describe("commands/mapi", () => {
       .it("skips the prompt with --force", () => {
         sinon.assert.notCalled(enquirer.prototype.prompt as sinon.SinonStub);
       });
+  });
+
+  describe("given --json", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) => api.get("/v1/tags").reply(200, { entries: [] }))
+      .stdout()
+      .command(["mapi", "/tags", "--json"])
+      .it("prints only the body, as compact JSON", (ctx) => {
+        expect(ctx.stdout).to.equal('{"entries":[]}\n');
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .command(["mapi", "/tags", "--json", "--include"])
+      .exit(2)
+      .it("can't be combined with --include");
+  });
+
+  describe("given an API origin with a path prefix", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock("https://proxy.local", (api) =>
+        api.get("/knock/v1/tags").reply(200, { entries: [] }),
+      )
+      .stdout()
+      .command(["mapi", "/tags", "--api-origin", "https://proxy.local/knock"])
+      .it("sends the request under the prefix");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command([
+        "mapi",
+        "/tags",
+        "--api-origin",
+        "https://proxy.local/knock",
+        "--dry-run",
+      ])
+      .it("shows the prefix in a dry run", (ctx) => {
+        expect(ctx.stdout).to.contain("GET https://proxy.local/knock/v1/tags");
+      });
+  });
+
+  describe("given both --branch and a branch query param", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["mapi", "/workflows", "-p", "branch=a", "--branch", "b"])
+      .catch(/Pass branch once/)
+      .it("refuses a typed --branch that clashes");
   });
 
   describe("given both --environment and an environment query param", () => {

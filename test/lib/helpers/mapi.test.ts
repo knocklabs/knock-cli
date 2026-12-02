@@ -5,6 +5,7 @@ import {
   buildQueryString,
   fieldsToQuery,
   formatBody,
+  mapiBaseUrl,
   MapiInputError,
   orderFieldInputs,
   parseFieldKey,
@@ -44,6 +45,8 @@ describe("lib/helpers/mapi", () => {
       ["/tags/caf%C3%A9", "/tags/caf%C3%A9"],
       ["/tags/user@x", "/tags/user%40x"],
       ["/v1/v1", "/v1"],
+      ["user:123/feeds", "/user%3A123/feeds"],
+      ["http:/evil.test", "/http%3A/evil.test"],
     ];
 
     for (const [input, subpath] of ok) {
@@ -70,8 +73,6 @@ describe("lib/helpers/mapi", () => {
       ["/v1", /pass a path under \/v1/],
       ["/v1/", /pass a path under \/v1/],
       ["https://evil.test/v1/tags", /not a URL/],
-      ["http:/evil.test", /not a URL/],
-      ["mailto:x@evil.test", /not a URL/],
       ["//evil.test/v1/tags", /not a URL/],
       ["/../private/tasks/run", /"\." and "\.\." segments/],
       ["/tags/../../private", /"\." and "\.\." segments/],
@@ -95,6 +96,15 @@ describe("lib/helpers/mapi", () => {
         );
       });
     }
+
+    it("keeps a path prefix in the API origin", () => {
+      expect(
+        resolveMapiPath("/tags", "https://proxy.local/knock/").subpath,
+      ).to.equal("/tags");
+      expect(mapiBaseUrl("https://proxy.local/knock/")).to.equal(
+        "https://proxy.local/knock/v1",
+      );
+    });
 
     it("works with an origin that has a port", () => {
       expect(
@@ -204,6 +214,43 @@ describe("lib/helpers/mapi", () => {
       expect(body).to.deep.equal({ handle: "@knock" });
     });
 
+    it("refuses __proto__ keys, so nothing global is touched", async () => {
+      for (const input of [
+        "__proto__[admin]=true",
+        "a[__proto__]=1",
+        "__proto__=1",
+      ]) {
+        let error: unknown;
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await buildFields([{ raw: false, input }], readers());
+        } catch (error_) {
+          error = error_;
+        }
+
+        expect(error).to.be.instanceOf(MapiInputError);
+      }
+
+      expect(({} as Record<string, unknown>).admin).to.equal(undefined);
+    });
+
+    it("treats built-in property names as plain keys", async () => {
+      const body = await buildFields(
+        [
+          { raw: true, input: "constructor[name]=x" },
+          { raw: true, input: "toString[]=y" },
+          { raw: true, input: "hasOwnProperty=z" },
+        ],
+        readers(),
+      );
+
+      expect(JSON.parse(JSON.stringify(body))).to.deep.equal({
+        constructor: { name: "x" },
+        toString: ["y"],
+        hasOwnProperty: "z",
+      });
+    });
+
     it("rejects a field that conflicts with nested fields", async () => {
       let error: unknown;
       try {
@@ -242,11 +289,16 @@ describe("lib/helpers/mapi", () => {
   describe("fieldsToQuery", () => {
     it("flattens nested keys and arrays into bracket form", () => {
       expect(
-        fieldsToQuery({ active: true, a: { b: 1 }, ids: ["x", "y"], n: null }),
+        fieldsToQuery({
+          active: true,
+          a: { b: 1 },
+          ids: ["x", "y", null],
+          n: null,
+        }),
       ).to.deep.equal({
         active: "true",
         "a[b]": "1",
-        "ids[]": ["x", "y"],
+        "ids[]": ["x", "y", ""],
         n: "",
       });
     });

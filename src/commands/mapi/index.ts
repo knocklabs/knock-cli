@@ -13,11 +13,13 @@ import {
   HTTP_METHODS,
   HttpMethod,
   MAPI_VERSION_PREFIX,
+  mapiBaseUrl,
   MapiInputError,
   mergeQueryParams,
   orderFieldInputs,
   parseHeaders,
   QueryParams,
+  readAllStdin,
   redactHeaders,
   resolveMapiPath,
   resolveMethod,
@@ -135,6 +137,11 @@ first. Pass --force to skip it, for example in CI.
     }),
     raw: Flags.boolean({
       summary: "Print compact JSON, even in a terminal.",
+    }),
+    json: Flags.boolean({
+      summary:
+        "Print only the response body, as compact JSON, for scripts. Same as --raw, and can't be combined with --include.",
+      exclusive: ["include"],
     }),
     silent: Flags.boolean({
       summary: "Print nothing. The exit code says whether the request worked.",
@@ -338,8 +345,13 @@ first. Pass --force to skip it, for example in CI.
         params.limit = String(flags.limit);
       }
 
-      this.addScopeParam(params, "environment", flags.environment);
-      this.addScopeParam(params, "branch", flags.branch);
+      this.addScopeParam(params, "environment", flags.environment, false);
+      this.addScopeParam(
+        params,
+        "branch",
+        flags.branch,
+        Boolean(this.parseMetadata.flags.branch?.setFromDefault),
+      );
 
       const headers = parseHeaders(flags.header ?? []);
 
@@ -354,10 +366,14 @@ first. Pass --force to skip it, for example in CI.
     params: QueryParams,
     name: "environment" | "branch",
     value: string | undefined,
+    fromDefault: boolean,
   ): void {
     if (value === undefined) return;
 
     if (params[name] !== undefined) {
+      // A branch typed in the path or with -p beats the .knockbranch file.
+      if (fromDefault) return;
+
       throw new MapiInputError(
         `Pass ${name} once: use --${name}, not a ${name} query param.`,
       );
@@ -366,22 +382,13 @@ first. Pass --force to skip it, for example in CI.
     params[name] = value;
   }
 
-  private async readInput(source: string): Promise<unknown> {
+  private async readInput(source: string): Promise<AnyObj | unknown[]> {
     let text: string;
 
     if (source === "-") {
-      if (process.stdin.isTTY) {
-        throw new MapiInputError(
-          "Nothing on stdin. Pipe the JSON body in, or pass a file path.",
-        );
-      }
-
-      const chunks: Buffer[] = [];
-      for await (const chunk of process.stdin) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      }
-
-      text = Buffer.concat(chunks).toString("utf8");
+      text = await readAllStdin(
+        "Nothing on stdin. Pipe the JSON body in, or pass a file path.",
+      );
     } else {
       try {
         text = await fs.readFile(source, "utf8");
@@ -390,14 +397,23 @@ first. Pass --force to skip it, for example in CI.
       }
     }
 
+    const where = source === "-" ? "stdin" : `"${source}"`;
+    let body: unknown;
     try {
-      return JSON.parse(text) as AnyObj;
+      body = JSON.parse(text);
     } catch {
-      const where = source === "-" ? "stdin" : `"${source}"`;
       throw new MapiInputError(
         `The --input body in ${where} isn't valid JSON. The management API only accepts JSON bodies.`,
       );
     }
+
+    if (typeof body !== "object" || body === null) {
+      throw new MapiInputError(
+        `The --input body in ${where} must be a JSON object or array.`,
+      );
+    }
+
+    return body as AnyObj | unknown[];
   }
 
   needsConfirmation(req: MapiRequest): boolean {
@@ -416,9 +432,10 @@ first. Pass --force to skip it, for example in CI.
   }
 
   private fullUrl(req: MapiRequest): string {
-    const origin = new URL(this.sessionContext.apiOrigin).origin;
     return (
-      origin + MAPI_VERSION_PREFIX + req.subpath + buildQueryString(req.params)
+      mapiBaseUrl(this.sessionContext.apiOrigin) +
+      req.subpath +
+      buildQueryString(req.params)
     );
   }
 
@@ -495,7 +512,7 @@ first. Pass --force to skip it, for example in CI.
       this.log([statusLine, ...headerLines, ""].join("\n"));
     }
 
-    const pretty = Boolean(process.stdout.isTTY) && !flags.raw;
+    const pretty = Boolean(process.stdout.isTTY) && !flags.raw && !flags.json;
     const body = formatBody(resp.data, pretty);
     if (body) this.log(body);
   }
