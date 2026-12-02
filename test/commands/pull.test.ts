@@ -5,7 +5,7 @@ import { Config } from "@oclif/core";
 import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as fs from "fs-extra";
-import { isEqual } from "lodash";
+import { isEqual, omit } from "lodash";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
@@ -40,6 +40,9 @@ const setupWithListStubs = (
   manyMessageTypeAttrs: Partial<MessageTypeData>[],
   manyGuideAttrs: Partial<GuideData>[],
   manyAudienceAttrs: Partial<AudienceData>[] = [],
+  guideGroupsResp = factory.resp({
+    data: { entries: [factory.guideGroup()], page_info: factory.pageInfo() },
+  }),
   // eslint-disable-next-line max-params
 ) =>
   test
@@ -122,6 +125,9 @@ const setupWithListStubs = (
     )
     .stub(KnockMgmt.Goals.prototype, "list", (stub) =>
       stub.returns(createAsyncIterator([])),
+    )
+    .stub(KnockApiV1.prototype, "listGuideGroups", (stub) =>
+      stub.resolves(guideGroupsResp),
     )
     .stub(KnockApiV1.prototype, "listReusableRequests", (stub) =>
       stub.resolves(
@@ -400,6 +406,15 @@ describe("commands/pull", () => {
           "guide2",
         );
         expect(fs.pathExistsSync(path12)).to.equal(true);
+
+        const path13 = path.resolve(
+          sandboxDir,
+          "resources",
+          "guide-groups",
+          "default",
+          "guide_group.json",
+        );
+        expect(fs.pathExistsSync(path13)).to.equal(true);
       },
     );
 
@@ -465,6 +480,40 @@ describe("commands/pull", () => {
           "workflows",
         );
         expect(fs.pathExistsSync(configPath)).to.equal(false);
+      });
+  });
+
+  describe("when the token can't read guide groups", () => {
+    setupWithListStubs(
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      factory.resp({
+        status: 403,
+        statusText: "Forbidden",
+        data: {
+          code: "forbidden",
+          message: "Insufficient permissions",
+          status: 403,
+          type: "authorization_error",
+        },
+      }),
+    )
+      .stdout()
+      .stderr()
+      .do(() => {
+        // Earlier tests can leave a failed exit code behind.
+        process.exitCode = undefined;
+      })
+      .command(["pull", "--knock-dir", ".", "--force"])
+      .it("warns, skips guide groups, and pulls the rest", (ctx) => {
+        expect(ctx.stderr).to.contain("Skipping guide-groups");
+        sinon.assert.calledOnce(KnockApiV1.prototype.listTranslations as any);
+        expect(process.exitCode).to.equal(undefined);
       });
   });
 
@@ -585,6 +634,27 @@ function assertApiV1ListFunctionsCalled(
           annotate: true,
           limit: 100,
           ...expectedFlags,
+        }),
+    ),
+  );
+
+  // Guide groups are not committed, so --hide-uncommitted-changes is not
+  // passed along.
+  const guideGroupFlags = omit(expectedFlags, "hide-uncommitted-changes");
+  sinon.assert.calledWith(
+    KnockApiV1.prototype.listGuideGroups as any,
+    sinon.match(
+      ({ args, flags }) =>
+        isEqual(args, {}) &&
+        isEqual(flags, {
+          all: true,
+          "guide-groups-dir": {
+            abspath: path.resolve(sandboxDir, "guide-groups"),
+            exists: false,
+          },
+          "service-token": "valid-token",
+          force: true,
+          ...guideGroupFlags,
         }),
     ),
   );

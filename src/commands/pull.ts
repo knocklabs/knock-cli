@@ -20,6 +20,7 @@ import {
 import AudiencePull from "./audience/pull";
 import GoalPull from "./goal/pull";
 import GuidePull from "./guide/pull";
+import GuideGroupPull from "./guide-group/pull";
 import EmailLayoutPull from "./layout/pull";
 import MessageTypePull from "./message-type/pull";
 import PartialPull from "./partial/pull";
@@ -118,6 +119,9 @@ const runResourcePullCommand = async (
 
       case "guide":
         return GuidePull.run(args);
+
+      case "guide_group":
+        return GuideGroupPull.run(args);
 
       case "goal":
         return GoalPull.run(args);

@@ -19,6 +19,7 @@ import { sandboxDir } from "@/lib/helpers/const";
 import { BROADCAST_JSON } from "@/lib/marshal/broadcast";
 import { EmailLayoutData, LAYOUT_JSON } from "@/lib/marshal/email-layout";
 import { GUIDE_JSON, GuideData } from "@/lib/marshal/guide";
+import { GUIDE_GROUP_JSON } from "@/lib/marshal/guide-group";
 import { MESSAGE_TYPE_JSON, MessageTypeData } from "@/lib/marshal/message-type";
 import { PARTIAL_JSON, PartialData, PartialType } from "@/lib/marshal/partial";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
@@ -862,6 +863,96 @@ describe("commands/push", () => {
               ),
             );
           });
+      });
+
+      describe("and guides and guide-groups directories", () => {
+        const guidesSubdirPath = path.resolve(sandboxDir, "guides");
+        const guideGroupsSubdirPath = path.resolve(sandboxDir, "guide-groups");
+
+        let upsertGuideStub: sinon.SinonStub;
+        let updateGuideGroupStub: sinon.SinonStub;
+
+        beforeEach(() => {
+          sinon.stub(GuideValidate, "validateAll").resolves([]);
+
+          upsertGuideStub = sinon
+            .stub(KnockApiV1.prototype, "upsertGuide")
+            .resolves(factory.resp({ data: { guide: mockGuideData } }));
+
+          sinon.stub(KnockApiV1.prototype, "getGuideGroup").resolves(
+            factory.resp({
+              data: factory.guideGroup({
+                display_sequence: { unthrottled: ["default"], throttled: [] },
+              }),
+            }),
+          );
+
+          updateGuideGroupStub = sinon
+            .stub(KnockApiV1.prototype, "updateGuideGroup")
+            .resolves(
+              factory.resp({ data: { guide_group: factory.guideGroup() } }),
+            );
+
+          fs.outputJsonSync(
+            path.resolve(guidesSubdirPath, "default", GUIDE_JSON),
+            { name: "Default" },
+          );
+          fs.outputJsonSync(
+            path.resolve(guideGroupsSubdirPath, "default", GUIDE_GROUP_JSON),
+            {
+              key: "default",
+              display_interval: null,
+              display_sequence: { unthrottled: [], throttled: ["default"] },
+            },
+          );
+
+          process.chdir(sandboxDir);
+        });
+
+        afterEach(() => {
+          sinon.restore();
+        });
+
+        test
+          .command([
+            "push",
+            "--knock-dir",
+            ".",
+            "--branch",
+            "my-branch",
+            "--commit",
+            "-m",
+            "a commit",
+            "--force",
+          ])
+          .it(
+            "pushes guide groups after guides, without commit or force flags",
+            () => {
+              sinon.assert.callOrder(upsertGuideStub, updateGuideGroupStub);
+
+              sinon.assert.calledOnceWithExactly(
+                updateGuideGroupStub,
+                sinon.match(
+                  ({ args, flags }) =>
+                    isEqual(args, {}) &&
+                    isEqual(flags, {
+                      "service-token": "valid-token",
+                      branch: "my-branch",
+                      all: true,
+                      "guide-groups-dir": {
+                        abspath: guideGroupsSubdirPath,
+                        exists: true,
+                      },
+                    }),
+                ),
+                "default",
+                {
+                  display_interval: null,
+                  display_sequence: { unthrottled: [], throttled: ["default"] },
+                },
+              );
+            },
+          );
       });
 
       describe("and some (but not all) resource-specific subdirectories", () => {

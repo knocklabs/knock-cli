@@ -20,6 +20,7 @@ import {
 import AudiencePush from "./audience/push";
 import GoalPush from "./goal/push";
 import GuidePush from "./guide/push";
+import GuideGroupPush from "./guide-group/push";
 import EmailLayoutPush from "./layout/push";
 import MessageTypePush from "./message-type/push";
 import PartialPush from "./partial/push";
@@ -121,6 +122,9 @@ const runResourcePushCommand = async (
 
       case "guide":
         return GuidePush.run(args);
+
+      case "guide_group":
+        return GuideGroupPush.run(args);
 
       case "goal":
         return GoalPush.run(args);

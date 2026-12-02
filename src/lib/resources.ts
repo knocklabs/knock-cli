@@ -10,10 +10,10 @@ type CommitResourceType = Extract<
 
 // TODO Remove this once hidden option is removed from message types / guides
 // Warehouse syncs stay out of `knock pull --all` and `knock push --all` while
-// they're behind a feature flag. Guide groups join them in a follow-up change.
+// they're behind a feature flag.
 export type NonHiddenResourceType = Exclude<
   ResourceType,
-  "reusable_step" | "warehouse_sync" | "guide_group"
+  "reusable_step" | "warehouse_sync"
 >;
 
 /**
@@ -126,6 +126,17 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
     supportsForceOnPush: true,
     softFailOnBulk: false,
   },
+  // Guide group changes apply right away and are not committed or promoted.
+  // Soft-fail so tokens and plans without guide group access keep working
+  // with bulk pull and push.
+  guide_group: {
+    supportsBranch: true,
+    supportsHideUncommitted: false,
+    supportsCommit: false,
+    supportsAllowEmpty: false,
+    supportsForceOnPush: false,
+    softFailOnBulk: true,
+  },
   translation: {
     supportsBranch: true,
     supportsHideUncommitted: true,
@@ -219,6 +230,9 @@ export const ALL_RESOURCE_TYPES: BulkResourceType[] = [
   // Message types then guides, as guides use message types.
   "message_type",
   "guide",
+  // Guide groups after guides, as a group's display sequence names guides that
+  // must exist in the target environment.
+  "guide_group",
   "translation",
 ];
 
@@ -245,6 +259,7 @@ export const RESOURCE_SUBDIRS: Record<BulkResourceType, string> = {
   workflow: "workflows",
   message_type: "message-types",
   guide: "guides",
+  guide_group: "guide-groups",
   goal: "goals",
 } as const;
 
@@ -260,5 +275,6 @@ export const RESOURCE_DIR_FLAGS: Record<BulkResourceType, string> = {
   workflow: "--workflows-dir",
   message_type: "--message-types-dir",
   guide: "--guides-dir",
+  guide_group: "--guide-groups-dir",
   goal: "--goals-dir",
 } as const;
