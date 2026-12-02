@@ -68,7 +68,7 @@ again. A broadcast that has already been sent cannot be cancelled.
       `‣ Successfully cancelled the scheduled send of broadcast \`${broadcastKey}\` in ${scope}. ` +
         `It is back in draft. Run \`knock broadcast send ${broadcastKey} ${formatScopeFlags(
           flags,
-        )}\` to send or schedule it again.`,
+        )} --send-at <ISO 8601 datetime>\` to schedule it again.`,
     );
   }
 }

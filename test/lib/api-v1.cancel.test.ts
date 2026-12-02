@@ -8,7 +8,7 @@ import KnockApiV1 from "@/lib/api-v1";
 const dummyConfig = new Config({ root: "/path/to/bin" });
 const API_ORIGIN = "https://api.knock.app";
 
-describe("lib/api-v1 cancelBroadcast", () => {
+describe("lib/api-v1 broadcast key encoding", () => {
   beforeEach(() => {
     nock.disableNetConnect();
   });
@@ -52,4 +52,30 @@ describe("lib/api-v1 cancelBroadcast", () => {
 
     expect(scope.isDone()).to.equal(true);
   });
+
+  for (const [method, path] of [
+    ["getBroadcast", "/v1/broadcasts/a%2Fcancel%3Fx"],
+    ["sendBroadcast", "/v1/broadcasts/a%2Fcancel%3Fx/send"],
+    ["runBroadcast", "/v1/broadcasts/a%2Fcancel%3Fx/run"],
+  ] as const) {
+    it(`encodes the key in ${method}`, async () => {
+      const interceptor =
+        method === "getBroadcast"
+          ? nock(API_ORIGIN).get(path)
+          : nock(API_ORIGIN).put(path);
+      const scope = interceptor
+        .query(true)
+        .reply(200, { broadcast: { key: "a/cancel?x" } });
+
+      const apiV1 = new KnockApiV1(factory.sessionContext(), dummyConfig);
+      await apiV1[method](
+        factory.props({
+          args: { broadcastKey: "a/cancel?x" },
+          flags: { environment: "development", recipient: "user-1" },
+        }),
+      );
+
+      expect(scope.isDone()).to.equal(true);
+    });
+  }
 });

@@ -61,7 +61,7 @@ describe("commands/broadcast/cancel", () => {
           "Successfully cancelled the scheduled send of broadcast `spring-sale` in `development` environment",
         );
         expect(ctx.stdout).to.contain(
-          "knock broadcast send spring-sale --environment development`",
+          "knock broadcast send spring-sale --environment development --send-at <ISO 8601 datetime>` to schedule it again",
         );
       });
   });
@@ -89,7 +89,7 @@ describe("commands/broadcast/cancel", () => {
         );
         expect(ctx.stdout).to.contain("`my-feature-branch-123` branch");
         expect(ctx.stdout).to.contain(
-          "--environment development --branch my-feature-branch-123`",
+          "--environment development --branch my-feature-branch-123 --send-at",
         );
       });
   });

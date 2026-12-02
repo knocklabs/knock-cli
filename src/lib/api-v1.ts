@@ -659,7 +659,10 @@ export default class ApiV1 {
       annotate: flags.annotate,
     });
 
-    return this.get(`/broadcasts/${args.broadcastKey}`, { params });
+    return this.get(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}`,
+      { params },
+    );
   }
 
   async upsertBroadcast<A extends MaybeWithAnnotation>(
@@ -703,9 +706,13 @@ export default class ApiV1 {
       send_at: flags["send-at"],
     });
 
-    return this.put(`/broadcasts/${args.broadcastKey}/send`, data, {
-      params,
-    });
+    return this.put(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}/send`,
+      data,
+      {
+        params,
+      },
+    );
   }
 
   async runBroadcast({
@@ -726,7 +733,11 @@ export default class ApiV1 {
       ...(Object.keys(settings).length > 0 ? { settings } : {}),
     });
 
-    return this.put(`/broadcasts/${args.broadcastKey}/run`, data, { params });
+    return this.put(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}/run`,
+      data,
+      { params },
+    );
   }
 
   async cancelBroadcast({
