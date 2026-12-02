@@ -109,3 +109,52 @@ export const schemaTargetFromData = (
 
   return { itemType };
 };
+
+/*
+ * Validates the itemType arg and --collection flag a schema command was given
+ * for a single schema, and returns the parsed target. Throws an error with a
+ * user-facing message when the combination is invalid.
+ */
+export const parseSchemaCommandTarget = (
+  itemType: string | undefined,
+  collection: string | undefined,
+): { itemType: SchemaItemType; collection?: string } => {
+  if (!itemType) {
+    throw new Error("Missing 1 required arg:\nitemType");
+  }
+
+  const parsedItemType = validateSchemaItemType(itemType);
+
+  if (parsedItemType === "object" && !collection) {
+    throw new Error("Flag --collection is required when itemType is `object`");
+  }
+
+  if (parsedItemType !== "object" && collection) {
+    throw new Error(
+      "Flag --collection can only be provided for object schemas",
+    );
+  }
+
+  if (parsedItemType === "object") {
+    return {
+      itemType: parsedItemType,
+      collection: validateSchemaCollection(collection!),
+    };
+  }
+
+  return { itemType: parsedItemType };
+};
+
+/*
+ * Sets the item_type and item_id on a schema read from a local file from its
+ * file path, which is what determines where the schema is pushed.
+ */
+export const prepareSchemaForPush = (
+  schema: SchemaData,
+  itemType: SchemaItemType,
+  collection?: string,
+): SchemaData => ({
+  ...schema,
+  item_type: itemType,
+  item_id: itemType === "object" ? collection : null,
+});
