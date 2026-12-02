@@ -38,6 +38,7 @@ import * as Audience from "@/lib/marshal/audience";
 import * as Broadcast from "@/lib/marshal/broadcast";
 import * as EmailLayout from "@/lib/marshal/email-layout";
 import * as Guide from "@/lib/marshal/guide";
+import * as GuideGroup from "@/lib/marshal/guide-group";
 import * as MessageType from "@/lib/marshal/message-type";
 import * as Partial from "@/lib/marshal/partial";
 import * as ReusableRequest from "@/lib/marshal/reusable-request";
@@ -846,6 +847,52 @@ export default class ApiV1 {
     });
 
     return this.get(`/guides/${args.guideKey}`, { params });
+  }
+
+  // By resources: Guide groups
+
+  async listGuideGroups({
+    flags,
+  }: Props): Promise<AxiosResponse<ListGuideGroupResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.get("/guide_groups", { params });
+  }
+
+  async getGuideGroup({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<GetGuideGroupResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.get(
+      `/guide_groups/${encodeURIComponent(String(args.guideGroupKey))}`,
+      { params },
+    );
+  }
+
+  async updateGuideGroup(
+    { flags }: Props,
+    guideGroupKey: string,
+    guideGroup: GuideGroup.GuideGroupInput,
+  ): Promise<AxiosResponse<UpdateGuideGroupResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+    const data = { guide_group: guideGroup };
+
+    return this.put(
+      `/guide_groups/${encodeURIComponent(guideGroupKey)}`,
+      data,
+      { params },
+    );
   }
 
   async listSources<A extends MaybeWithAnnotation>({
@@ -1742,6 +1789,14 @@ export type ListGuideResp<A extends MaybeWithAnnotation = unknown> =
 
 export type GetGuideResp<A extends MaybeWithAnnotation = unknown> =
   Guide.GuideData<A>;
+
+export type ListGuideGroupResp = PaginatedResp<GuideGroup.GuideGroupData>;
+
+export type GetGuideGroupResp = GuideGroup.GuideGroupData;
+
+export type UpdateGuideGroupResp = {
+  guide_group: GuideGroup.GuideGroupData;
+};
 
 export type ValidateGuideResp = {
   guide?: Guide.GuideData;

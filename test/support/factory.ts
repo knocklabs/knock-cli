@@ -14,6 +14,7 @@ import { AudienceData, AudienceType } from "@/lib/marshal/audience";
 import type { BroadcastData } from "@/lib/marshal/broadcast";
 import { EmailLayoutData } from "@/lib/marshal/email-layout";
 import { GuideData } from "@/lib/marshal/guide";
+import { GuideGroupData } from "@/lib/marshal/guide-group";
 import { MessageTypeData } from "@/lib/marshal/message-type";
 import { PartialData, PartialType } from "@/lib/marshal/partial";
 import {
@@ -326,6 +327,24 @@ export const messageType = (
     updated_at: "2022-12-31T12:00:00.000000Z",
     environment: "development",
     sha: "<SOME_SHA>",
+    ...attrs,
+  };
+};
+
+export const guideGroup = (
+  attrs: Partial<GuideGroupData> = {},
+): GuideGroupData => {
+  return {
+    key: "default",
+    name: "Default",
+    display_interval: { unit: "hours", value: 1 },
+    preview_url: "https://app.example.com/preview",
+    display_sequence: {
+      unthrottled: ["welcome-modal"],
+      throttled: ["onboarding-tour", "changelog-banner"],
+    },
+    created_at: "2022-12-31T12:00:00.000000Z",
+    updated_at: "2022-12-31T12:00:00.000000Z",
     ...attrs,
   };
 };

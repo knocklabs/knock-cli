@@ -102,6 +102,9 @@
       "guide": {
         "description": "Manage in-app guides."
       },
+      "guide-group": {
+        "description": "Manage guide groups, which set guide order and throttling per environment."
+      },
       "message-type": {
         "description": "Manage message types for guides."
       },
