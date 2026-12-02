@@ -28,6 +28,7 @@ import { InputError } from "@/lib/helpers/error";
 import {
   buildQueryString,
   type HttpMethod,
+  mapiBaseUrl,
   type QueryParams,
 } from "@/lib/helpers/mapi";
 import { AnyObj, prune } from "@/lib/helpers/object.isomorphic";
@@ -54,6 +55,7 @@ const API_VERSION = "v1";
 
 const AGENT_START_TIMEOUT_MS = 30_000;
 const AGENT_STOP_TIMEOUT_MS = 10_000;
+const OPENAPI_SPEC_TIMEOUT_MS = 15_000;
 
 /**
  * KnockMgmt client requires a service token, but we set the Authorization
@@ -68,9 +70,13 @@ const PLACEHOLDER_SERVICE_TOKEN = "placeholder-service-token";
 export default class ApiV1 {
   client!: AxiosInstance;
   public mgmtClient: KnockMgmt;
+  private apiOrigin: string;
+  private userAgent: string;
 
   constructor(sessionContext: SessionContext, config: Config) {
     const baseURL = sessionContext.apiOrigin;
+    this.apiOrigin = baseURL;
+    this.userAgent = `${config.userAgent}`;
     const token = this.getToken(sessionContext);
 
     const headers = {
@@ -1463,6 +1469,28 @@ export default class ApiV1 {
       data: opts.data,
       headers: opts.headers,
     });
+  }
+
+  /*
+   * Fetches the management API's OpenAPI spec. Control serves it without
+   * auth, so no token is sent. Throws unless it gets an OpenAPI document.
+   */
+  async getOpenApiSpec(): Promise<AnyObj> {
+    const resp = await axios.get(mapiBaseUrl(this.apiOrigin) + "/openapi", {
+      timeout: OPENAPI_SPEC_TIMEOUT_MS,
+      headers: { "User-Agent": this.userAgent },
+      validateStatus: null,
+    });
+
+    if (resp.status !== 200 || typeof resp.data !== "object" || !resp.data) {
+      throw new Error(`GET /v1/openapi returned ${resp.status}`);
+    }
+
+    if (typeof resp.data.paths !== "object" || resp.data.paths === null) {
+      throw new Error("GET /v1/openapi didn't return an OpenAPI document");
+    }
+
+    return resp.data as AnyObj;
   }
 
   // By methods:
