@@ -10,10 +10,10 @@ type CommitResourceType = Extract<
 
 // TODO Remove this once hidden option is removed from message types / guides
 // Warehouse syncs stay out of `knock pull --all` and `knock push --all` while
-// they're behind a feature flag.
+// they're behind a feature flag. Guide groups join them in a follow-up change.
 export type NonHiddenResourceType = Exclude<
   ResourceType,
-  "reusable_step" | "warehouse_sync"
+  "reusable_step" | "warehouse_sync" | "guide_group"
 >;
 
 /**
