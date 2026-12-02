@@ -314,6 +314,22 @@ export default class ApiV1 {
     return this.put(`/commits/${flags.only}/promote`);
   }
 
+  async revertCommit({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<RevertCommitResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/commits/${encodeURIComponent(String(args.id))}/revert`,
+      {},
+      { params },
+    );
+  }
+
   // By resources: Translations
 
   async listTranslations(
@@ -662,7 +678,10 @@ export default class ApiV1 {
       annotate: flags.annotate,
     });
 
-    return this.get(`/broadcasts/${args.broadcastKey}`, { params });
+    return this.get(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}`,
+      { params },
+    );
   }
 
   async upsertBroadcast<A extends MaybeWithAnnotation>(
@@ -706,9 +725,13 @@ export default class ApiV1 {
       send_at: flags["send-at"],
     });
 
-    return this.put(`/broadcasts/${args.broadcastKey}/send`, data, {
-      params,
-    });
+    return this.put(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}/send`,
+      data,
+      {
+        params,
+      },
+    );
   }
 
   async runBroadcast({
@@ -729,7 +752,27 @@ export default class ApiV1 {
       ...(Object.keys(settings).length > 0 ? { settings } : {}),
     });
 
-    return this.put(`/broadcasts/${args.broadcastKey}/run`, data, { params });
+    return this.put(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}/run`,
+      data,
+      { params },
+    );
+  }
+
+  async cancelBroadcast({
+    args,
+    flags,
+  }: Props): Promise<AxiosResponse<CancelBroadcastResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+    });
+
+    return this.put(
+      `/broadcasts/${encodeURIComponent(String(args.broadcastKey))}/cancel`,
+      {},
+      { params },
+    );
   }
 
   async archiveBroadcast({
@@ -1593,6 +1636,11 @@ export type PromoteOneChangeResp = {
   errors?: InputError[];
 };
 
+export type RevertCommitResp = {
+  commit?: Commit;
+  errors?: InputError[];
+};
+
 export type ListPartialResp<A extends MaybeWithAnnotation = unknown> =
   PaginatedResp<Partial.PartialData<A>>;
 
@@ -1722,6 +1770,11 @@ export type UpsertBroadcastResp<A extends MaybeWithAnnotation = unknown> = {
 };
 
 export type ValidateBroadcastResp = {
+  broadcast?: Broadcast.BroadcastData;
+  errors?: InputError[];
+};
+
+export type CancelBroadcastResp = {
   broadcast?: Broadcast.BroadcastData;
   errors?: InputError[];
 };
