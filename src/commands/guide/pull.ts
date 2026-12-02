@@ -1,6 +1,6 @@
 import * as path from "node:path";
 
-import { Args, Flags } from "@oclif/core";
+import { Args, Flags, ux } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
@@ -17,6 +17,7 @@ import {
 } from "@/lib/helpers/request";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Guide from "@/lib/marshal/guide";
+import * as GuideGroup from "@/lib/marshal/guide-group";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
 import {
   ensureResourceDirForTarget,
@@ -32,7 +33,8 @@ export default class GuidePull extends BaseCommand<typeof GuidePull> {
     environment: CustomFlags.environment,
     branch: CustomFlags.branch,
     all: Flags.boolean({
-      summary: "Whether to pull all guides from the specified environment.",
+      summary:
+        "Whether to pull all guides from the specified environment. Also writes the environment's guide groups (guide order and throttling) to groups.json in the guides directory.",
     }),
     "guides-dir": CustomFlags.dirPath({
       summary: "The target directory path to pull all guides into.",
@@ -117,10 +119,14 @@ export default class GuidePull extends BaseCommand<typeof GuidePull> {
     spinner.start(`‣ Loading`);
 
     const guides = await this.listAllGuides();
+    const guideGroups = await this.listAllGuideGroups();
 
     await Guide.writeGuidesIndexDir(targetDirCtx, guides, {
       withSchema: true,
     });
+    // Write groups.json after the guides, since writing the guides prunes
+    // anything in the directory that isn't a guide.
+    await GuideGroup.writeGuideGroupsFile(targetDirCtx.abspath, guideGroups);
     spinner.stop();
 
     const action = targetDirCtx.exists ? "updated" : "created";
@@ -128,6 +134,18 @@ export default class GuidePull extends BaseCommand<typeof GuidePull> {
     this.log(
       `‣ Successfully ${action} the guides directory at ${targetDirCtx.abspath} using ${scope}`,
     );
+  }
+
+  // Each environment has a single guide group, so the list is not paginated.
+  async listAllGuideGroups(): Promise<GuideGroup.GuideGroupData[]> {
+    const resp = await this.apiV1.listGuideGroups(this.props);
+
+    if (!isSuccessResp(resp)) {
+      spinner.stop();
+      return ux.error(new ApiError(formatErrorRespMessage(resp), resp.status));
+    }
+
+    return resp.data.entries;
   }
 
   async listAllGuides(

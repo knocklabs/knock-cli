@@ -120,7 +120,6 @@ export const ResourceDirectoriesByType: Record<
   audience: "audiences",
   workflow: "workflows",
   guide: "guides",
-  guide_group: "guide-groups",
   partial: "partials",
   email_layout: "layouts",
   message_type: "message-types",

@@ -40,6 +40,16 @@ const setupWithListGuidesStub = (...manyGuidesAttrs: Partial<GuideData>[]) =>
         }),
       ),
     )
+    .stub(KnockApiV1.prototype, "listGuideGroups", (stub) =>
+      stub.resolves(
+        factory.resp({
+          data: {
+            entries: [factory.guideGroup()],
+            page_info: factory.pageInfo(),
+          },
+        }),
+      ),
+    )
     .stub(enquirer.prototype, "prompt", (stub) =>
       stub.onFirstCall().resolves({ input: "y" }),
     );

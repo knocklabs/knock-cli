@@ -24,7 +24,6 @@ export type ResourceType =
   | "partial"
   | "message_type"
   | "guide"
-  | "guide_group"
   | "goal"
   | "reusable_request"
   | "reusable_step"
@@ -64,10 +63,6 @@ export type GuideDirContext = ResourceDirContextBase & {
   type: "guide";
 };
 
-export type GuideGroupDirContext = ResourceDirContextBase & {
-  type: "guide_group";
-};
-
 export type GoalDirContext = ResourceDirContextBase & {
   type: "goal";
 };
@@ -96,7 +91,6 @@ export type ResourceDirContext =
   | PartialDirContext
   | MessageTypeDirContext
   | GuideDirContext
-  | GuideGroupDirContext
   | GoalDirContext
   | ReusableRequestDirContext
   | ReusableStepDirContext

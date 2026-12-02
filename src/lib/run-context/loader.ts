@@ -10,7 +10,6 @@ import * as Broadcast from "@/lib/marshal/broadcast";
 import * as EmailLayout from "@/lib/marshal/email-layout";
 import * as Goal from "@/lib/marshal/goal";
 import * as Guide from "@/lib/marshal/guide";
-import * as GuideGroup from "@/lib/marshal/guide-group";
 import * as MessageType from "@/lib/marshal/message-type";
 import * as Partial from "@/lib/marshal/partial";
 import * as ReusableRequest from "@/lib/marshal/reusable-request";
@@ -45,8 +44,6 @@ const evaluateRecursively = async (
       ctx.resourceDir = buildResourceDirContext("guide", currDir);
     } else if (await Broadcast.isBroadcastDir(currDir)) {
       ctx.resourceDir = buildResourceDirContext("broadcast", currDir);
-    } else if (await GuideGroup.isGuideGroupDir(currDir)) {
-      ctx.resourceDir = buildResourceDirContext("guide_group", currDir);
     } else if (await Goal.isGoalDir(currDir)) {
       ctx.resourceDir = buildResourceDirContext("goal", currDir);
     } else if (await WarehouseSync.isWarehouseSyncDir(currDir)) {

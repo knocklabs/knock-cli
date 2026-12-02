@@ -1,18 +1,7 @@
-import * as path from "node:path";
-
-import { ux } from "@oclif/core";
-import * as fs from "fs-extra";
 import { isEqual } from "lodash";
 
-import { DirContext } from "@/lib/helpers/fs";
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
-import {
-  ProjectConfig,
-  resolveResourceDir,
-} from "@/lib/helpers/project-config";
-import { GuideGroupDirContext, RunContext } from "@/lib/run-context";
 
-import { GUIDE_GROUP_JSON } from "./processor.isomorphic";
 import {
   GuideGroupData,
   GuideGroupDisplayInterval,
@@ -37,112 +26,6 @@ export const formatGuideKeys = (keys: string[]): string =>
 export const countGuides = (guideGroup: GuideGroupData): number =>
   guideGroup.display_sequence.unthrottled.length +
   guideGroup.display_sequence.throttled.length;
-
-/*
- * Local directory helpers
- */
-
-export const guideGroupJsonPath = (
-  guideGroupDirCtx: GuideGroupDirContext,
-): string => path.resolve(guideGroupDirCtx.abspath, GUIDE_GROUP_JSON);
-
-export const lsGuideGroupJson = async (
-  dirPath: string,
-): Promise<string | undefined> => {
-  const jsonPath = path.resolve(dirPath, GUIDE_GROUP_JSON);
-
-  const exists = await fs.pathExists(jsonPath);
-  return exists ? jsonPath : undefined;
-};
-
-export const isGuideGroupDir = async (dirPath: string): Promise<boolean> =>
-  Boolean(await lsGuideGroupJson(dirPath));
-
-type CommandTargetProps = {
-  flags: {
-    all: boolean | undefined;
-    "guide-groups-dir": DirContext | undefined;
-  };
-  args: {
-    guideGroupKey: string | undefined;
-  };
-};
-type GuideGroupDirTarget = {
-  type: "guideGroupDir";
-  context: GuideGroupDirContext;
-};
-type GuideGroupsIndexDirTarget = {
-  type: "guideGroupsIndexDir";
-  context: DirContext;
-};
-export type GuideGroupCommandTarget =
-  | GuideGroupDirTarget
-  | GuideGroupsIndexDirTarget;
-
-export const ensureValidCommandTarget = async (
-  props: CommandTargetProps,
-  runContext: RunContext,
-  projectConfig?: ProjectConfig,
-): Promise<GuideGroupCommandTarget> => {
-  const { args, flags } = props;
-  const { commandId, resourceDir: resourceDirCtx, cwd: runCwd } = runContext;
-
-  if (resourceDirCtx && resourceDirCtx.type !== "guide_group") {
-    return ux.error(
-      `Cannot run ${commandId} inside a ${resourceDirCtx.type} directory`,
-    );
-  }
-
-  if (flags.all && args.guideGroupKey) {
-    return ux.error(
-      `guideGroupKey arg \`${args.guideGroupKey}\` cannot also be provided when using --all`,
-    );
-  }
-
-  const guideGroupsIndexDirCtx = await resolveResourceDir(
-    projectConfig,
-    "guide_group",
-    runCwd,
-  );
-
-  if (flags.all) {
-    if (resourceDirCtx && !flags["guide-groups-dir"]) {
-      return ux.error("Missing required flag guide-groups-dir");
-    }
-
-    return {
-      type: "guideGroupsIndexDir",
-      context: flags["guide-groups-dir"] || guideGroupsIndexDirCtx,
-    };
-  }
-
-  if (args.guideGroupKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.guideGroupKey) {
-      return ux.error(
-        `Cannot run ${commandId} \`${args.guideGroupKey}\` inside another guide group directory:\n${resourceDirCtx.key}`,
-      );
-    }
-
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(guideGroupsIndexDirCtx.abspath, args.guideGroupKey);
-
-    const guideGroupDirCtx: GuideGroupDirContext = {
-      type: "guide_group",
-      key: args.guideGroupKey,
-      abspath: targetDirPath,
-      exists: await isGuideGroupDir(targetDirPath),
-    };
-
-    return { type: "guideGroupDir", context: guideGroupDirCtx };
-  }
-
-  if (resourceDirCtx) {
-    return { type: "guideGroupDir", context: resourceDirCtx };
-  }
-
-  return ux.error("Missing 1 required arg:\nguideGroupKey");
-};
 
 /*
  * Local file content to request payload

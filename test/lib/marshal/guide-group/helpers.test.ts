@@ -2,9 +2,8 @@ import { expect } from "@oclif/test";
 
 import { factory } from "@/../test/support";
 import {
-  buildGuideGroupDirBundle,
+  buildGuideGroupsFile,
   formatDisplayInterval,
-  GUIDE_GROUP_JSON,
   isUnchangedFromRemote,
   reconcileWithRemote,
   toGuideGroupInput,
@@ -12,25 +11,6 @@ import {
 } from "@/lib/marshal/guide-group";
 
 describe("lib/marshal/guide-group", () => {
-  describe("buildGuideGroupDirBundle", () => {
-    it("keeps writable fields, moves the name under __readonly, drops timestamps", () => {
-      const bundle = buildGuideGroupDirBundle(
-        factory.guideGroup({ display_interval: null, preview_url: null }),
-      );
-
-      expect(bundle[GUIDE_GROUP_JSON]).to.deep.equal({
-        key: "default",
-        display_interval: null,
-        preview_url: null,
-        display_sequence: {
-          unthrottled: ["welcome-modal"],
-          throttled: ["onboarding-tour", "changelog-banner"],
-        },
-        __readonly: { name: "Default" },
-      });
-    });
-  });
-
   describe("toGuideGroupInput", () => {
     it("sends only the writable fields that are present", () => {
       expect(
@@ -49,10 +29,8 @@ describe("lib/marshal/guide-group", () => {
   });
 
   describe("validateGuideGroupContent", () => {
-    it("accepts a pulled file", () => {
-      const content = buildGuideGroupDirBundle(factory.guideGroup())[
-        GUIDE_GROUP_JSON
-      ];
+    it("accepts a pulled entry", () => {
+      const content = buildGuideGroupsFile([factory.guideGroup()]).default;
       expect(validateGuideGroupContent(content)).to.deep.equal([]);
     });
 

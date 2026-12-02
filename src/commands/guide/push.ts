@@ -1,4 +1,4 @@
-import { Args, Flags } from "@oclif/core";
+import { Args, Flags, ux } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { formatCommandScope } from "@/lib/helpers/command";
@@ -9,6 +9,7 @@ import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
 import { spinner } from "@/lib/helpers/ux";
 import * as Guide from "@/lib/marshal/guide";
+import * as GuideGroup from "@/lib/marshal/guide-group";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
 
 import GuideValidate from "./validate";
@@ -20,7 +21,14 @@ export default class GuidePush extends BaseCommand<typeof GuidePush> {
     environment: CustomFlags.environment,
     branch: CustomFlags.branch,
     all: Flags.boolean({
-      summary: "Whether to push all guides from the target directory.",
+      summary:
+        "Whether to push all guides from the target directory. Then pushes groups.json from that directory, if there is one.",
+    }),
+    "groups-only": Flags.boolean({
+      summary:
+        "Push only groups.json from the guides directory, not the guides. Use it to sync guide order and throttling to an environment the guides were promoted to.",
+      dependsOn: ["all"],
+      exclusive: ["commit", "allow-empty"],
     }),
     "guides-dir": CustomFlags.dirPath({
       summary: "The target directory path to find all guides to push.",
@@ -53,6 +61,23 @@ export default class GuidePush extends BaseCommand<typeof GuidePush> {
       this.runContext,
       this.projectConfig,
     );
+
+    // Guide groups live in groups.json in the guides directory, so they are
+    // pushed only with --all. Check the file before pushing anything.
+    const guideGroups =
+      target.type === "guidesIndexDir"
+        ? await this.readGuideGroups(target.context.abspath)
+        : undefined;
+
+    if (flags["groups-only"]) {
+      if (!guideGroups) {
+        return this.error(
+          `No ${GuideGroup.GUIDE_GROUPS_JSON} found in ${target.context.abspath}`,
+        );
+      }
+
+      return this.pushGuideGroups(target.context.abspath, guideGroups);
+    }
 
     const [guides, readErrors] = await Guide.readAllForCommandTarget(target, {
       withExtractedFiles: true,
@@ -123,5 +148,114 @@ export default class GuidePush extends BaseCommand<typeof GuidePush> {
       `‣ Successfully ${actioned} ${guides.length} guide(s) to ${scope}:\n` +
         indentString(guideKeys.join("\n"), 4),
     );
+
+    // 5. Then sync guide groups, now that every guide they name is pushed.
+    if (guideGroups) {
+      await this.pushGuideGroups(target.context.abspath, guideGroups);
+    }
+  }
+
+  private async readGuideGroups(
+    guidesDirPath: string,
+  ): Promise<GuideGroup.GuideGroupsFile | undefined> {
+    const [file, errors] = await GuideGroup.readGuideGroupsFile(guidesDirPath);
+    if (errors.length > 0) this.error(formatErrors(errors));
+
+    return file;
+  }
+
+  /*
+   * Pushes each guide group in groups.json. Guide group changes apply right
+   * away and are never committed, so commit flags don't apply here.
+   */
+  private async pushGuideGroups(
+    guidesDirPath: string,
+    file: GuideGroup.GuideGroupsFile,
+  ): Promise<void> {
+    const { flags } = this.props;
+    const filePath = GuideGroup.guideGroupsJsonPath(guidesDirPath);
+    // The guide group API methods send only the environment and branch.
+    const props = this.props;
+
+    spinner.start(`‣ Pushing guide groups`);
+
+    const remoteByKey: Record<string, GuideGroup.GuideGroupData> = {};
+    const lines: string[] = [];
+    const warnings: string[] = [];
+
+    for (const [key, content] of Object.entries(file)) {
+      // eslint-disable-next-line no-await-in-loop
+      const remoteResp = await this.apiV1.getGuideGroup({
+        ...props,
+        args: { guideGroupKey: key },
+      });
+      if (!isSuccessResp(remoteResp)) {
+        this.failGuideGroup(key, formatErrorRespMessage(remoteResp), filePath);
+      }
+
+      const { input, skippedKeys } = GuideGroup.reconcileWithRemote(
+        GuideGroup.toGuideGroupInput(content),
+        remoteResp.data,
+      );
+
+      if (skippedKeys.length > 0) {
+        warnings.push(
+          `Skipped guides in guide group \`${key}\` that aren't in ${formatCommandScope(
+            flags,
+          )} (archived, or not there yet): ${skippedKeys.join(", ")}.`,
+        );
+      }
+
+      if (GuideGroup.isUnchangedFromRemote(input, remoteResp.data)) {
+        remoteByKey[key] = remoteResp.data;
+        lines.push(`${key} (unchanged)`);
+        continue;
+      }
+
+      // eslint-disable-next-line no-await-in-loop
+      const resp = await this.apiV1.updateGuideGroup(props, key, input);
+      if (!isSuccessResp(resp)) {
+        this.failGuideGroup(key, formatErrorRespMessage(resp), filePath);
+      }
+
+      remoteByKey[key] = resp.data.guide_group;
+      lines.push(key);
+    }
+
+    // The file can be pushed to several environments, so keep the guide keys
+    // that this one doesn't have yet. Otherwise, write back what Knock holds.
+    if (warnings.length === 0) {
+      await GuideGroup.writeGuideGroupsFile(
+        guidesDirPath,
+        Object.values(remoteByKey),
+      );
+    }
+
+    spinner.stop();
+
+    for (const warning of warnings) {
+      ux.warn(`${warning} ${GuideGroup.GUIDE_GROUPS_JSON} was left as it is.`);
+    }
+
+    this.log(
+      `‣ Successfully pushed ${
+        lines.length
+      } guide group(s) to ${formatCommandScope(flags)}:\n` +
+        indentString(lines.join("\n"), 4),
+    );
+  }
+
+  private failGuideGroup(
+    key: string,
+    message: string,
+    filePath: string,
+  ): never {
+    spinner.stop();
+    const error = new SourceError(
+      `guide group \`${key}\`: ${message}`,
+      filePath,
+      "ApiError",
+    );
+    return this.error(formatError(error));
   }
 }

@@ -123,6 +123,16 @@ const setupWithListStubs = (
     .stub(KnockMgmt.Goals.prototype, "list", (stub) =>
       stub.returns(createAsyncIterator([])),
     )
+    .stub(KnockApiV1.prototype, "listGuideGroups", (stub) =>
+      stub.resolves(
+        factory.resp({
+          data: {
+            entries: [factory.guideGroup()],
+            page_info: factory.pageInfo(),
+          },
+        }),
+      ),
+    )
     .stub(KnockApiV1.prototype, "listReusableRequests", (stub) =>
       stub.resolves(
         factory.resp({
@@ -400,6 +410,14 @@ describe("commands/pull", () => {
           "guide2",
         );
         expect(fs.pathExistsSync(path12)).to.equal(true);
+
+        const path13 = path.resolve(
+          sandboxDir,
+          "resources",
+          "guides",
+          "groups.json",
+        );
+        expect(fs.pathExistsSync(path13)).to.equal(true);
       },
     );
 
