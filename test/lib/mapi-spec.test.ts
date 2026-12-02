@@ -6,10 +6,13 @@ import * as fs from "fs-extra";
 import nock from "nock";
 
 import { mapiSpec } from "@/../test/support/mapi-spec";
+import { HttpMethod } from "@/lib/helpers/mapi";
 import {
   acceptsQueryParam,
+  branchHandling,
   fetchSpecFromApi,
   isDestructiveOperation,
+  isDestructiveRequest,
   isEnvironmentScoped,
   loadSpec,
   matchOperation,
@@ -20,21 +23,31 @@ import {
 
 const ORIGIN = "https://control.knock.app";
 
-describe("lib/mapi-spec", () => {
-  const operations = parseSpec(mapiSpec);
+const operations = parseSpec(mapiSpec);
 
+const destructive = (method: HttpMethod, p: string): boolean =>
+  isDestructiveOperation(matchOperation(operations, method, p)!);
+const tagsOp = () => matchOperation(operations, "GET", "/tags")!;
+const previewOp = () =>
+  matchOperation(operations, "POST", "/templates/preview")!;
+
+describe("lib/mapi-spec", () => {
   describe("parseSpec", () => {
     it("reads every /v1 operation and strips the prefix", () => {
       expect(operations.map((op) => `${op.method} ${op.path}`)).to.deep.equal([
+        "PUT /commits",
         "PUT /commits/promote",
         "GET /commits/{id}",
         "PUT /commits/{id}/promote",
         "GET /openapi",
+        "PUT /preference_center/reset",
         "GET /sources/{key}/logs",
         "GET /tags",
         "PUT /tags/{name}",
         "DELETE /tags/{name}",
         "POST /templates/preview",
+        "PUT /workflows/{key}",
+        "PUT /workflows/{key}/run",
       ]);
     });
 
@@ -113,6 +126,62 @@ describe("lib/mapi-spec", () => {
       expect(acceptsQueryParam(logs, "key")).to.equal(false);
       expect(isDestructiveOperation(del)).to.equal(true);
       expect(isDestructiveOperation(tags)).to.equal(false);
+    });
+  });
+
+  describe("isDestructiveOperation", () => {
+    it("asks for DELETEs and one-way actions", () => {
+      expect(destructive("DELETE", "/tags/beta")).to.equal(true);
+      expect(destructive("PUT", "/commits")).to.equal(true);
+      expect(destructive("PUT", "/commits/promote")).to.equal(true);
+      expect(destructive("PUT", "/commits/abc/promote")).to.equal(true);
+      expect(destructive("PUT", "/workflows/welcome/run")).to.equal(true);
+      expect(destructive("PUT", "/preference_center/reset")).to.equal(true);
+    });
+
+    it("doesn't ask for reads, previews or upserts", () => {
+      expect(destructive("GET", "/tags")).to.equal(false);
+      expect(destructive("PUT", "/tags/beta")).to.equal(false);
+      expect(isDestructiveOperation(previewOp())).to.equal(false);
+    });
+
+    it("uses the template, so a workflow keyed run is a plain upsert", () => {
+      expect(destructive("PUT", "/workflows/run")).to.equal(false);
+    });
+  });
+
+  describe("isDestructiveRequest (no spec)", () => {
+    it("judges the concrete path, erring towards asking", () => {
+      expect(isDestructiveRequest("DELETE", "/anything")).to.equal(true);
+      expect(isDestructiveRequest("PUT", "/commits")).to.equal(true);
+      expect(isDestructiveRequest("PUT", "/commits/promote")).to.equal(true);
+      expect(isDestructiveRequest("POST", "/broadcasts/b/send")).to.equal(true);
+      expect(isDestructiveRequest("PUT", "/broadcasts/b/cancel")).to.equal(
+        true,
+      );
+      expect(isDestructiveRequest("PUT", "/audiences/a/discard")).to.equal(
+        true,
+      );
+      expect(isDestructiveRequest("PUT", "/workflows/run")).to.equal(true);
+      expect(isDestructiveRequest("PUT", "/workflows/%72un")).to.equal(true);
+      expect(isDestructiveRequest("GET", "/commits/promote")).to.equal(false);
+      expect(isDestructiveRequest("PUT", "/tags/beta")).to.equal(false);
+      expect(isDestructiveRequest("PUT", "/commits/abc")).to.equal(false);
+    });
+  });
+
+  describe("branchHandling", () => {
+    it("sends a branch the endpoint takes", () => {
+      expect(branchHandling(previewOp(), true)).to.equal("send");
+      expect(branchHandling(previewOp(), false)).to.equal("send");
+    });
+
+    it("drops a .knockbranch branch the endpoint doesn't take", () => {
+      expect(branchHandling(tagsOp(), true)).to.equal("drop");
+    });
+
+    it("keeps but warns about a typed branch the endpoint doesn't take", () => {
+      expect(branchHandling(tagsOp(), false)).to.equal("warn");
     });
   });
 

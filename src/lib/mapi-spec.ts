@@ -183,8 +183,71 @@ export const acceptsQueryParam = (op: MapiOperation, name: string): boolean =>
 export const isEnvironmentScoped = (op: MapiOperation): boolean =>
   acceptsQueryParam(op, "environment");
 
-export const isDestructiveOperation = (op: MapiOperation): boolean =>
-  op.method === "DELETE";
+/*
+ * What to do with a branch param on an endpoint. A branch the user typed is
+ * sent (with a warning if the spec doesn't list one). A branch that only
+ * came from .knockbranch is dropped where the endpoint takes none, so the
+ * file can't change what a request like GET /tags does.
+ */
+export const branchHandling = (
+  op: MapiOperation,
+  fromBranchFile: boolean,
+): "send" | "drop" | "warn" => {
+  if (acceptsQueryParam(op, "branch")) return "send";
+  return fromBranchFile ? "drop" : "warn";
+};
+
+/*
+ * Final path segments of PUT and POST actions that can't be taken back:
+ * commit and promote changes, revert a commit, send, run or cancel a
+ * broadcast, run a workflow or warehouse sync, discard changes, and reset
+ * the preference center. Deletes and archives are DELETE requests.
+ */
+export const ONE_WAY_ACTIONS = new Set([
+  "promote",
+  "revert",
+  "send",
+  "run",
+  "cancel",
+  "discard",
+  "reset",
+]);
+
+const isWrite = (method: HttpMethod): boolean =>
+  method === "PUT" || method === "POST" || method === "PATCH";
+
+/*
+ * Whether a request should ask first. With the spec, the template decides,
+ * so PUT /workflows/{key} for a workflow keyed "run" is a plain upsert.
+ */
+export const isDestructiveOperation = (op: MapiOperation): boolean => {
+  if (op.method === "DELETE") return true;
+  if (!isWrite(op.method)) return false;
+
+  // PUT /v1/commits commits every change in the environment.
+  if (op.path === "/commits") return true;
+
+  const last = splitPath(op.path).pop() ?? "";
+  return !isTemplateSegment(last) && ONE_WAY_ACTIONS.has(last);
+};
+
+/*
+ * Without the spec there's no template, so judge the concrete path. This can
+ * ask about a resource whose key happens to be "run", which is the safe way
+ * to be wrong.
+ */
+export const isDestructiveRequest = (
+  method: HttpMethod,
+  subpath: string,
+): boolean => {
+  if (method === "DELETE") return true;
+  if (!isWrite(method)) return false;
+
+  const segments = splitPath(subpath).map((seg) => safeDecode(seg));
+  if (segments.length === 1 && segments[0] === "commits") return true;
+
+  return ONE_WAY_ACTIONS.has(segments.at(-1) ?? "");
+};
 
 /*
  * Loading, with a cache

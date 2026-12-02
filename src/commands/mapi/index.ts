@@ -26,12 +26,15 @@ import {
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import {
+  branchHandling,
   fetchSpecFromApi,
   isDestructiveOperation,
+  isDestructiveRequest,
   isEnvironmentScoped,
   loadSpec,
   MapiOperation,
   MapiSpec,
+  matchOperation,
   matchOperations,
   specCache,
 } from "@/lib/mapi-spec";
@@ -61,7 +64,14 @@ export type MapiRequest = {
   headers: Record<string, string>;
 };
 
+// Wraps a string in single quotes for POSIX shells.
+const shellQuote = (value: string): string =>
+  `'${value.replace(/'/g, "'\\''")}'`;
+
 export default class Mapi extends BaseCommand<typeof Mapi> {
+  // The spec operation this request matched, when the spec could be loaded.
+  private operation?: MapiOperation;
+
   static summary = "Send a request to any Knock management API endpoint.";
 
   static description = `
@@ -82,8 +92,15 @@ and name[] appends to an array.
 
 The response body goes to stdout, pretty-printed in a terminal. The command
 exits 1 for any non-2xx response. --paginate follows page_info.after on list
-endpoints and prints every entry in one list. DELETE requests ask for confirmation
-first. Pass --force to skip it, for example in CI.
+endpoints and prints every entry in one list.
+
+Deletes, archives and one-way actions (commit, promote, revert, send, run,
+cancel, discard, reset) ask for confirmation first. Pass --force to skip it,
+for example in CI.
+
+Run \`knock mapi list\` to see every endpoint, and add --describe to a request
+to see its params without sending it. A branch from .knockbranch isn't sent
+to endpoints that don't take one.
 `.trim();
 
   static examples = [
@@ -93,6 +110,7 @@ first. Pass --force to skip it, for example in CI.
     "<%= config.bin %> <%= command.id %> /tags/beta -X PUT -f tag[description]='Beta features'",
     "<%= config.bin %> <%= command.id %> /templates/preview -X POST --environment development --input preview.json",
     "<%= config.bin %> <%= command.id %> /webhooks/wh_123 -X DELETE --environment development --force",
+    "<%= config.bin %> <%= command.id %> /sources/stripe/rehearse --environment development --input event.json --curl",
   ];
 
   static args = {
@@ -157,6 +175,11 @@ first. Pass --force to skip it, for example in CI.
     "dry-run": Flags.boolean({
       summary: "Print the request that would be sent, without sending it.",
     }),
+    curl: Flags.boolean({
+      summary:
+        "Print the request as a curl command, without sending it. The token is left as $KNOCK_SERVICE_TOKEN.",
+      exclusive: ["dry-run"],
+    }),
     force: Flags.boolean({
       summary: "Skip the confirmation prompt for destructive requests.",
     }),
@@ -190,6 +213,12 @@ first. Pass --force to skip it, for example in CI.
     }
 
     const req = await this.buildRequest();
+    await this.matchSpec(req);
+
+    if (flags.curl) {
+      this.log(this.toCurl(req));
+      return;
+    }
 
     if (flags["dry-run"]) {
       this.printDryRun(req);
@@ -480,8 +509,42 @@ first. Pass --force to skip it, for example in CI.
     this.log(ops.map((op) => formatOperationDetails(op)).join("\n\n"));
   }
 
+  /*
+   * Looks the request up in the API spec, when it can be loaded, and applies
+   * what the spec says: which operation this is (for the confirmation rule),
+   * and whether the endpoint takes a branch.
+   */
+  private async matchSpec(req: MapiRequest): Promise<void> {
+    const spec = await this.loadMapiSpec();
+    if (!spec) return;
+
+    this.operation = matchOperation(spec.operations, req.method, req.subpath);
+    if (!this.operation || req.params.branch === undefined) return;
+
+    const endpoint = `${req.method} ${MAPI_VERSION_PREFIX}${this.operation.path}`;
+    const fromFile = Boolean(this.parseMetadata.flags.branch?.setFromDefault);
+
+    switch (branchHandling(this.operation, fromFile)) {
+      case "drop":
+        delete req.params.branch;
+        this.logToStderr(
+          `‣ Not sending the branch from .knockbranch: ${endpoint} doesn't take a branch.`,
+        );
+        break;
+      case "warn":
+        this.warn(
+          `${endpoint} doesn't list a branch param in the API spec. Sending --branch anyway.`,
+        );
+        break;
+      default:
+        break;
+    }
+  }
+
   needsConfirmation(req: MapiRequest): boolean {
-    return req.method === "DELETE";
+    return this.operation
+      ? isDestructiveOperation(this.operation)
+      : isDestructiveRequest(req.method, req.subpath);
   }
 
   private confirmMessage(req: MapiRequest): string {
@@ -492,7 +555,43 @@ first. Pass --force to skip it, for example in CI.
       .filter(Boolean)
       .join(", ");
 
-    return `${req.method} ${MAPI_VERSION_PREFIX}${req.subpath} (${scope}). This can't be undone. Continue?`;
+    const what = this.operation?.summary ? ` (${this.operation.summary})` : "";
+    const notScoped =
+      this.operation && !isEnvironmentScoped(this.operation)
+        ? " This endpoint takes no environment, so it isn't limited to one."
+        : "";
+
+    return `${req.method} ${MAPI_VERSION_PREFIX}${req.subpath}${what} [${scope}].${notScoped} This can't be undone. Continue?`;
+  }
+
+  /*
+   * The request as a curl command, with the token left as an env var so it
+   * never lands in shell history or a pasted snippet.
+   */
+  private toCurl(req: MapiRequest): string {
+    const parts = ["curl", "-X", req.method, shellQuote(this.fullUrl(req))];
+    parts.push("-H", shellQuote("Authorization: Bearer $KNOCK_SERVICE_TOKEN"));
+
+    for (const [name, value] of Object.entries(req.headers)) {
+      parts.push("-H", shellQuote(`${name}: ${value}`));
+    }
+
+    if (req.data !== undefined) {
+      parts.push(
+        "-H",
+        shellQuote("Content-Type: application/json"),
+        "--data",
+        shellQuote(JSON.stringify(req.data)),
+      );
+    }
+
+    // The token placeholder needs double quotes to expand.
+    return parts
+      .join(" ")
+      .replace(
+        "'Authorization: Bearer $KNOCK_SERVICE_TOKEN'",
+        '"Authorization: Bearer $KNOCK_SERVICE_TOKEN"',
+      );
   }
 
   private fullUrl(req: MapiRequest): string {

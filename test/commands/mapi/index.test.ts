@@ -26,13 +26,23 @@ describe("commands/mapi", () => {
     await Config.load(process.cwd());
   });
 
+  // Every test gets its own empty spec cache, so a spec cached by an earlier
+  // run (or by the developer's own CLI) can't change the outcome. With the
+  // network disabled, the spec fetch fails and the command carries on
+  // without it, unless a test mocks GET /v1/openapi.
+  let specDir: string;
+
   beforeEach(() => {
     nock.disableNetConnect();
+    specDir = fs.mkdtempSync(path.join(os.tmpdir(), "mapi-test-"));
+    sinon.stub(specCache, "dir").callsFake(() => specDir);
   });
 
   afterEach(() => {
     nock.cleanAll();
     nock.enableNetConnect();
+    (specCache.dir as sinon.SinonStub).restore();
+    fs.removeSync(specDir);
   });
 
   describe("given a GET path", () => {
@@ -571,20 +581,9 @@ describe("commands/mapi", () => {
   });
 
   describe("given --describe", () => {
-    let cacheDir: string;
-
-    beforeEach(() => {
-      cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "mapi-describe-"));
-    });
-
-    afterEach(() => {
-      fs.removeSync(cacheDir);
-    });
-
     const withSpec = (reply: [number, unknown] = [200, mapiSpec]) =>
       test
         .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
-        .stub(specCache, "dir", (stub) => stub.callsFake(() => cacheDir))
         .nock(API, (api) => api.get("/v1/openapi").reply(...reply));
 
     withSpec()
@@ -639,6 +638,186 @@ describe("commands/mapi", () => {
       .command(["mapi", "https://evil.test/tags", "--describe"])
       .catch(/Invalid path/)
       .it("still validates the path");
+  });
+
+  describe("given a one-way action", () => {
+    const withSpec = () =>
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .stub(terminal, "isInteractive", (stub) => stub.returns(true))
+        .nock(API, (api) => api.get("/v1/openapi").reply(200, mapiSpec));
+
+    withSpec()
+      .stub(enquirer.prototype, "prompt", (stub) =>
+        stub.resolves({ input: false }),
+      )
+      .stdout()
+      .command([
+        "mapi",
+        "/commits/promote",
+        "-X",
+        "PUT",
+        "-p",
+        "to_environment=production",
+      ])
+      .catch(/Request cancelled/)
+      .it("asks before promoting, naming the operation", () => {
+        const [{ message }] = (enquirer.prototype.prompt as sinon.SinonStub)
+          .firstCall.args as [{ message: string }];
+        expect(message).to.contain(
+          "PUT /v1/commits/promote (Promote all changes)",
+        );
+        expect(message).to.contain("takes no environment");
+      });
+
+    withSpec()
+      .stub(enquirer.prototype, "prompt", (stub) =>
+        stub.resolves({ input: true }),
+      )
+      .nock(API, (api) =>
+        api
+          .put("/v1/workflows/welcome/run", { recipients: ["u1"] })
+          .query({ environment: "development" })
+          .reply(200, { workflow_run_id: "r1" }),
+      )
+      .stdout()
+      .command([
+        "mapi",
+        "/workflows/welcome/run",
+        "-X",
+        "PUT",
+        "--environment",
+        "development",
+        "-f",
+        "recipients[]=u1",
+      ])
+      .it("asks before running a workflow, then sends it", (ctx) => {
+        sinon.assert.calledOnce(enquirer.prototype.prompt as sinon.SinonStub);
+        expect(ctx.stdout).to.contain("r1");
+      });
+
+    withSpec()
+      .stub(enquirer.prototype, "prompt", (stub) =>
+        stub.rejects(new Error("should not prompt")),
+      )
+      .nock(API, (api) =>
+        api
+          .put("/v1/workflows/run", { workflow: { name: "Run" } })
+          .query({ environment: "development" })
+          .reply(200, { workflow: { key: "run" } }),
+      )
+      .stdout()
+      .command([
+        "mapi",
+        "/workflows/run",
+        "-X",
+        "PUT",
+        "-f",
+        "workflow[name]=Run",
+        "--environment",
+        "development",
+      ])
+      .it("doesn't ask to upsert a workflow keyed run", (ctx) => {
+        sinon.assert.notCalled(enquirer.prototype.prompt as sinon.SinonStub);
+        expect(ctx.stdout).to.contain("run");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(terminal, "isInteractive", (stub) => stub.returns(false))
+      .stdout()
+      .command(["mapi", "/broadcasts/b1/send", "-X", "PUT"])
+      .catch(/Pass --force/)
+      .it("still asks without the spec, judging the path");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) => api.get("/v1/openapi").reply(200, mapiSpec))
+      .stdout()
+      .command(["mapi", "/commits", "-X", "PUT", "--dry-run"])
+      .it("says a commit-all would ask, in a dry run", (ctx) => {
+        expect(ctx.stdout).to.contain("Would ask for confirmation");
+      });
+  });
+
+  describe("given --branch on an endpoint that doesn't take one", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/openapi")
+          .reply(200, mapiSpec)
+          .get("/v1/tags")
+          .query({ branch: "my-branch" })
+          .reply(200, { entries: [] }),
+      )
+      .stdout()
+      .stderr()
+      .command(["mapi", "/tags", "--branch", "my-branch"])
+      .it("sends a typed branch, with a warning", (ctx) => {
+        expect(ctx.stderr).to.contain(
+          "GET /v1/tags doesn't list a branch param in the API spec",
+        );
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/openapi")
+          .reply(200, mapiSpec)
+          .post("/v1/templates/preview")
+          .query({ branch: "my-branch" })
+          .reply(200, {}),
+      )
+      .stdout()
+      .stderr()
+      .command([
+        "mapi",
+        "/templates/preview",
+        "-f",
+        "channel_type=email",
+        "--branch",
+        "my-branch",
+      ])
+      .it("sends it quietly where the endpoint takes one", (ctx) => {
+        expect(ctx.stderr).not.to.contain("branch");
+      });
+  });
+
+  describe("given --curl", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "secret-token" })
+      .stdout()
+      .command([
+        "mapi",
+        "/tags/beta",
+        "-X",
+        "PUT",
+        "-f",
+        "tag[description]=It's beta",
+        "-H",
+        "X-Request-Id: abc",
+        "--environment",
+        "development",
+        "--curl",
+      ])
+      .it("prints a curl command with a token placeholder", (ctx) => {
+        expect(ctx.stdout.trim()).to.equal(
+          "curl -X PUT 'https://control.knock.app/v1/tags/beta?environment=development'" +
+            ' -H "Authorization: Bearer $KNOCK_SERVICE_TOKEN"' +
+            " -H 'X-Request-Id: abc'" +
+            " -H 'Content-Type: application/json'" +
+            ` --data '{"tag":{"description":"It'\\''s beta"}}'`,
+        );
+        expect(ctx.stdout).not.to.contain("secret-token");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .command(["mapi", "/tags", "--curl", "--dry-run"])
+      .exit(2)
+      .it("can't be combined with --dry-run");
   });
 
   describe("given no path", () => {
