@@ -28,7 +28,6 @@ import {
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import {
-  fetchSpecFromApi,
   isDestructiveOperation,
   isEnvironmentScoped,
   loadSpec,
@@ -64,6 +63,9 @@ export type MapiRequest = {
 };
 
 export default class Mapi extends BaseCommand<typeof Mapi> {
+  // --describe only reads the public spec, so it works before `knock login`.
+  protected requiresAuth = !this.argv.includes("--describe");
+
   static summary = "Send a request to any Knock management API endpoint.";
 
   static description = `
@@ -182,6 +184,7 @@ first. Pass --force to skip it, for example in CI.
     }),
     refresh: Flags.boolean({
       summary: "Fetch the API spec again instead of using the cached copy.",
+      dependsOn: ["describe"],
     }),
     limit: Flags.integer({
       summary: "Sent as the limit query param: the page size.",
@@ -523,18 +526,21 @@ first. Pass --force to skip it, for example in CI.
    * Loads the API spec, or returns undefined (with a debug note) when it
    * can't be loaded. Only --describe treats a missing spec as an error.
    */
-  protected async loadMapiSpec(): Promise<MapiSpec | undefined> {
+  protected async loadMapiSpec(): Promise<
+    { spec: MapiSpec; error?: undefined } | { spec?: undefined; error: Error }
+  > {
     try {
-      return await loadSpec({
+      const spec = await loadSpec({
         cacheDir: specCache.dir(this.config),
         apiOrigin: this.sessionContext.apiOrigin,
         refresh: this.props.flags.refresh,
-        fetchSpec: (origin) => fetchSpecFromApi(origin, this.config.userAgent),
+        fetchSpec: () => this.apiV1.getOpenApiSpec(),
         debug: (msg) => this.debug(msg),
       });
+      return { spec };
     } catch (error) {
       this.debug(`Couldn't load the API spec: ${(error as Error).message}`);
-      return undefined;
+      return { error: error as Error };
     }
   }
 
@@ -549,14 +555,20 @@ first. Pass --force to skip it, for example in CI.
       throw error;
     }
 
-    const method = flags.method
-      ? resolveMethod(flags.method, false)
-      : undefined;
+    // Describe the method the request would use: -X, or POST with a body.
+    const hasBody =
+      (flags.field?.length ?? 0) > 0 ||
+      (flags["raw-field"]?.length ?? 0) > 0 ||
+      flags.input !== undefined;
+    const method =
+      flags.method || hasBody
+        ? resolveMethod(flags.method, hasBody)
+        : undefined;
 
-    const spec = await this.loadMapiSpec();
+    const { spec, error } = await this.loadMapiSpec();
     if (!spec) {
       this.error(
-        "Couldn't load the management API spec, so there is nothing to describe. Run with DEBUG=* for details.",
+        `Couldn't load the management API spec, so there is nothing to describe: ${error.message}`,
       );
     }
 
@@ -572,6 +584,19 @@ first. Pass --force to skip it, for example in CI.
       this.error(
         `The API spec has no operation for ${what}. Run \`knock mapi list\` to see what's available.`,
       );
+    }
+
+    if (flags.json) {
+      this.log(
+        JSON.stringify(
+          ops.map((op) => ({
+            ...op,
+            environment_scoped: isEnvironmentScoped(op),
+            confirms: isDestructiveOperation(op),
+          })),
+        ),
+      );
+      return;
     }
 
     this.log(ops.map((op) => formatOperationDetails(op)).join("\n\n"));

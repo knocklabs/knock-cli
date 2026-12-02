@@ -3,12 +3,10 @@ import * as path from "node:path";
 
 import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
-import nock from "nock";
 
 import { mapiSpec } from "@/../test/support/mapi-spec";
 import {
   acceptsQueryParam,
-  fetchSpecFromApi,
   isDestructiveOperation,
   isEnvironmentScoped,
   loadSpec,
@@ -53,6 +51,61 @@ describe("lib/mapi-spec", () => {
       expect(op.hasBody).to.equal(true);
     });
 
+    it("lets an operation param replace a path-level one", () => {
+      const ops = parseSpec({
+        paths: {
+          "/v1/x": {
+            parameters: [{ name: "environment", in: "query", required: true }],
+            get: {
+              parameters: [
+                { name: "environment", in: "query", required: false },
+                { name: "environment", in: "header" },
+              ],
+            },
+          },
+        },
+      });
+
+      expect(ops[0].params).to.deep.equal([
+        {
+          name: "environment",
+          in: "query",
+          required: false,
+          description: undefined,
+        },
+        {
+          name: "environment",
+          in: "header",
+          required: false,
+          description: undefined,
+        },
+      ]);
+    });
+
+    it("follows $ref params into components", () => {
+      const ops = parseSpec({
+        components: {
+          parameters: {
+            Env: { name: "environment", in: "query", required: true },
+          },
+        },
+        paths: {
+          "/v1/x": {
+            get: {
+              parameters: [
+                { $ref: "#/components/parameters/Env" },
+                { $ref: "#/components/parameters/Missing" },
+                { $ref: "https://elsewhere/param" },
+              ],
+            },
+          },
+        },
+      });
+
+      expect(ops[0].params.map((p) => p.name)).to.deep.equal(["environment"]);
+      expect(isEnvironmentScoped(ops[0])).to.equal(true);
+    });
+
     it("copes with an empty or odd document", () => {
       expect(parseSpec({})).to.deep.equal([]);
       expect(
@@ -82,6 +135,14 @@ describe("lib/mapi-spec", () => {
         matchOperation(operations, "GET", "/sources/stripe/%6Cogs")
           ?.operationId,
       ).to.equal("listSourceLogs");
+    });
+
+    it("judges each method on its own without a method", () => {
+      expect(
+        matchOperations(operations, "/commits/promote").map(
+          (op) => `${op.method} ${op.operationId}`,
+        ),
+      ).to.deep.equal(["GET getCommit", "PUT promoteAllCommits"]);
     });
 
     it("returns every method for a path without one", () => {
@@ -209,40 +270,6 @@ describe("lib/mapi-spec", () => {
 
       await loadSpec(opts());
       expect(fetches).to.equal(2);
-    });
-  });
-
-  describe("fetchSpecFromApi", () => {
-    beforeEach(() => nock.disableNetConnect());
-    afterEach(() => {
-      nock.cleanAll();
-      nock.enableNetConnect();
-    });
-
-    it("GETs /v1/openapi on the origin, without a token", async () => {
-      nock(ORIGIN)
-        .get("/v1/openapi")
-        .matchHeader("authorization", (v) => v === undefined)
-        .reply(200, mapiSpec);
-
-      expect(await fetchSpecFromApi(ORIGIN, "ua")).to.deep.equal(mapiSpec);
-    });
-
-    it("rejects a non-200 or non-OpenAPI response", async () => {
-      nock(ORIGIN).get("/v1/openapi").reply(404, {});
-      nock(ORIGIN).get("/v1/openapi").reply(200, { hello: "world" });
-
-      let first: Error | undefined;
-      let second: Error | undefined;
-      await fetchSpecFromApi(ORIGIN).catch((error) => {
-        first = error;
-      });
-      await fetchSpecFromApi(ORIGIN).catch((error) => {
-        second = error;
-      });
-
-      expect(first?.message).to.contain("returned 404");
-      expect(second?.message).to.contain("didn't return an OpenAPI document");
     });
   });
 });

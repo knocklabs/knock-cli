@@ -9,7 +9,6 @@
 import { createHash } from "node:crypto";
 import * as path from "node:path";
 
-import axios from "axios";
 import * as fs from "fs-extra";
 
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
@@ -17,7 +16,6 @@ import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { HTTP_METHODS, HttpMethod, MAPI_VERSION_PREFIX } from "./helpers/mapi";
 
 export const SPEC_TTL_MS = 24 * 60 * 60 * 1000;
-const SPEC_FETCH_TIMEOUT_MS = 15_000;
 
 export type MapiParam = {
   name: string;
@@ -54,6 +52,34 @@ type CacheFile = { origin: string; fetchedAt: number; spec: AnyObj };
 const asString = (value: unknown): string | undefined =>
   typeof value === "string" ? value : undefined;
 
+/*
+ * Resolves a parameter, following a local $ref into
+ * #/components/parameters if there is one. Returns undefined for anything
+ * that isn't a usable parameter.
+ */
+const resolveParam = (spec: AnyObj, raw: unknown): MapiParam | undefined => {
+  let p = raw as AnyObj | undefined;
+
+  const ref = typeof p?.$ref === "string" ? (p.$ref as string) : undefined;
+  if (ref) {
+    const match = /^#\/components\/parameters\/(.+)$/.exec(ref);
+    const components = (spec?.components ?? {}) as AnyObj;
+    const shared = (components.parameters ?? {}) as AnyObj;
+    p = match ? (shared[match[1]] as AnyObj | undefined) : undefined;
+  }
+
+  if (!p || typeof p.name !== "string" || typeof p.in !== "string") {
+    return undefined;
+  }
+
+  return {
+    name: p.name,
+    in: p.in as MapiParam["in"],
+    required: Boolean(p.required) || p.in === "path",
+    description: asString(p.description),
+  };
+};
+
 export const parseSpec = (spec: AnyObj): MapiOperation[] => {
   const operations: MapiOperation[] = [];
   const paths = (spec?.paths ?? {}) as AnyObj;
@@ -71,18 +97,18 @@ export const parseSpec = (spec: AnyObj): MapiOperation[] => {
       if (typeof rawOp !== "object" || rawOp === null) continue;
       const op = rawOp as AnyObj;
 
-      const rawParams = [
+      // An operation-level param replaces a path-level one with the same
+      // name and location, as OpenAPI specifies.
+      const merged = new Map<string, MapiParam>();
+      for (const raw of [
         ...shared,
         ...(Array.isArray(op.parameters) ? op.parameters : []),
-      ];
-      const params: MapiParam[] = rawParams
-        .filter((p: AnyObj) => p && typeof p.name === "string")
-        .map((p: AnyObj) => ({
-          name: p.name as string,
-          in: p.in as MapiParam["in"],
-          required: Boolean(p.required) || p.in === "path",
-          description: asString(p.description),
-        }));
+      ]) {
+        const p = resolveParam(spec, raw);
+        if (p) merged.set(`${p.in}:${p.name}`, p);
+      }
+
+      const params = [...merged.values()];
 
       operations.push({
         method,
@@ -154,17 +180,28 @@ export const matchOperations = (
   subpath: string,
   method?: HttpMethod,
 ): MapiOperation[] => {
-  const scored = operations
-    .filter((op) => !method || op.method === method)
-    .map((op) => ({ op, score: matchScore(op.path, subpath) }))
-    .filter(({ score }) => score >= 0);
+  const methods = method ? [method] : HTTP_METHODS;
+  const matches: MapiOperation[] = [];
 
-  if (scored.length === 0) return [];
+  // Judge each method on its own: a literal PUT /commits/promote shouldn't
+  // hide GET /commits/{id}, which the server also serves for that path.
+  for (const m of methods) {
+    const scored = operations
+      .filter((op) => op.method === m)
+      .map((op) => ({ op, score: matchScore(op.path, subpath) }))
+      .filter(({ score }) => score >= 0);
 
-  // Keep only the most specific template, so a literal route hides the
-  // parameterised one it overlaps with.
-  const best = Math.max(...scored.map(({ score }) => score));
-  return scored.filter(({ score }) => score === best).map(({ op }) => op);
+    if (scored.length === 0) continue;
+
+    // Keep only the most specific template, so a literal route hides the
+    // parameterised one it overlaps with.
+    const best = Math.max(...scored.map(({ score }) => score));
+    matches.push(
+      ...scored.filter(({ score }) => score === best).map(({ op }) => op),
+    );
+  }
+
+  return matches;
 };
 
 export const matchOperation = (
@@ -214,29 +251,6 @@ const readCache = async (file: string): Promise<CacheFile | undefined> => {
 };
 
 export type FetchSpec = (apiOrigin: string) => Promise<AnyObj>;
-
-export const fetchSpecFromApi = async (
-  apiOrigin: string,
-  userAgent?: string,
-): Promise<AnyObj> => {
-  const origin = new URL(apiOrigin).origin;
-  const resp = await axios.get(`${origin}${MAPI_VERSION_PREFIX}/openapi`, {
-    timeout: SPEC_FETCH_TIMEOUT_MS,
-    headers: userAgent ? { "User-Agent": userAgent } : {},
-    validateStatus: null,
-  });
-
-  if (resp.status !== 200 || typeof resp.data !== "object" || !resp.data) {
-    throw new Error(`GET /v1/openapi returned ${resp.status}`);
-  }
-
-  if (typeof resp.data.paths !== "object") {
-    throw new TypeError("GET /v1/openapi didn't return an OpenAPI document");
-  }
-
-  return resp.data as AnyObj;
-};
-
 export type LoadSpecOpts = {
   cacheDir: string;
   apiOrigin: string;

@@ -786,8 +786,54 @@ describe("commands/mapi", () => {
     withSpec([503, {}])
       .stdout()
       .command(["mapi", "/tags", "--describe"])
-      .catch(/Couldn't load the management API spec/)
-      .it("explains when the spec can't be loaded");
+      .catch(
+        /Couldn't load the management API spec, so there is nothing to describe: GET \/v1\/openapi returned 503/,
+      )
+      .it("explains why the spec can't be loaded");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: undefined })
+      .nock(API, (api) => api.get("/v1/openapi").reply(200, mapiSpec))
+      .stdout()
+      .command(["mapi", "/tags", "--describe"])
+      .it("works before logging in", (ctx) => {
+        expect(ctx.stdout).to.contain("listTags");
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: undefined })
+      .stdout()
+      .command(["mapi", "/tags"])
+      .catch(/No token found/)
+      .it("still needs a login to send a request");
+
+    withSpec()
+      .stdout()
+      .command(["mapi", "/commits/promote", "--describe", "--json"])
+      .it("prints JSON with --json", (ctx) => {
+        const ops = JSON.parse(ctx.stdout);
+        expect(
+          ops.map((op: { operationId: string; confirms: boolean }) => [
+            op.operationId,
+            op.confirms,
+          ]),
+        ).to.deep.equal([
+          ["getCommit", false],
+          ["promoteAllCommits", false],
+        ]);
+      });
+
+    withSpec()
+      .stdout()
+      .command(["mapi", "/tags/beta", "-f", "tag[color]=x", "--describe"])
+      .catch(/The API spec has no operation for POST \/tags\/beta/)
+      .it("describes the method a body implies");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .command(["mapi", "/tags", "--refresh"])
+      .exit(2)
+      .it("needs --describe for --refresh");
 
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
