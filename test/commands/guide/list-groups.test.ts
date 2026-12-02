@@ -11,7 +11,7 @@ const whoami = {
   service_token_name: "My cool token",
 };
 
-describe("commands/guide-group/list", () => {
+describe("commands/guide/list-groups", () => {
   const emptyList = {
     entries: [],
     page_info: { after: null, before: null, page_size: 0 },
@@ -34,7 +34,7 @@ describe("commands/guide-group/list", () => {
         ),
       )
       .stdout()
-      .command(["guide-group list"])
+      .command(["guide list-groups"])
       .it("calls apiV1 listGuideGroups and renders the group", (ctx) => {
         sinon.assert.calledWith(
           KnockApiV1.prototype.listGuideGroups as any,
@@ -62,7 +62,7 @@ describe("commands/guide-group/list", () => {
       )
       .stdout()
       .command([
-        "guide-group list",
+        "guide list-groups",
         "--environment",
         "development",
         "--branch",
@@ -93,7 +93,7 @@ describe("commands/guide-group/list", () => {
         stub.resolves(factory.resp({ data: emptyList })),
       )
       .stdout()
-      .command(["guide-group list", "--json"])
+      .command(["guide list-groups", "--json"])
       .it("prints the response as JSON", (ctx) => {
         expect(JSON.parse(ctx.stdout)).to.deep.equal(emptyList);
       });

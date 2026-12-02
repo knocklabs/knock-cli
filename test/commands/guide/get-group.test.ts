@@ -11,11 +11,11 @@ const whoami = {
   service_token_name: "My cool token",
 };
 
-describe("commands/guide-group/get", () => {
+describe("commands/guide/get-group", () => {
   describe("given no guide group key arg", () => {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
-      .command(["guide-group get"])
+      .command(["guide get-group"])
       .exit(2)
       .it("exits with status 2");
   });
@@ -30,7 +30,7 @@ describe("commands/guide-group/get", () => {
         stub.resolves(factory.resp({ data: factory.guideGroup() })),
       )
       .stdout()
-      .command(["guide-group get", "default", "--environment", "staging"])
+      .command(["guide get-group", "default", "--environment", "staging"])
       .it("calls apiV1 getGuideGroup and renders the sequence", (ctx) => {
         sinon.assert.calledWith(
           KnockApiV1.prototype.getGuideGroup as any,
@@ -70,7 +70,7 @@ describe("commands/guide-group/get", () => {
         ),
       )
       .stdout()
-      .command(["guide-group get", "default"])
+      .command(["guide get-group", "default"])
       .it("renders placeholders", (ctx) => {
         expect(ctx.stdout).to.contain("No wait");
       });
@@ -97,7 +97,7 @@ describe("commands/guide-group/get", () => {
         ),
       )
       .stdout()
-      .command(["guide-group get", "other"])
+      .command(["guide get-group", "other"])
       .catch((error) =>
         expect(error.message).to.contain(
           "The resource you requested does not exist",
