@@ -9,6 +9,7 @@ import {
   SCHEMA_ITEM_TYPES,
   SchemaData,
   SchemaFileContext,
+  SchemaFileDataContext,
   SchemaItemType,
 } from "./types";
 
@@ -158,3 +159,33 @@ export const prepareSchemaForPush = (
   item_type: itemType,
   item_id: itemType === "object" ? collection : null,
 });
+
+/*
+ * Checks that a schema file's declared item_type (and item_id, for an object
+ * schema) agree with its file path, which determines where it is pushed. A
+ * file that disagrees is ambiguous, so error instead of silently
+ * reinterpreting it.
+ */
+export const validateSchemaFileTarget = (
+  schema: SchemaFileDataContext,
+): SchemaFileDataContext => {
+  const itemType = validateSchemaItemType(schema.content.item_type);
+
+  if (itemType !== schema.itemType) {
+    throw new Error(
+      `Schema file declares item_type \`${itemType}\` but its file path implies \`${schema.itemType}\``,
+    );
+  }
+
+  if (
+    itemType === "object" &&
+    schema.content.item_id &&
+    schema.content.item_id !== schema.collection
+  ) {
+    throw new Error(
+      `Schema file declares item_id \`${schema.content.item_id}\` but its file path implies \`${schema.collection}\``,
+    );
+  }
+
+  return { ...schema, content: { ...schema.content, item_type: itemType } };
+};

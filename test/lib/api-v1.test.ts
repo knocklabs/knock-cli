@@ -359,7 +359,7 @@ describe("lib/api-v1", () => {
       };
       const schema = {
         item_type: "object" as const,
-        collection: "accounts",
+        item_id: "accounts",
         properties: [{ key: "plan", type: "string" }],
       };
       await apiV1.upsertSchema(

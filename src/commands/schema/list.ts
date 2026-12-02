@@ -31,13 +31,29 @@ its parent environment.
     const { flags } = this.props;
     const itemType = flags["item-type"] as Schema.SchemaItemType | undefined;
 
-    const resp = await withSpinner<ApiV1.ListSchemaResp>(() =>
-      this.apiV1.listSchemas(this.props, { itemType }),
-    );
+    // The API returns every schema in one page today. Follow page_info.after
+    // anyway, like `schema pull --all`, so a paginated response isn't cut off.
+    const entries: Schema.SchemaData[] = [];
+    let after: string | undefined;
 
-    if (flags.json) return resp.data;
+    do {
+      // eslint-disable-next-line no-await-in-loop
+      const resp = await withSpinner<ApiV1.ListSchemaResp>(() =>
+        this.apiV1.listSchemas(this.props, { itemType, after }),
+      );
 
-    this.render(resp.data);
+      entries.push(...(resp.data.entries ?? []));
+      after = resp.data.page_info?.after ?? undefined;
+    } while (after);
+
+    const data: ApiV1.ListSchemaResp = {
+      entries,
+      page_info: { after: null, before: null, page_size: entries.length },
+    };
+
+    if (flags.json) return data;
+
+    this.render(data);
   }
 
   render(data: ApiV1.ListSchemaResp): void {

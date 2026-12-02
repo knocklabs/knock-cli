@@ -232,4 +232,81 @@ describe("commands/schema/validate", () => {
         expect(result.required_permissions).to.eql(["item_schemas:edit"]);
       });
   });
+
+  describe("given a single file whose item_type disagrees with its path", () => {
+    setupWithValidateStub()
+      .do(() =>
+        fs.outputJsonSync(path.resolve(sandboxDir, "schemas", "user.json"), {
+          ...userSchema,
+          item_type: "tenant",
+        }),
+      )
+      .stdout()
+      .command(["schema validate", "user"])
+      .catch((error) =>
+        expect(error.message).to.contain(
+          "Schema file declares item_type `tenant` but its file path implies `user`",
+        ),
+      )
+      .it("errors like --all does, without calling the API", () => {
+        sinon.assert.notCalled(
+          KnockApiV1.prototype.validateSchema as sinon.SinonStub,
+        );
+      });
+  });
+
+  describe("given a 2xx response with valid: false", () => {
+    setupWithValidateStub((stub) =>
+      stub.resolves(
+        factory.resp({
+          data: {
+            valid: false,
+            errors: [{ field: "properties[0].type", message: "unknown type" }],
+          },
+        }),
+      ),
+    )
+      .do(writeUserSchema)
+      .stdout()
+      .command(["schema validate", "user"])
+      .catch((error) => {
+        expect(error.message).to.contain("Schema is invalid");
+        expect(error.message).to.contain("unknown type");
+      })
+      .it("shows the returned errors");
+  });
+
+  describe("given a 422 for one file then a 403 for the next", () => {
+    setupWithValidateStub((stub) =>
+      stub
+        .onFirstCall()
+        .resolves(
+          factory.resp({
+            status: 422,
+            data: {
+              message: "One or more parameters supplied were invalid",
+              errors: ["duplicate property key: plan"],
+            },
+          }),
+        )
+        .onSecondCall()
+        .resolves(
+          factory.resp({
+            status: 403,
+            data: { message: "Insufficient permissions" },
+          }),
+        ),
+    )
+      .do(() => {
+        writeUserSchema();
+        writeObjectSchema();
+      })
+      .stdout()
+      .command(["schema validate", "--all"])
+      .catch((error) => {
+        expect(error.message).to.contain("duplicate property key: plan");
+        expect(error.message).to.contain("Insufficient permissions");
+      })
+      .it("keeps the earlier error");
+  });
 });

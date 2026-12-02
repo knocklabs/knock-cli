@@ -1,8 +1,15 @@
 import { Args, Flags } from "@oclif/core";
 
+import { ValidateSchemaResp } from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
 import { formatCommandScope } from "@/lib/helpers/command";
-import { formatErrors, SourceError } from "@/lib/helpers/error";
+import {
+  formatError,
+  formatErrors,
+  InputError,
+  JsonDataError,
+  SourceError,
+} from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
@@ -125,7 +132,22 @@ file matches the environment's current schema.
       this.error(formatErrors(readErrors, { prependBy: "\n\n" }));
     }
 
-    return { ...schemaFileCtx, content: schema! };
+    try {
+      return Schema.validateSchemaFileTarget({
+        ...schemaFileCtx,
+        content: schema!,
+      });
+    } catch (error) {
+      return this.error(
+        formatError(
+          new SourceError(
+            (error as Error).message,
+            schemaFileCtx.abspath,
+            "ReadError",
+          ),
+        ),
+      );
+    }
   }
 
   private async readAllSchemas(): Promise<Schema.SchemaFileDataContext[]> {
@@ -177,14 +199,16 @@ file matches the environment's current schema.
       }
 
       const error = new SourceError(
-        formatErrorRespMessage(resp),
+        isSuccessResp(resp)
+          ? formatInvalidRespMessage(resp.data)
+          : formatErrorRespMessage(resp),
         schema.abspath,
         "ApiError",
       );
 
       // A 401/403 applies to every file, so stop instead of repeating it.
       if (resp.status === 401 || resp.status === 403) {
-        return [results, [error]];
+        return [results, [...errors, error]];
       }
 
       errors.push(error);
@@ -199,3 +223,17 @@ file matches the environment's current schema.
       : Schema.resolveSchemasDir(this.projectConfig, this.runContext.cwd);
   }
 }
+
+// The endpoint reports problems as an error response today, but a 2xx with
+// `valid: false` should still show its errors rather than an empty message.
+const formatInvalidRespMessage = (data: ValidateSchemaResp): string => {
+  const errors = (data.errors ?? []).map((e: InputError | string) =>
+    typeof e === "string"
+      ? new JsonDataError(e, "")
+      : new JsonDataError(e.message, e.field),
+  );
+
+  return errors.length > 0
+    ? "Schema is invalid\n\n" + formatErrors(errors, { indentBy: 2 })
+    : "Schema is invalid";
+};

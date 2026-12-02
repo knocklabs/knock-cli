@@ -46,6 +46,7 @@ export default class SchemaGet extends BaseCommand<typeof SchemaGet> {
   }
 
   render(schema: Schema.SchemaData): void {
+    const properties = schema.properties ?? [];
     const label =
       schema.item_type === "object"
         ? `object \`${schema.item_id}\``
@@ -53,10 +54,10 @@ export default class SchemaGet extends BaseCommand<typeof SchemaGet> {
 
     const scope = formatCommandScope(this.props.flags);
     this.log(
-      `‣ Showing ${label} schema with ${schema.properties.length} properties in ${scope}\n`,
+      `‣ Showing ${label} schema with ${properties.length} properties in ${scope}\n`,
     );
 
-    ux.table(schema.properties, {
+    ux.table(properties, {
       key: {
         header: "Key",
       },

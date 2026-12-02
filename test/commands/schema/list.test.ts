@@ -41,7 +41,7 @@ describe("commands/schema/list", () => {
         sinon.assert.calledWith(
           KnockApiV1.prototype.listSchemas as sinon.SinonStub,
           sinon.match.any,
-          { itemType: undefined },
+          { itemType: undefined, after: undefined },
         );
       });
   });
@@ -54,7 +54,7 @@ describe("commands/schema/list", () => {
         sinon.assert.calledWith(
           KnockApiV1.prototype.listSchemas as sinon.SinonStub,
           sinon.match.any,
-          { itemType: "object" },
+          { itemType: "object", after: undefined },
         );
       });
   });
@@ -95,6 +95,40 @@ describe("commands/schema/list", () => {
       .stdout()
       .command(["schema list", "--json"])
       .it("prints the API response as JSON", (ctx) => {
+        expect(JSON.parse(ctx.stdout).entries).to.eql(schemas);
+      });
+  });
+
+  describe("given a paginated response", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "listSchemas", (stub) =>
+        stub
+          .onFirstCall()
+          .resolves(
+            factory.resp({
+              data: {
+                entries: [schemas[0]],
+                page_info: factory.pageInfo({ after: "cursor-1" }),
+              },
+            }),
+          )
+          .onSecondCall()
+          .resolves(
+            factory.resp({
+              data: { entries: [schemas[1]], page_info: factory.pageInfo() },
+            }),
+          ),
+      )
+      .stdout()
+      .command(["schema list", "--json"])
+      .it("follows page_info.after until the last page", (ctx) => {
+        const stub = KnockApiV1.prototype.listSchemas as sinon.SinonStub;
+        sinon.assert.calledTwice(stub);
+        sinon.assert.calledWith(stub.secondCall, sinon.match.any, {
+          itemType: undefined,
+          after: "cursor-1",
+        });
         expect(JSON.parse(ctx.stdout).entries).to.eql(schemas);
       });
   });

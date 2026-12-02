@@ -139,4 +139,17 @@ describe("commands/schema/get", () => {
       )
       .it("shows the API error");
   });
+
+  describe("given a schema with no properties array", () => {
+    setupWithGetStub({
+      data: {
+        schema: { item_type: "object", item_id: "accounts", properties: null },
+      },
+    })
+      .stdout()
+      .command(["schema get", "object", "--collection", "accounts"])
+      .it("renders an empty schema", (ctx) => {
+        expect(ctx.stdout).to.contain("with 0 properties");
+      });
+  });
 });

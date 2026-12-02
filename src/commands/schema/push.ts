@@ -67,9 +67,31 @@ export default class SchemaPush extends BaseCommand<typeof SchemaPush> {
       this.error(formatErrors(readErrors, { prependBy: "\n\n" }));
     }
 
+    let target: Schema.SchemaFileDataContext;
+    try {
+      target = Schema.validateSchemaFileTarget({
+        ...schemaFileCtx,
+        content: schema!,
+      });
+    } catch (error) {
+      return this.error(
+        formatError(
+          new SourceError(
+            (error as Error).message,
+            schemaFileCtx.abspath,
+            "ReadError",
+          ),
+        ),
+      );
+    }
+
     await this.pushSchema({
-      ...schemaFileCtx,
-      content: Schema.prepareSchemaForPush(schema!, itemType, collection),
+      ...target,
+      content: Schema.prepareSchemaForPush(
+        target.content,
+        itemType,
+        collection,
+      ),
     });
 
     const scope = formatCommandScope(flags);
