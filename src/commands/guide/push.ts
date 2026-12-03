@@ -1,4 +1,4 @@
-import { Args, Flags, ux } from "@oclif/core";
+import { Args, Flags } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { formatCommandScope } from "@/lib/helpers/command";
@@ -179,69 +179,30 @@ export default class GuidePush extends BaseCommand<typeof GuidePush> {
 
     spinner.start(`‣ Pushing guide groups`);
 
-    const remoteByKey: Record<string, GuideGroup.GuideGroupData> = {};
-    const lines: string[] = [];
-    const warnings: string[] = [];
+    const pushed: GuideGroup.GuideGroupData[] = [];
 
+    // Send each guide group as written, and let the API check that every
+    // guide it names exists in the target.
     for (const [key, content] of Object.entries(file)) {
       // eslint-disable-next-line no-await-in-loop
-      const remoteResp = await this.apiV1.getGuideGroup({
-        ...props,
-        args: { guideGroupKey: key },
-      });
-      if (!isSuccessResp(remoteResp)) {
-        this.failGuideGroup(key, formatErrorRespMessage(remoteResp), filePath);
-      }
-
-      const { input, skippedKeys } = GuideGroup.reconcileWithRemote(
+      const resp = await this.apiV1.updateGuideGroup(
+        props,
+        key,
         GuideGroup.toGuideGroupInput(content),
-        remoteResp.data,
       );
-
-      if (skippedKeys.length > 0 && !input.display_sequence) {
-        warnings.push(
-          `None of the guides in guide group \`${key}\` are in ${formatCommandScope(
-            flags,
-          )}, so its display sequence was not pushed.`,
-        );
-      } else if (skippedKeys.length > 0) {
-        warnings.push(
-          `Skipped guides in guide group \`${key}\` that aren't in ${formatCommandScope(
-            flags,
-          )} (archived, or not there yet): ${skippedKeys.join(", ")}.`,
-        );
-      }
-
-      if (GuideGroup.isUnchangedFromRemote(input, remoteResp.data)) {
-        remoteByKey[key] = remoteResp.data;
-        lines.push(`${key} (unchanged)`);
-        continue;
-      }
-
-      // eslint-disable-next-line no-await-in-loop
-      const resp = await this.apiV1.updateGuideGroup(props, key, input);
       if (!isSuccessResp(resp)) {
         this.failGuideGroup(key, formatErrorRespMessage(resp), filePath);
       }
 
-      remoteByKey[key] = resp.data.guide_group;
-      lines.push(key);
+      pushed.push(resp.data.guide_group);
     }
 
-    // The file can be pushed to several environments, so keep the guide keys
-    // that this one doesn't have yet. Otherwise, write back what Knock holds.
-    if (warnings.length === 0 && Object.keys(remoteByKey).length > 0) {
-      await GuideGroup.writeGuideGroupsFile(
-        guidesDirPath,
-        Object.values(remoteByKey),
-      );
+    // Write back what Knock holds, as guide push does for guides.
+    if (pushed.length > 0) {
+      await GuideGroup.writeGuideGroupsFile(guidesDirPath, pushed);
     }
 
     spinner.stop();
-
-    for (const warning of warnings) {
-      ux.warn(`${warning} ${GuideGroup.GUIDE_GROUPS_JSON} was left as it is.`);
-    }
 
     // Guide group changes are live once pushed, so say so when the guides in
     // the same run were committed.
@@ -251,9 +212,9 @@ export default class GuidePush extends BaseCommand<typeof GuidePush> {
 
     this.log(
       `‣ Successfully pushed ${
-        lines.length
+        pushed.length
       } guide group(s) to ${formatCommandScope(flags)}:\n` +
-        indentString(lines.join("\n"), 4) +
+        indentString(pushed.map((group) => group.key).join("\n"), 4) +
         note,
     );
   }

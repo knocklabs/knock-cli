@@ -1,5 +1,3 @@
-import { isEqual, omit } from "lodash";
-
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 
 import {
@@ -131,73 +129,3 @@ export const toGuideGroupInput = (content: AnyObj): GuideGroupInput => {
 
   return input;
 };
-
-/*
- * Drops display sequence keys that don't name a guide in the remote group.
- * The remote sequence lists every guide in the environment that isn't
- * archived, so a dropped key is a guide that was archived, or that hasn't
- * reached this environment yet (for example, not yet promoted). Pushing it
- * would fail the whole update.
- */
-export const reconcileWithRemote = (
-  input: GuideGroupInput,
-  remote: GuideGroupData,
-): { input: GuideGroupInput; skippedKeys: string[] } => {
-  if (!input.display_sequence) return { input, skippedKeys: [] };
-
-  const remoteKeys = new Set([
-    ...remote.display_sequence.unthrottled,
-    ...remote.display_sequence.throttled,
-  ]);
-
-  const { unthrottled, throttled } = input.display_sequence;
-  const skippedKeys = [...unthrottled, ...throttled].filter(
-    (key) => !remoteKeys.has(key),
-  );
-
-  if (skippedKeys.length === 0) return { input, skippedKeys };
-
-  const sequence = {
-    unthrottled: unthrottled.filter((key) => remoteKeys.has(key)),
-    throttled: throttled.filter((key) => remoteKeys.has(key)),
-  };
-
-  // With no keys left, an empty sequence would move every remote guide to the
-  // back as throttled. Leave the remote order as it is instead.
-  if (sequence.unthrottled.length === 0 && sequence.throttled.length === 0) {
-    return { input: omit(input, ["display_sequence"]), skippedKeys };
-  }
-
-  return { input: { ...input, display_sequence: sequence }, skippedKeys };
-};
-
-/*
- * Keeps only the given guide keys in a guide group's display sequence. Used on
- * pull, so groups.json doesn't name guides that weren't pulled.
- */
-export const withOnlyGuideKeys = (
-  guideGroup: GuideGroupData,
-  guideKeys: string[],
-): GuideGroupData => {
-  const keys = new Set(guideKeys);
-  const { unthrottled, throttled } = guideGroup.display_sequence;
-
-  return {
-    ...guideGroup,
-    display_sequence: {
-      unthrottled: unthrottled.filter((key) => keys.has(key)),
-      throttled: throttled.filter((key) => keys.has(key)),
-    },
-  };
-};
-
-/*
- * Whether sending the given payload would leave the remote group as it is.
- */
-export const isUnchangedFromRemote = (
-  input: GuideGroupInput,
-  remote: GuideGroupData,
-): boolean =>
-  (["display_interval", "preview_url", "display_sequence"] as const).every(
-    (field) => !(field in input) || isEqual(input[field], remote[field]),
-  );

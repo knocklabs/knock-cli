@@ -58,6 +58,29 @@ const setupPull = (
       stub.resolves(groupsResp),
     );
 
+const setupPush = (
+  updateResp = factory.resp({
+    data: {
+      guide_group: factory.guideGroup({
+        display_interval: { unit: "minutes", value: 30 },
+      }),
+    },
+  }),
+) =>
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(GuideValidate, "validateAll", (stub) => stub.resolves([]))
+    .stub(KnockApiV1.prototype, "upsertGuide", (stub) =>
+      stub.resolves(
+        factory.resp({
+          data: { guide: { ...factory.guide(), __annotation: null } },
+        }),
+      ),
+    )
+    .stub(KnockApiV1.prototype, "updateGuideGroup", (stub) =>
+      stub.resolves(updateResp),
+    );
+
 describe("guide groups in commands/guide pull and push", () => {
   // Load the CLI before tests change cwd, so oclif keeps using src/.
   before(async () => {
@@ -122,73 +145,19 @@ describe("guide groups in commands/guide pull and push", () => {
         fs.outputJsonSync(groupsPath, pulledGroups);
       });
 
-      setupPull(errorResp(403, "Not allowed to read guide groups"))
+      setupPull(errorResp(403, "Not allowed to read guides"))
         .stdout()
-        .stderr()
         .command(["guide pull", "--all", "--guides-dir", "guides", "--force"])
-        .it("still pulls the guides, warns, and keeps groups.json", (ctx) => {
-          expect(ctx.stderr).to.contain("Not allowed to read guide groups");
+        .catch((error) =>
+          expect(error.message).to.contain("Not allowed to read guides"),
+        )
+        .it("errors before writing anything", () => {
           expect(fs.readJsonSync(groupsPath)).to.deep.equal(pulledGroups);
-          expect(
-            fs.pathExistsSync(
-              path.resolve(guidesDir, "welcome-modal", GUIDE_JSON),
-            ),
-          ).to.equal(true);
-        });
-    });
-
-    describe("with --hide-uncommitted-changes", () => {
-      setupPull()
-        .stdout()
-        .command([
-          "guide pull",
-          "--all",
-          "--guides-dir",
-          "guides",
-          "--hide-uncommitted-changes",
-          "--force",
-        ])
-        .it("lists only the pulled guides in groups.json", () => {
-          expect(
-            fs.readJsonSync(groupsPath).default.display_sequence,
-          ).to.deep.equal({
-            unthrottled: ["welcome-modal"],
-            throttled: [],
-          });
         });
     });
   });
 
   describe("guide push", () => {
-    const remote = factory.guideGroup();
-
-    const setup = (
-      getResp = factory.resp({ data: remote }),
-      updateResp = factory.resp({
-        data: {
-          guide_group: factory.guideGroup({
-            display_interval: { unit: "minutes", value: 30 },
-          }),
-        },
-      }),
-    ) =>
-      test
-        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
-        .stub(GuideValidate, "validateAll", (stub) => stub.resolves([]))
-        .stub(KnockApiV1.prototype, "upsertGuide", (stub) =>
-          stub.resolves(
-            factory.resp({
-              data: { guide: { ...factory.guide(), __annotation: null } },
-            }),
-          ),
-        )
-        .stub(KnockApiV1.prototype, "getGuideGroup", (stub) =>
-          stub.resolves(getResp),
-        )
-        .stub(KnockApiV1.prototype, "updateGuideGroup", (stub) =>
-          stub.resolves(updateResp),
-        );
-
     const changedGroups = {
       default: {
         ...pulledGroups.default,
@@ -207,7 +176,7 @@ describe("guide groups in commands/guide pull and push", () => {
         fs.outputJsonSync(groupsPath, changedGroups);
       });
 
-      setup()
+      setupPush()
         .stdout()
         .command([
           "guide push",
@@ -236,28 +205,6 @@ describe("guide groups in commands/guide pull and push", () => {
         });
     });
 
-    describe("with --all and a groups.json that matches Knock", () => {
-      beforeEach(() => {
-        fs.outputJsonSync(
-          path.resolve(guidesDir, "welcome-modal", GUIDE_JSON),
-          {
-            name: "Welcome",
-          },
-        );
-        fs.outputJsonSync(groupsPath, pulledGroups);
-      });
-
-      setup()
-        .stdout()
-        .command(["guide push", "--all", "--guides-dir", "guides"])
-        .it("sends no guide group update", (ctx) => {
-          sinon.assert.notCalled(
-            KnockApiV1.prototype.updateGuideGroup as sinon.SinonStub,
-          );
-          expect(ctx.stdout).to.contain("default (unchanged)");
-        });
-    });
-
     describe("with --all and no groups.json", () => {
       beforeEach(() => {
         fs.outputJsonSync(
@@ -268,12 +215,12 @@ describe("guide groups in commands/guide pull and push", () => {
         );
       });
 
-      setup()
+      setupPush()
         .stdout()
         .command(["guide push", "--all", "--guides-dir", "guides"])
         .it("pushes only the guides", () => {
           sinon.assert.notCalled(
-            KnockApiV1.prototype.getGuideGroup as sinon.SinonStub,
+            KnockApiV1.prototype.updateGuideGroup as sinon.SinonStub,
           );
         });
     });
@@ -289,19 +236,19 @@ describe("guide groups in commands/guide pull and push", () => {
         fs.outputJsonSync(groupsPath, changedGroups);
       });
 
-      setup()
+      setupPush()
         .stdout()
         .do(() => process.chdir(guidesDir))
         .command(["guide push", "welcome-modal"])
         .it("leaves guide groups alone", () => {
           sinon.assert.notCalled(
-            KnockApiV1.prototype.getGuideGroup as sinon.SinonStub,
+            KnockApiV1.prototype.updateGuideGroup as sinon.SinonStub,
           );
         });
     });
 
     describe("with --groups-only", () => {
-      const fileWithExtraKeys = {
+      const file = {
         default: {
           display_sequence: {
             unthrottled: ["welcome-modal", "not-promoted"],
@@ -311,12 +258,11 @@ describe("guide groups in commands/guide pull and push", () => {
       };
 
       beforeEach(() => {
-        fs.outputJsonSync(groupsPath, fileWithExtraKeys);
+        fs.outputJsonSync(groupsPath, file);
       });
 
-      setup()
+      setupPush()
         .stdout()
-        .stderr()
         .command([
           "guide push",
           "--all",
@@ -327,8 +273,8 @@ describe("guide groups in commands/guide pull and push", () => {
           "production",
         ])
         .it(
-          "skips the guides, drops unknown keys with a warning, and keeps the file",
-          (ctx) => {
+          "skips the guides, sends groups.json as written, and writes back the result",
+          () => {
             sinon.assert.notCalled(
               KnockApiV1.prototype.upsertGuide as sinon.SinonStub,
             );
@@ -336,17 +282,14 @@ describe("guide groups in commands/guide pull and push", () => {
               KnockApiV1.prototype.updateGuideGroup as sinon.SinonStub,
               sinon.match(({ flags }) => flags.environment === "production"),
               "default",
-              {
-                display_sequence: {
-                  unthrottled: ["welcome-modal"],
-                  throttled: ["changelog-banner", "onboarding-tour"],
-                },
+              file.default,
+            );
+            expect(fs.readJsonSync(groupsPath)).to.deep.equal({
+              default: {
+                ...pulledGroups.default,
+                display_interval: { unit: "minutes", value: 30 },
               },
-            );
-            expect(ctx.stderr).to.contain("not-promoted");
-            expect(fs.readJsonSync(groupsPath)).to.deep.equal(
-              fileWithExtraKeys,
-            );
+            });
           },
         );
     });
@@ -354,7 +297,7 @@ describe("guide groups in commands/guide pull and push", () => {
     describe("with --groups-only and no groups.json", () => {
       beforeEach(() => fs.ensureDirSync(guidesDir));
 
-      setup()
+      setupPush()
         .stdout()
         .command([
           "guide push",
@@ -370,7 +313,7 @@ describe("guide groups in commands/guide pull and push", () => {
     });
 
     describe("with --groups-only but no --all", () => {
-      setup()
+      setupPush()
         .stdout()
         .command(["guide push", "--groups-only"])
         .exit(2)
@@ -378,7 +321,7 @@ describe("guide groups in commands/guide pull and push", () => {
     });
 
     describe("with --groups-only and --commit", () => {
-      setup()
+      setupPush()
         .stdout()
         .command(["guide push", "--all", "--groups-only", "--commit"])
         .exit(2)
@@ -394,7 +337,7 @@ describe("guide groups in commands/guide pull and push", () => {
         fs.outputJsonSync(groupsPath, changedGroups);
       });
 
-      setup()
+      setupPush()
         .stdout()
         .command(["guide push", "--all", "--guides-dir", "guides", "--commit"])
         .it("says guide group changes are not committed", (ctx) => {
@@ -407,7 +350,7 @@ describe("guide groups in commands/guide pull and push", () => {
     describe("with an empty groups.json", () => {
       beforeEach(() => fs.outputJsonSync(groupsPath, {}));
 
-      setup()
+      setupPush()
         .stdout()
         .command([
           "guide push",
@@ -418,41 +361,6 @@ describe("guide groups in commands/guide pull and push", () => {
         ])
         .it("keeps the file", () => {
           expect(fs.readJsonSync(groupsPath)).to.deep.equal({});
-        });
-    });
-
-    describe("when none of the guides in groups.json are in the environment", () => {
-      const file = {
-        default: {
-          display_interval: { unit: "minutes", value: 30 },
-          display_sequence: {
-            unthrottled: ["other-a"],
-            throttled: ["other-b"],
-          },
-        },
-      };
-
-      beforeEach(() => fs.outputJsonSync(groupsPath, file));
-
-      setup()
-        .stdout()
-        .stderr()
-        .command([
-          "guide push",
-          "--all",
-          "--groups-only",
-          "--guides-dir",
-          "guides",
-        ])
-        .it("pushes the other fields and leaves the order alone", (ctx) => {
-          sinon.assert.calledWith(
-            KnockApiV1.prototype.updateGuideGroup as sinon.SinonStub,
-            sinon.match.any,
-            "default",
-            { display_interval: { unit: "minutes", value: 30 } },
-          );
-          expect(ctx.stderr).to.contain("display sequence was not pushed");
-          expect(fs.readJsonSync(groupsPath)).to.deep.equal(file);
         });
     });
 
@@ -471,7 +379,7 @@ describe("guide groups in commands/guide pull and push", () => {
         });
       });
 
-      setup()
+      setupPush()
         .stdout()
         .command(["guide push", "--all", "--guides-dir", "guides"])
         .catch((error) => {
@@ -490,7 +398,7 @@ describe("guide groups in commands/guide pull and push", () => {
         fs.outputJsonSync(groupsPath, changedGroups);
       });
 
-      setup(undefined, errorResp(422, "must be an http or https URL"))
+      setupPush(errorResp(422, "must be an http or https URL"))
         .stdout()
         .command([
           "guide push",

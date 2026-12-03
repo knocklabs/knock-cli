@@ -1,7 +1,6 @@
 import * as path from "node:path";
 
 import { Args, Flags, ux } from "@oclif/core";
-import * as fs from "fs-extra";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
@@ -120,48 +119,15 @@ export default class GuidePull extends BaseCommand<typeof GuidePull> {
     spinner.start(`‣ Loading`);
 
     const guides = await this.listAllGuides();
-    const [guideGroups, guideGroupsError] = await this.listAllGuideGroups();
-
-    // Writing the guides prunes anything in the directory that isn't a guide,
-    // so keep the current groups.json if guide groups couldn't be listed.
-    const groupsJsonPath = GuideGroup.guideGroupsJsonPath(targetDirCtx.abspath);
-    const keptGroupsJson =
-      !guideGroups && (await fs.pathExists(groupsJsonPath))
-        ? await fs.readFile(groupsJsonPath)
-        : undefined;
+    const guideGroups = await this.listAllGuideGroups();
 
     await Guide.writeGuidesIndexDir(targetDirCtx, guides, {
       withSchema: true,
     });
-
-    if (guideGroups) {
-      // With uncommitted changes hidden, some guides may not have been pulled.
-      const pulledGuideGroups = flags["hide-uncommitted-changes"]
-        ? guideGroups.map((group) =>
-            GuideGroup.withOnlyGuideKeys(
-              group,
-              guides.map((guide) => guide.key),
-            ),
-          )
-        : guideGroups;
-
-      await GuideGroup.writeGuideGroupsFile(
-        targetDirCtx.abspath,
-        pulledGuideGroups,
-      );
-    } else if (keptGroupsJson) {
-      await fs.outputFile(groupsJsonPath, keptGroupsJson);
-    }
-
+    // Write groups.json after the guides, since writing the guides prunes
+    // anything in the directory that isn't a guide.
+    await GuideGroup.writeGuideGroupsFile(targetDirCtx.abspath, guideGroups);
     spinner.stop();
-
-    // Guide groups need their own access, so a failure there doesn't stop the
-    // guides from being pulled.
-    if (guideGroupsError) {
-      ux.warn(
-        `Couldn't pull guide groups: ${guideGroupsError} ${GuideGroup.GUIDE_GROUPS_JSON} was left as it is.`,
-      );
-    }
 
     const action = targetDirCtx.exists ? "updated" : "created";
     const scope = formatCommandScope(flags);
@@ -171,14 +137,15 @@ export default class GuidePull extends BaseCommand<typeof GuidePull> {
   }
 
   // Each environment has a single guide group, so the list is not paginated.
-  async listAllGuideGroups(): Promise<
-    [GuideGroup.GuideGroupData[], undefined] | [undefined, string]
-  > {
+  async listAllGuideGroups(): Promise<GuideGroup.GuideGroupData[]> {
     const resp = await this.apiV1.listGuideGroups(this.props);
 
-    return isSuccessResp(resp)
-      ? [resp.data.entries, undefined]
-      : [undefined, formatErrorRespMessage(resp)];
+    if (!isSuccessResp(resp)) {
+      spinner.stop();
+      return ux.error(new ApiError(formatErrorRespMessage(resp), resp.status));
+    }
+
+    return resp.data.entries;
   }
 
   async listAllGuides(

@@ -4,8 +4,6 @@ import { factory } from "@/../test/support";
 import {
   buildGuideGroupsFile,
   formatDisplayInterval,
-  isUnchangedFromRemote,
-  reconcileWithRemote,
   toGuideGroupInput,
   validateGuideGroupContent,
 } from "@/lib/marshal/guide-group";
@@ -90,70 +88,6 @@ describe("lib/marshal/guide-group", () => {
           display_sequence: { unthrottled: ["a", "b"], throttled: ["b", "a"] },
         }),
       ).to.deep.equal(['"display_sequence" lists guides more than once: b, a']);
-    });
-  });
-
-  describe("reconcileWithRemote", () => {
-    const remote = factory.guideGroup();
-
-    it("leaves a payload without a display sequence alone", () => {
-      const input = { preview_url: null };
-      expect(reconcileWithRemote(input, remote)).to.deep.equal({
-        input,
-        skippedKeys: [],
-      });
-    });
-
-    it("drops keys the remote group doesn't have, keeping the order", () => {
-      const result = reconcileWithRemote(
-        {
-          display_sequence: {
-            unthrottled: ["gone", "welcome-modal"],
-            throttled: ["changelog-banner", "not-promoted", "onboarding-tour"],
-          },
-        },
-        remote,
-      );
-
-      expect(result.skippedKeys).to.deep.equal(["gone", "not-promoted"]);
-      expect(result.input.display_sequence).to.deep.equal({
-        unthrottled: ["welcome-modal"],
-        throttled: ["changelog-banner", "onboarding-tour"],
-      });
-    });
-  });
-
-  describe("isUnchangedFromRemote", () => {
-    const remote = factory.guideGroup();
-
-    it("is true when every sent field matches", () => {
-      expect(
-        isUnchangedFromRemote(
-          {
-            display_interval: { unit: "hours", value: 1 },
-            display_sequence: remote.display_sequence,
-          },
-          remote,
-        ),
-      ).to.equal(true);
-      expect(isUnchangedFromRemote({}, remote)).to.equal(true);
-    });
-
-    it("is false when the order or a field differs", () => {
-      expect(
-        isUnchangedFromRemote(
-          {
-            display_sequence: {
-              unthrottled: ["welcome-modal"],
-              throttled: ["changelog-banner", "onboarding-tour"],
-            },
-          },
-          remote,
-        ),
-      ).to.equal(false);
-      expect(isUnchangedFromRemote({ preview_url: null }, remote)).to.equal(
-        false,
-      );
     });
   });
 
