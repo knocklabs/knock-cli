@@ -1,4 +1,10 @@
-import { GuideGroupData, GuideGroupDisplayInterval } from "./types";
+import { AnyObj } from "@/lib/helpers/object.isomorphic";
+
+import {
+  GuideGroupData,
+  GuideGroupDisplayInterval,
+  GuideGroupInput,
+} from "./types";
 
 export const formatDisplayInterval = (
   interval: GuideGroupDisplayInterval | null | undefined,
@@ -18,3 +24,108 @@ export const formatGuideKeys = (keys: string[]): string =>
 export const countGuides = (guideGroup: GuideGroupData): number =>
   guideGroup.display_sequence.unthrottled.length +
   guideGroup.display_sequence.throttled.length;
+
+/*
+ * Local file content to request payload
+ */
+
+const DISPLAY_INTERVAL_UNITS = ["minutes", "hours", "days"];
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+
+const validateDisplayInterval = (value: unknown): string | undefined => {
+  if (value === undefined || value === null) return undefined;
+
+  const { unit, value: amount } = (value || {}) as AnyObj;
+  const valid =
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    DISPLAY_INTERVAL_UNITS.includes(unit as string) &&
+    Number.isInteger(amount) &&
+    (amount as number) >= 1;
+
+  return valid
+    ? undefined
+    : `"display_interval" must be null or an object with a "unit" of ${DISPLAY_INTERVAL_UNITS.join(
+        ", ",
+      )} and a whole-number "value" of 1 or more`;
+};
+
+const validatePreviewUrl = (value: unknown): string | undefined =>
+  value === undefined || value === null || typeof value === "string"
+    ? undefined
+    : `"preview_url" must be a string or null`;
+
+const validateDisplaySequence = (value: unknown): string | undefined => {
+  if (value === undefined) return undefined;
+
+  const { unthrottled, throttled } = (value || {}) as AnyObj;
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    Array.isArray(value) ||
+    !isStringArray(unthrottled) ||
+    !isStringArray(throttled)
+  ) {
+    return `"display_sequence" must be an object with "unthrottled" and "throttled" lists of guide keys`;
+  }
+
+  const keys = [...unthrottled, ...throttled];
+  const duplicates = [
+    ...new Set(keys.filter((key, idx) => keys.indexOf(key) !== idx)),
+  ];
+
+  return duplicates.length > 0
+    ? `"display_sequence" lists guides more than once: ${duplicates.join(", ")}`
+    : undefined;
+};
+
+/*
+ * Checks the shape of one guide group entry in groups.json, so a
+ * malformed file fails before anything is sent. The API still checks that each
+ * guide key names a guide in the target environment.
+ */
+export const validateGuideGroupContent = (content: AnyObj): string[] => {
+  const { display_interval, preview_url, display_sequence } = content;
+
+  if (
+    display_interval === undefined &&
+    preview_url === undefined &&
+    display_sequence === undefined
+  ) {
+    return [
+      `Nothing to push: set at least one of "display_interval", "preview_url" or "display_sequence"`,
+    ];
+  }
+
+  return [
+    validateDisplayInterval(display_interval),
+    validatePreviewUrl(preview_url),
+    validateDisplaySequence(display_sequence),
+  ].filter((error): error is string => error !== undefined);
+};
+
+/*
+ * Builds the update payload from local file content. Only the writable fields
+ * present in the file are sent, so a field left out stays as it is in Knock.
+ */
+export const toGuideGroupInput = (content: AnyObj): GuideGroupInput => {
+  const input: GuideGroupInput = {};
+
+  if ("display_interval" in content) {
+    input.display_interval =
+      content.display_interval as GuideGroupInput["display_interval"];
+  }
+
+  if ("preview_url" in content) {
+    input.preview_url = content.preview_url as GuideGroupInput["preview_url"];
+  }
+
+  if ("display_sequence" in content) {
+    input.display_sequence =
+      content.display_sequence as GuideGroupInput["display_sequence"];
+  }
+
+  return input;
+};
