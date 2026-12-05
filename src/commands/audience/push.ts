@@ -93,12 +93,12 @@ export default class AudiencePush extends BaseCommand<typeof AudiencePush> {
             annotate: true,
             commit: flags.commit,
             commit_message: flags["commit-message"],
+            force: flags.force,
             audience: audience.content as {
               name: string;
               type: "static" | "dynamic";
             },
           },
-          { query: flags.force ? { force: true } : undefined },
         );
 
         // Update the audience directory with the successfully pushed audience
