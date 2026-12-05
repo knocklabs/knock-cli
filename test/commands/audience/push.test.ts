@@ -85,14 +85,66 @@ describe("commands/audience/push", () => {
           "default",
           sinon.match({
             annotate: true,
+            force: true,
             audience: sinon.match({
               name: "Default",
               type: "static",
             }),
           }),
+        );
+      });
+
+    // Stubs the HTTP layer instead of upsert, so the query params the API
+    // actually receives are checked.
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(AudienceValidate, "validateAll", (stub) => stub.resolves([]))
+      .stub(KnockMgmt.prototype, "put", (stub) =>
+        stub.resolves({ audience: mockAudienceData }),
+      )
+      .stdout()
+      .command([
+        "audience push",
+        "default",
+        "--environment",
+        "production",
+        "--commit",
+        "-m",
+        "this is a commit",
+        "--force",
+      ])
+      .it("sends environment, commit and force as query params", () => {
+        sinon.assert.calledWith(
+          KnockMgmt.prototype.put as sinon.SinonStub,
+          "/v1/audiences/default",
           sinon.match({
-            query: { force: true },
+            query: sinon.match({
+              environment: "production",
+              annotate: true,
+              commit: true,
+              commit_message: "this is a commit",
+              force: true,
+            }),
+            body: {
+              audience: sinon.match({ name: "Default", type: "static" }),
+            },
           }),
+        );
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(AudienceValidate, "validateAll", (stub) => stub.resolves([]))
+      .stub(KnockMgmt.prototype, "put", (stub) =>
+        stub.resolves({ audience: mockAudienceData }),
+      )
+      .stdout()
+      .command(["audience push", "default", "--environment", "production"])
+      .it("sends the environment as a query param without --force", () => {
+        sinon.assert.calledWith(
+          KnockMgmt.prototype.put as sinon.SinonStub,
+          "/v1/audiences/default",
+          sinon.match({ query: sinon.match({ environment: "production" }) }),
         );
       });
 
