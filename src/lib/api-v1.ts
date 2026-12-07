@@ -1254,9 +1254,9 @@ export default class ApiV1 {
 
   async rebaseBranch(
     branchSlug: string,
-    environment: string,
+    environment?: string,
   ): Promise<AxiosResponse<Branch>> {
-    const params = { environment };
+    const params = prune({ environment });
 
     return this.put(`/branches/${branchSlug}/rebase`, {}, { params });
   }
