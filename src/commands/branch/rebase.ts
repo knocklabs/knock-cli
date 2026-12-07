@@ -3,13 +3,13 @@ import { Flags } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { CustomArgs } from "@/lib/helpers/arg";
-import { KnockEnv } from "@/lib/helpers/const";
+import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
 
 export default class BranchRebase extends BaseCommand<typeof BranchRebase> {
   static summary =
-    "Rebases a branch onto the development environment, bringing in changes from main while preserving branch commits.";
+    "Rebases a branch onto its parent environment, bringing in changes from the parent while preserving branch commits.";
 
   static enableJsonFlag = true;
 
@@ -21,6 +21,7 @@ export default class BranchRebase extends BaseCommand<typeof BranchRebase> {
   };
 
   static flags = {
+    environment: CustomFlags.environment,
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
     }),
@@ -29,12 +30,12 @@ export default class BranchRebase extends BaseCommand<typeof BranchRebase> {
   async run(): Promise<Branch | void> {
     const { args, flags } = this.props;
 
-    const prompt = `Rebase branch \`${args.slug}\` with main? This updates your branch with the latest changes from main while preserving your branch's commits.`;
+    const prompt = `Rebase branch \`${args.slug}\`? This updates your branch with the latest changes from its parent environment while preserving your branch's commits.`;
     const input = flags.force || (await promptToConfirm(prompt));
     if (!input) return;
 
     const resp = await withSpinner<Branch>(
-      () => this.apiV1.rebaseBranch(args.slug, KnockEnv.Development),
+      () => this.apiV1.rebaseBranch(args.slug, flags.environment),
       { action: "‣ Rebasing branch" },
     );
 
