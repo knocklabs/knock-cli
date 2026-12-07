@@ -6,8 +6,6 @@ import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as sinon from "sinon";
 
-import { KnockEnv } from "@/lib/helpers/const";
-
 describe("commands/branch/delete", () => {
   describe("given confirmation accepted", () => {
     test
@@ -24,7 +22,7 @@ describe("commands/branch/delete", () => {
           sinon.assert.calledWith(
             KnockMgmt.Branches.prototype.delete as any,
             "test-branch",
-            { environment: KnockEnv.Development },
+            {},
           );
           expect(ctx.stdout).to.contain(
             "Successfully deleted branch `test-branch`",
@@ -45,13 +43,34 @@ describe("commands/branch/delete", () => {
           sinon.assert.calledWith(
             KnockMgmt.Branches.prototype.delete as any,
             "test-branch",
-            { environment: KnockEnv.Development },
+            {},
           );
           expect(ctx.stdout).to.contain(
             "Successfully deleted branch `test-branch`",
           );
         },
       );
+  });
+
+  describe("given --environment flag", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Branches.prototype, "delete", (stub) => stub.resolves())
+      .stdout()
+      .command([
+        "branch delete",
+        "test-branch",
+        "--force",
+        "--environment",
+        "staging",
+      ])
+      .it("passes the environment to knockMgmt.delete", () => {
+        sinon.assert.calledWith(
+          KnockMgmt.Branches.prototype.delete as any,
+          "test-branch",
+          { environment: "staging" },
+        );
+      });
   });
 
   describe("given confirmation declined", () => {
@@ -81,7 +100,7 @@ describe("commands/branch/delete", () => {
         sinon.assert.calledWith(
           KnockMgmt.Branches.prototype.delete as any,
           "mixed-case-with-whitespace",
-          { environment: KnockEnv.Development },
+          {},
         );
       });
   });

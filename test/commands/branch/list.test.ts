@@ -4,7 +4,6 @@ import enquirer from "enquirer";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
-import { KnockEnv } from "@/lib/helpers/const";
 
 describe("commands/branch/list", () => {
   const emptyBranchesListResp = {
@@ -21,9 +20,28 @@ describe("commands/branch/list", () => {
       .stdout()
       .command(["branch list"])
       .it("calls knockMgmt.branches.list with correct parameters", () => {
+        sinon.assert.calledWith(KnockMgmt.Branches.prototype.list as any, {});
+      });
+  });
+
+  describe("given --environment flag", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Branches.prototype, "list", (stub) =>
+        stub.resolves({
+          page_info: factory.pageInfo(),
+          entries: [factory.branch({ slug: "branch-1" })],
+        }),
+      )
+      .stdout()
+      .command(["branch list", "--environment", "staging"])
+      .it("passes the environment and names it in the output", (ctx) => {
         sinon.assert.calledWith(KnockMgmt.Branches.prototype.list as any, {
-          environment: KnockEnv.Development,
+          environment: "staging",
         });
+        expect(ctx.stdout).to.contain(
+          "Showing 1 branches off of the `staging` environment",
+        );
       });
   });
 
@@ -45,7 +63,6 @@ describe("commands/branch/list", () => {
       ])
       .it("calls knockMgmt.branches.list with pagination parameters", () => {
         sinon.assert.calledWith(KnockMgmt.Branches.prototype.list as any, {
-          environment: KnockEnv.Development,
           limit: 10,
           after: "xyz",
           before: "abc",
@@ -70,7 +87,7 @@ describe("commands/branch/list", () => {
       .command(["branch list"])
       .it("displays the list of branches", (ctx) => {
         expect(ctx.stdout).to.contain(
-          "Showing 3 branches off of the development environment",
+          "Showing 3 branches off of the account default environment",
         );
         expect(ctx.stdout).to.contain("branch-1");
         expect(ctx.stdout).to.contain("branch-2");
@@ -114,13 +131,10 @@ describe("commands/branch/list", () => {
             sinon.assert.calledTwice(branchesListStub);
 
             // First call without page params
-            sinon.assert.calledWith(branchesListStub.firstCall, {
-              environment: KnockEnv.Development,
-            });
+            sinon.assert.calledWith(branchesListStub.firstCall, {});
 
             // Second call with page params to fetch the next page
             sinon.assert.calledWith(branchesListStub.secondCall, {
-              environment: KnockEnv.Development,
               after: "xyz",
             });
           },
