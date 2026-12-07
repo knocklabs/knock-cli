@@ -2,7 +2,8 @@ import { Flags } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { CustomArgs } from "@/lib/helpers/arg";
-import { KnockEnv } from "@/lib/helpers/const";
+import * as CustomFlags from "@/lib/helpers/flag";
+import { prune } from "@/lib/helpers/object.isomorphic";
 import { withSpinnerV2 } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
 
@@ -17,6 +18,7 @@ export default class BranchDelete extends BaseCommand<typeof BranchDelete> {
   };
 
   static flags = {
+    environment: CustomFlags.environment,
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
     }),
@@ -32,9 +34,10 @@ export default class BranchDelete extends BaseCommand<typeof BranchDelete> {
 
     await withSpinnerV2(
       () =>
-        this.apiV1.mgmtClient.branches.delete(args.slug, {
-          environment: KnockEnv.Development,
-        }),
+        this.apiV1.mgmtClient.branches.delete(
+          args.slug,
+          prune({ environment: flags.environment }),
+        ),
       { action: "‣ Deleting branch" },
     );
 
