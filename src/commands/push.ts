@@ -14,6 +14,7 @@ import {
   BulkPushFlags,
   BulkResourceType,
   RESOURCE_DIR_FLAGS,
+  RESOURCE_FILES,
   RESOURCE_SUBDIRS,
 } from "@/lib/resources";
 
@@ -87,7 +88,10 @@ const runResourcePushCommand = async (
     RESOURCE_SUBDIRS[resourceType],
   );
 
-  const hasResources = await fs.pathExists(subdirPath);
+  const resourceFile = RESOURCE_FILES[resourceType];
+  const hasResources = await fs.pathExists(
+    resourceFile ? path.resolve(subdirPath, resourceFile) : subdirPath,
+  );
 
   if (!hasResources) {
     return;

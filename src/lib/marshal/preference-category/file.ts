@@ -9,7 +9,8 @@ import { DOUBLE_SPACES, readJson } from "@/lib/helpers/json";
 /*
  * Preference categories are a project-level catalog, not tied to an
  * environment. A category has no fields beyond its name, so they live in a
- * single file in the preference categories directory, as an array of names.
+ * single file, by default in the knock directory's config directory, as an
+ * array of names.
  */
 export const PREFERENCE_CATEGORIES_JSON = "preference_categories.json";
 
@@ -34,7 +35,7 @@ export const writePreferenceCategoriesFile = async (
 };
 
 /*
- * Reads and checks preference_categories.json in the directory. Returns
+ * Reads and checks preference_categories.json in the given directory. Returns
  * undefined when there is no file, and a source error when it can't be pushed
  * as it is.
  */

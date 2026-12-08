@@ -882,15 +882,11 @@ describe("commands/push", () => {
             .stub(KnockMgmt.PreferenceCategories.prototype, "upsert")
             .resolves({} as any);
           fs.outputJsonSync(
-            path.resolve(
-              sandboxDir,
-              "preference-categories",
-              "preference_categories.json",
-            ),
+            path.resolve(sandboxDir, "config", "preference_categories.json"),
             ["alerts"],
           );
 
-          fs.outputJsonSync(path.resolve(sandboxDir, "tags", "tags.json"), {
+          fs.outputJsonSync(path.resolve(sandboxDir, "config", "tags.json"), {
             billing: { description: "Billing workflows", color: "#3B82F6" },
           });
           fs.outputJsonSync(
@@ -929,6 +925,40 @@ describe("commands/push", () => {
               );
             },
           );
+      });
+
+      describe("and a config directory without tags.json", () => {
+        let upsertTagStub: sinon.SinonStub;
+
+        beforeEach(() => {
+          sinon.stub(WorkflowValidate, "validateAll").resolves([]);
+          sinon
+            .stub(KnockApiV1.prototype, "upsertWorkflow")
+            .resolves(factory.resp({ data: { workflow: mockWorkflowData } }));
+          upsertTagStub = sinon.stub(KnockMgmt.Tags.prototype, "upsert");
+
+          fs.outputJsonSync(
+            path.resolve(sandboxDir, "config", "other.json"),
+            {},
+          );
+          fs.outputJsonSync(
+            path.resolve(sandboxDir, "workflows", "foo", WORKFLOW_JSON),
+            { name: "Foo" },
+          );
+
+          process.chdir(sandboxDir);
+        });
+
+        afterEach(() => {
+          sinon.restore();
+        });
+
+        test
+          .stdout()
+          .command(["push", "--knock-dir", "."])
+          .it("skips tags and pushes the other resources", () => {
+            sinon.assert.notCalled(upsertTagStub);
+          });
       });
 
       describe("and some (but not all) resource-specific subdirectories", () => {

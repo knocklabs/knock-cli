@@ -290,9 +290,20 @@ export const RESOURCE_SUBDIRS: Record<BulkResourceType, string> = {
   message_type: "message-types",
   guide: "guides",
   goal: "goals",
-  tag: "tags",
-  preference_category: "preference-categories",
+  // Project-level catalogs share the config directory, one file each.
+  tag: "config",
+  preference_category: "config",
 } as const;
+
+/**
+ * Resource types kept in a single file in their directory, rather than a
+ * directory per resource. Bulk `knock push` only runs their push when the file
+ * exists, since the directory can hold other files.
+ */
+export const RESOURCE_FILES: Partial<Record<BulkResourceType, string>> = {
+  tag: "tags.json",
+  preference_category: "preference_categories.json",
+};
 
 /**
  * Flag name for the resource-specific directory on pull/push --all commands.
