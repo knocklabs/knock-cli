@@ -29,9 +29,8 @@ export default class PreferenceCategoryPush extends BaseCommand<
       summary:
         "Whether to push all preference categories in preference_categories.json.",
     }),
-    "preference-categories-dir": CustomFlags.dirPath({
-      summary:
-        "The target directory path to find preference_categories.json in.",
+    "config-dir": CustomFlags.dirPath({
+      summary: "The config directory to find preference_categories.json in.",
     }),
   };
 
@@ -55,7 +54,7 @@ export default class PreferenceCategoryPush extends BaseCommand<
     }
 
     const dirPath =
-      flags["preference-categories-dir"]?.abspath ??
+      flags["config-dir"]?.abspath ??
       (
         await resolveResourceDir(
           this.projectConfig,

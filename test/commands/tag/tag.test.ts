@@ -109,6 +109,15 @@ describe("commands/tag", () => {
       .command(["tag pull", "--force"])
       .catch((error) => expect(error.message).to.contain("tagName"))
       .it("needs a tag name or --all");
+
+    withTags()
+      .stdout()
+      .command(["tag pull", "--all", "--force", "--config-dir", "config"])
+      .it("writes tags.json into --config-dir", () => {
+        expect(
+          fs.pathExistsSync(path.resolve(sandboxDir, "config", "tags.json")),
+        ).to.be.true;
+      });
   });
 
   describe("push", () => {

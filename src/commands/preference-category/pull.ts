@@ -21,9 +21,8 @@ export default class PreferenceCategoryPull extends BaseCommand<
       summary:
         "Whether to pull all preference categories. Overwrites preference_categories.json in the target directory.",
     }),
-    "preference-categories-dir": CustomFlags.dirPath({
-      summary:
-        "The target directory path to write preference_categories.json into.",
+    "config-dir": CustomFlags.dirPath({
+      summary: "The config directory to write preference_categories.json into.",
     }),
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
@@ -50,7 +49,7 @@ export default class PreferenceCategoryPull extends BaseCommand<
     }
 
     const dirPath =
-      flags["preference-categories-dir"]?.abspath ??
+      flags["config-dir"]?.abspath ??
       (
         await resolveResourceDir(
           this.projectConfig,

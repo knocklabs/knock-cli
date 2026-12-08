@@ -318,6 +318,6 @@ export const RESOURCE_DIR_FLAGS: Record<BulkResourceType, string> = {
   message_type: "--message-types-dir",
   guide: "--guides-dir",
   goal: "--goals-dir",
-  tag: "--tags-dir",
-  preference_category: "--preference-categories-dir",
+  tag: "--config-dir",
+  preference_category: "--config-dir",
 } as const;
