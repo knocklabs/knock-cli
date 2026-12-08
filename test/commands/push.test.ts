@@ -925,6 +925,39 @@ describe("commands/push", () => {
               );
             },
           );
+
+        test
+          .stdout()
+          .command(["push", "--knock-dir", ".", "--branch", "feat-x"])
+          .it("leaves the config directory out on a branch", (ctx) => {
+            sinon.assert.notCalled(upsertTagStub);
+            sinon.assert.notCalled(upsertCategoryStub);
+            sinon.assert.calledOnce(upsertWorkflowStub);
+            expect(ctx.stdout).to.contain("Pass --include-config");
+          });
+
+        test
+          .stdout()
+          .command([
+            "push",
+            "--knock-dir",
+            ".",
+            "--branch",
+            "feat-x",
+            "--include-config",
+          ])
+          .it(
+            "pushes the config directory on a branch with --include-config",
+            () => {
+              sinon.assert.calledOnce(upsertTagStub);
+              sinon.assert.calledOnce(upsertCategoryStub);
+              sinon.assert.callOrder(
+                upsertTagStub,
+                upsertCategoryStub,
+                upsertWorkflowStub,
+              );
+            },
+          );
       });
 
       describe("and a config directory without tags.json", () => {

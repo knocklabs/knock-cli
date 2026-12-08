@@ -277,6 +277,12 @@ export const COMMITTABLE_RESOURCE_TYPES: CommitResourceType[] =
   );
 
 /**
+ * Subdirectory of the knock directory for project-level config: tags and
+ * preference categories. Bulk `knock push` skips it on a branch unless asked.
+ */
+export const CONFIG_SUBDIR = "config";
+
+/**
  * Default names for resource-specific directories used when pushing or pulling
  * all resources to/from an environment.
  */
@@ -291,8 +297,8 @@ export const RESOURCE_SUBDIRS: Record<BulkResourceType, string> = {
   guide: "guides",
   goal: "goals",
   // Project-level catalogs share the config directory, one file each.
-  tag: "config",
-  preference_category: "config",
+  tag: CONFIG_SUBDIR,
+  preference_category: CONFIG_SUBDIR,
 } as const;
 
 /**
