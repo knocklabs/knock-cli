@@ -385,6 +385,30 @@ describe("commands/message-type/push", () => {
       .it("requires --commit with --preserve-semver");
   });
 
+  describe("given a message type file without a semver", () => {
+    beforeEach(() => {
+      const abspath = path.resolve(sandboxDir, messageTypeJsonFile);
+      fs.outputJsonSync(abspath, {
+        name: "Banner",
+        variants: [{ key: "default", name: "Default", fields: [] }],
+        preview: "<div></div>",
+        __readonly: { key: "banner", semver: null },
+      });
+
+      process.chdir(sandboxDir);
+    });
+
+    setupWithStub({ data: { message_type: mockMessageTypeData } })
+      .stdout()
+      .command(["message-type push", "banner", "--commit", "--preserve-semver"])
+      .catch((error) =>
+        expect(error.message).to.match(/no committed semver.*\n\s+banner/s),
+      )
+      .it("errors with --preserve-semver instead of pushing", () => {
+        sinon.assert.notCalled(KnockApiV1.prototype.upsertMessageType as any);
+      });
+  });
+
   describe("given a message_type.json file with syntax errors", () => {
     beforeEach(() => {
       const abspath = path.resolve(sandboxDir, messageTypeJsonFile);

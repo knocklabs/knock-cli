@@ -77,6 +77,19 @@ export default class MessageTypePush extends BaseCommand<
       );
     }
 
+    if (flags["preserve-semver"]) {
+      const missing = messageTypes.filter(
+        (m) => typeof m.content.semver !== "string" || !m.content.semver,
+      );
+
+      if (missing.length > 0) {
+        this.error(
+          "Cannot use --preserve-semver: no committed semver found in the pulled file for:\n" +
+            indentString(missing.map((m) => m.key).join("\n"), 4),
+        );
+      }
+    }
+
     // 2. Then validate them all ahead of pushing them.
     spinner.start(`‣ Validating`);
 
