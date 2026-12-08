@@ -3,6 +3,7 @@ import { Flags } from "@oclif/core";
 import BaseCommand from "@/lib/base-command";
 import { CustomArgs } from "@/lib/helpers/arg";
 import { KnockEnv } from "@/lib/helpers/const";
+import * as CustomFlags from "@/lib/helpers/flag";
 import { prune } from "@/lib/helpers/object.isomorphic";
 import { withSpinnerV2 } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
@@ -18,10 +19,11 @@ export default class BranchMerge extends BaseCommand<typeof BranchMerge> {
   };
 
   static flags = {
-    environment: Flags.string({
+    environment: {
+      ...CustomFlags.environment,
       summary:
         "The environment the branch merges into. When omitted, the development environment is used.",
-    }),
+    },
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
     }),
