@@ -65,7 +65,7 @@ export default class TagPush extends BaseCommand<typeof TagPush> {
       return this.error(`No ${TagFile.TAGS_JSON} found in ${tagsDirPath}`);
     }
 
-    if (args.tagName && !(args.tagName in tagsFile)) {
+    if (args.tagName && !Object.hasOwn(tagsFile, args.tagName)) {
       return this.error(`Tag \`${args.tagName}\` not found in ${filePath}`);
     }
 
