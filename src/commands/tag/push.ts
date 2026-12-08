@@ -26,8 +26,8 @@ export default class TagPush extends BaseCommand<typeof TagPush> {
     all: Flags.boolean({
       summary: "Whether to push all tags in tags.json.",
     }),
-    "tags-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find tags.json in.",
+    "config-dir": CustomFlags.dirPath({
+      summary: "The config directory to find tags.json in.",
     }),
   };
 
@@ -51,7 +51,7 @@ export default class TagPush extends BaseCommand<typeof TagPush> {
     }
 
     const tagsDirPath =
-      flags["tags-dir"]?.abspath ??
+      flags["config-dir"]?.abspath ??
       (await resolveResourceDir(this.projectConfig, "tag", this.runContext.cwd))
         .abspath;
     const filePath = TagFile.tagsJsonPath(tagsDirPath);
