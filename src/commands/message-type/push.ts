@@ -39,6 +39,11 @@ export default class MessageTypePush extends BaseCommand<
     }),
     "allow-empty": CustomFlags.allowEmptyOnPush,
     force: CustomFlags.force,
+    "preserve-semver": Flags.boolean({
+      summary:
+        "Commit each message type at the semver in its local file instead of the next one. Useful for keeping message types in step across accounts.",
+      dependsOn: ["commit"],
+    }),
   };
 
   static args = {
@@ -59,6 +64,7 @@ export default class MessageTypePush extends BaseCommand<
     const [messageTypes, readErrors] =
       await MessageType.readAllForCommandTarget(target, {
         withExtractedFiles: true,
+        withSemver: flags["preserve-semver"],
       });
 
     if (readErrors.length > 0) {
