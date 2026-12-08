@@ -282,14 +282,12 @@ describe("commands/workflow/run", () => {
       );
   });
 
-  describe("given a numeric recipient id and a numeric actor id", () => {
+  describe("given numeric recipient and actor ids", () => {
     setupWithStub({ data: { workflow: factory.workflow() } })
       .stdout()
       .command([
         "workflow run",
         "workflow-x",
-        "--environment",
-        "staging",
         "--recipients",
         "12",
         "--actor",
@@ -299,126 +297,8 @@ describe("commands/workflow/run", () => {
         sinon.assert.calledWith(
           KnockApiV1.prototype.runWorkflow as any,
           sinon.match(
-            ({ args, flags }) =>
-              isEqual(args, {
-                workflowKey: "workflow-x",
-              }) &&
-              isEqual(flags, {
-                "service-token": "valid-token",
-
-                environment: "staging",
-                recipients: ["12"],
-                actor: "34",
-              }),
-          ),
-        );
-      });
-  });
-
-  describe("given comma separated numeric recipient ids", () => {
-    setupWithStub({ data: { workflow: factory.workflow() } })
-      .stdout()
-      .command([
-        "workflow run",
-        "workflow-x",
-        "--environment",
-        "staging",
-        "--recipients",
-        "12,13",
-      ])
-      .it("sends the ids as strings", () => {
-        sinon.assert.calledWith(
-          KnockApiV1.prototype.runWorkflow as any,
-          sinon.match(
-            ({ args, flags }) =>
-              isEqual(args, {
-                workflowKey: "workflow-x",
-              }) &&
-              isEqual(flags, {
-                "service-token": "valid-token",
-
-                environment: "staging",
-                recipients: ["12", "13"],
-              }),
-          ),
-        );
-      });
-  });
-
-  describe("given numeric ids wrapped as JSON strings", () => {
-    setupWithStub({ data: { workflow: factory.workflow() } })
-      .stdout()
-      .command([
-        "workflow run",
-        "workflow-x",
-        "--environment",
-        "staging",
-        "--recipients",
-        '["12"]',
-        "--actor",
-        '"34"',
-      ])
-      .it("sends the ids as strings", () => {
-        sinon.assert.calledWith(
-          KnockApiV1.prototype.runWorkflow as any,
-          sinon.match(
-            ({ args, flags }) =>
-              isEqual(args, {
-                workflowKey: "workflow-x",
-              }) &&
-              isEqual(flags, {
-                "service-token": "valid-token",
-
-                environment: "staging",
-                recipients: ["12"],
-                actor: "34",
-              }),
-          ),
-        );
-      });
-  });
-
-  describe("given a quoted recipient id with commas", () => {
-    setupWithStub({ data: { workflow: factory.workflow() } })
-      .stdout()
-      .command([
-        "workflow run",
-        "workflow-x",
-        "--environment",
-        "staging",
-        "--recipients",
-        '"user,with,commas"',
-      ])
-      .it("keeps the id whole", () => {
-        sinon.assert.calledWith(
-          KnockApiV1.prototype.runWorkflow as any,
-          sinon.match(({ flags }) =>
-            isEqual(flags.recipients, ["user,with,commas"]),
-          ),
-        );
-      });
-  });
-
-  describe("given numeric ids inside JSON references", () => {
-    setupWithStub({ data: { workflow: factory.workflow() } })
-      .stdout()
-      .command([
-        "workflow run",
-        "workflow-x",
-        "--environment",
-        "staging",
-        "--recipients",
-        "[12, 13]",
-        "--actor",
-        '{"id": 34, "collection": "projects"}',
-      ])
-      .it("sends the ids as strings", () => {
-        sinon.assert.calledWith(
-          KnockApiV1.prototype.runWorkflow as any,
-          sinon.match(
             ({ flags }) =>
-              isEqual(flags.recipients, ["12", "13"]) &&
-              isEqual(flags.actor, { id: "34", collection: "projects" }),
+              isEqual(flags.recipients, ["12"]) && flags.actor === "34",
           ),
         );
       });

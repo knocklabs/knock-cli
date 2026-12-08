@@ -7,7 +7,7 @@ import { once } from "lodash";
 import { DirContext } from "@/lib/helpers/fs";
 
 import { readSlugFromBranchFile } from "./branch";
-import { tryJsonParseRef } from "./json";
+import { tryJsonParse } from "./json";
 import { AnyObj } from "./object.isomorphic";
 import { slugify } from "./string";
 
@@ -109,31 +109,36 @@ export const nonEmptyStr = Flags.custom<string>({
 });
 
 /*
+ * Like `tryJsonParse`, but a bare number or boolean (such as a numeric user id)
+ * stays the string given, so `12` is sent as "12", not 12.
+ */
+const tryJsonParseId = (input: string) => {
+  const data = tryJsonParse(input);
+  return typeof data === "number" || typeof data === "boolean"
+    ? input.trim()
+    : data;
+};
+
+/*
  * Takes a flag input that can be a valid json or an arbitrary string,
- * tries parsing it before returning it. A numeric id like `12` is returned as
- * the string "12", not the number 12 (see `tryJsonParseRef`).
+ * tries parsing it before returning it.
  */
 export const maybeJsonStr = Flags.custom<AnyObj | string>({
   parse: async (input: string) => {
-    return tryJsonParseRef(input) as AnyObj | string;
+    return tryJsonParseId(input);
   },
 });
 
 /*
  * Takes a flag input that can be a valid json or an arbitrary comma separate-able string,
- * tries parsing the string then always returns the result as a list. Numeric
- * ids are kept as strings, so `12` becomes ["12"], not [12].
+ * tries parsing the string then always returns the result as a list.
  */
 export const maybeJsonStrAsList = Flags.custom<AnyObj[] | string[]>({
   parse: async (input: string) => {
-    const data = tryJsonParseRef(input);
-    // Split a plain value on commas, but keep a quoted JSON string whole.
-    if (typeof data === "string") {
-      return data === input ? data.split(",") : [data];
-    }
-
-    if (Array.isArray(data)) return data as AnyObj[] | string[];
-    return [data] as AnyObj[];
+    const data = tryJsonParseId(input);
+    if (typeof data === "string") return data.split(",");
+    if (Array.isArray(data)) return data;
+    return [data];
   },
 });
 
