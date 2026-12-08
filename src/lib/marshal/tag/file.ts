@@ -8,8 +8,8 @@ import { DOUBLE_SPACES, readJson } from "@/lib/helpers/json";
 
 /*
  * Tags are a project-level catalog, not tied to an environment. They live in a
- * single file in the tags directory, as an object keyed by tag name, since a
- * tag name may not be a valid file name.
+ * single file, by default in the knock directory's config directory, as an
+ * object keyed by tag name, since a tag name may not be a valid file name.
  */
 export const TAGS_JSON = "tags.json";
 
@@ -58,7 +58,7 @@ const validateTagContent = (content: unknown): string[] => {
 };
 
 /*
- * Reads and checks tags.json in the tags directory. Returns undefined when
+ * Reads and checks tags.json in the given directory. Returns undefined when
  * there is no file, and a source error when it can't be pushed as it is.
  */
 export const readTagsFile = async (

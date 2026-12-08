@@ -127,7 +127,7 @@ export const ResourceDirectoriesByType: Record<ValidResourceType, string> = {
   reusable_request: "reusable-requests",
   translation: "translations",
   goal: "goals",
-  tag: "tags",
+  tag: "config",
   warehouse_sync: "warehouse-syncs",
   broadcast: "broadcasts",
 } as const;

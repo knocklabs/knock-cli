@@ -436,7 +436,7 @@ describe("commands/pull", () => {
         const tagsJson = path.resolve(
           sandboxDir,
           "resources",
-          "tags",
+          "config",
           "tags.json",
         );
         expect(fs.readJsonSync(tagsJson)).to.eql({
@@ -461,8 +461,9 @@ describe("commands/pull", () => {
       .stdout()
       .command(["pull", "--knock-dir", ".", "--force"])
       .it("warns, skips tags and pulls the other resources", (ctx) => {
-        expect(ctx.stderr).to.contain("Skipping tags");
-        expect(fs.pathExistsSync(path.resolve(sandboxDir, "tags"))).to.be.false;
+        expect(ctx.stderr).to.contain("Skipping tags.json");
+        expect(fs.pathExistsSync(path.resolve(sandboxDir, "config"))).to.be
+          .false;
         expect(
           fs.pathExistsSync(
             path.resolve(sandboxDir, "workflows", "workflow-a"),
