@@ -47,6 +47,23 @@ export const tryJsonParse = (maybeJson: string): MaybeParseJsonResult => {
 };
 
 /*
+ * Like `tryJsonParse`, but for flags that take either a plain id or a JSON
+ * reference, such as a recipient or an actor. Only a JSON object, array or
+ * string is accepted from `JSON.parse`. Anything else (a number, boolean or
+ * null) returns the original string, so a numeric id like `12` stays "12"
+ * instead of becoming the number 12, and keeps every digit of a long id.
+ */
+type MaybeParseJsonRefResult = ParsedJson | unknown[] | string;
+export const tryJsonParseRef = (maybeJson: string): MaybeParseJsonRefResult => {
+  const data = tryJsonParse(maybeJson);
+
+  if (typeof data === "string") return data;
+  if (typeof data === "object" && data !== null) return data;
+
+  return maybeJson;
+};
+
+/*
  * Reads a JSON file and then parses it into an object.
  *
  * Like the `readJson` method of `fs-extra`, but parse with jsonlint instead

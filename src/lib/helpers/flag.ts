@@ -7,7 +7,7 @@ import { once } from "lodash";
 import { DirContext } from "@/lib/helpers/fs";
 
 import { readSlugFromBranchFile } from "./branch";
-import { tryJsonParse } from "./json";
+import { tryJsonParseRef } from "./json";
 import { AnyObj } from "./object.isomorphic";
 import { slugify } from "./string";
 
@@ -110,21 +110,23 @@ export const nonEmptyStr = Flags.custom<string>({
 
 /*
  * Takes a flag input that can be a valid json or an arbitrary string,
- * tries parsing it before returning it.
+ * tries parsing it before returning it. Only a JSON object, array or string
+ * is parsed: a plain value like `12` or `true` is returned as the string given.
  */
 export const maybeJsonStr = Flags.custom<AnyObj | string>({
   parse: async (input: string) => {
-    return tryJsonParse(input);
+    return tryJsonParseRef(input) as AnyObj | string;
   },
 });
 
 /*
  * Takes a flag input that can be a valid json or an arbitrary comma separate-able string,
- * tries parsing the string then always returns the result as a list.
+ * tries parsing the string then always returns the result as a list. A plain
+ * value like `12` is kept as a string, so it becomes ["12"], not [12].
  */
 export const maybeJsonStrAsList = Flags.custom<AnyObj[] | string[]>({
   parse: async (input: string) => {
-    const data = tryJsonParse(input);
+    const data = tryJsonParseRef(input);
     if (typeof data === "string") return data.split(",");
     if (Array.isArray(data)) return data;
     return [data];

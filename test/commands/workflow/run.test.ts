@@ -282,6 +282,102 @@ describe("commands/workflow/run", () => {
       );
   });
 
+  describe("given a numeric recipient id and a numeric actor id", () => {
+    setupWithStub({ data: { workflow: factory.workflow() } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--environment",
+        "staging",
+        "--recipients",
+        "12",
+        "--actor",
+        "34",
+      ])
+      .it("sends the ids as strings", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.runWorkflow as any,
+          sinon.match(
+            ({ args, flags }) =>
+              isEqual(args, {
+                workflowKey: "workflow-x",
+              }) &&
+              isEqual(flags, {
+                "service-token": "valid-token",
+
+                environment: "staging",
+                recipients: ["12"],
+                actor: "34",
+              }),
+          ),
+        );
+      });
+  });
+
+  describe("given comma separated numeric recipient ids", () => {
+    setupWithStub({ data: { workflow: factory.workflow() } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--environment",
+        "staging",
+        "--recipients",
+        "12,13",
+      ])
+      .it("sends the ids as strings", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.runWorkflow as any,
+          sinon.match(
+            ({ args, flags }) =>
+              isEqual(args, {
+                workflowKey: "workflow-x",
+              }) &&
+              isEqual(flags, {
+                "service-token": "valid-token",
+
+                environment: "staging",
+                recipients: ["12", "13"],
+              }),
+          ),
+        );
+      });
+  });
+
+  describe("given numeric ids wrapped as JSON strings", () => {
+    setupWithStub({ data: { workflow: factory.workflow() } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--environment",
+        "staging",
+        "--recipients",
+        '["12"]',
+        "--actor",
+        '"34"',
+      ])
+      .it("sends the ids as strings", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.runWorkflow as any,
+          sinon.match(
+            ({ args, flags }) =>
+              isEqual(args, {
+                workflowKey: "workflow-x",
+              }) &&
+              isEqual(flags, {
+                "service-token": "valid-token",
+
+                environment: "staging",
+                recipients: ["12"],
+                actor: "34",
+              }),
+          ),
+        );
+      });
+  });
+
   describe("given a branch flag", () => {
     setupWithStub({ data: { workflow: factory.workflow() } })
       .stdout()
