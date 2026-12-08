@@ -23,6 +23,7 @@ import GuidePush from "./guide/push";
 import EmailLayoutPush from "./layout/push";
 import MessageTypePush from "./message-type/push";
 import PartialPush from "./partial/push";
+import PreferenceCategoryPush from "./preference-category/push";
 import ReusableRequestPush from "./reusable-request/push";
 import TagPush from "./tag/push";
 import TranslationPush from "./translation/push";
@@ -128,6 +129,9 @@ const runResourcePushCommand = async (
 
       case "tag":
         return TagPush.run(args);
+
+      case "preference_category":
+        return PreferenceCategoryPush.run(args);
 
       case "reusable_request":
         return ReusableRequestPush.run(args);

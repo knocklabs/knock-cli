@@ -123,6 +123,23 @@ const setupWithListStubs = (
     .stub(KnockMgmt.Goals.prototype, "list", (stub) =>
       stub.returns(createAsyncIterator([])),
     )
+    .stub(KnockMgmt.PreferenceCategories.prototype, "list", (stub) =>
+      stub.resolves({
+        entries: [
+          {
+            name: "alerts",
+            created_at: "2026-12-01T00:00:00Z",
+            updated_at: "2026-12-01T00:00:00Z",
+          },
+          {
+            name: "retired",
+            archived_at: "2026-12-02T00:00:00Z",
+            created_at: "2026-12-01T00:00:00Z",
+            updated_at: "2026-12-02T00:00:00Z",
+          },
+        ],
+      }),
+    )
     .stub(KnockMgmt.Tags.prototype, "list", (stub) =>
       stub.resolves({
         entries: [
@@ -193,6 +210,9 @@ describe("commands/pull", () => {
           assertApiV1ListFunctionsCalled();
           sinon.assert.calledOnce(KnockMgmt.Goals.prototype.list as any);
           sinon.assert.calledOnce(KnockMgmt.Tags.prototype.list as any);
+          sinon.assert.calledOnce(
+            KnockMgmt.PreferenceCategories.prototype.list as any,
+          );
           sinon.assert.calledOnce(enquirer.prototype.prompt as any);
         },
       );
@@ -442,6 +462,14 @@ describe("commands/pull", () => {
         expect(fs.readJsonSync(tagsJson)).to.eql({
           billing: { description: "Billing workflows", color: "#3B82F6" },
         });
+
+        const categoriesJson = path.resolve(
+          sandboxDir,
+          "resources",
+          "preference-categories",
+          "preference_categories.json",
+        );
+        expect(fs.readJsonSync(categoriesJson)).to.eql(["alerts"]);
       },
     );
 

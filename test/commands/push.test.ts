@@ -865,8 +865,9 @@ describe("commands/push", () => {
           });
       });
 
-      describe("and a tags directory alongside workflows", () => {
+      describe("and tags and preference categories alongside workflows", () => {
         let upsertTagStub: sinon.SinonStub;
+        let upsertCategoryStub: sinon.SinonStub;
         let upsertWorkflowStub: sinon.SinonStub;
 
         beforeEach(() => {
@@ -877,6 +878,17 @@ describe("commands/push", () => {
           upsertTagStub = sinon
             .stub(KnockMgmt.Tags.prototype, "upsert")
             .resolves({} as any);
+          upsertCategoryStub = sinon
+            .stub(KnockMgmt.PreferenceCategories.prototype, "upsert")
+            .resolves({} as any);
+          fs.outputJsonSync(
+            path.resolve(
+              sandboxDir,
+              "preference-categories",
+              "preference_categories.json",
+            ),
+            ["alerts"],
+          );
 
           fs.outputJsonSync(path.resolve(sandboxDir, "tags", "tags.json"), {
             billing: { description: "Billing workflows", color: "#3B82F6" },
@@ -904,12 +916,17 @@ describe("commands/push", () => {
             "--commit",
           ])
           .it(
-            "upserts tags before workflows, without environment or commit flags",
+            "upserts tags and categories before workflows, without environment or commit flags",
             () => {
               sinon.assert.calledOnceWithExactly(upsertTagStub, "billing", {
                 tag: { description: "Billing workflows", color: "#3B82F6" },
               });
-              sinon.assert.callOrder(upsertTagStub, upsertWorkflowStub);
+              sinon.assert.calledOnceWithExactly(upsertCategoryStub, "alerts");
+              sinon.assert.callOrder(
+                upsertTagStub,
+                upsertCategoryStub,
+                upsertWorkflowStub,
+              );
             },
           );
       });

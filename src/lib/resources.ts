@@ -23,8 +23,9 @@ export type NonHiddenResourceType = Exclude<
  */
 export type BulkResourceType =
   | Exclude<NonHiddenResourceType, "broadcast">
-  // Project-level catalog, kept in one file, so not a run context type.
-  | "tag";
+  // Project-level catalogs, kept in one file, so not run context types.
+  | "tag"
+  | "preference_category";
 
 /**
  * Resource types that support empty commits via --allow-empty.
@@ -49,8 +50,8 @@ export type AllowEmptyResourceType =
  */
 export type ResourceCliCapabilities = {
   /**
-   * False for project-scoped catalogs (tags), which are not tied to an
-   * environment.
+   * False for project-scoped catalogs (tags, preference categories), which
+   * are not tied to an environment.
    */
   supportsEnvironment: boolean;
   supportsBranch: boolean;
@@ -71,6 +72,15 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
   ResourceCliCapabilities
 > = {
   tag: {
+    supportsEnvironment: false,
+    supportsBranch: false,
+    supportsHideUncommitted: false,
+    supportsCommit: false,
+    supportsAllowEmpty: false,
+    supportsForceOnPush: false,
+    softFailOnBulk: true,
+  },
+  preference_category: {
     supportsEnvironment: false,
     supportsBranch: false,
     supportsHideUncommitted: false,
@@ -237,6 +247,8 @@ export const buildBulkPushArgs = (
 export const ALL_RESOURCE_TYPES: BulkResourceType[] = [
   // Tags first, as partials, workflows and guides may reference them
   "tag",
+  // Preference categories before workflows that reference them
+  "preference_category",
   // Audiences can be referenced by workflows, so push them early
   "audience",
   // Partials first, as email layouts and workflows may reference them
@@ -279,6 +291,7 @@ export const RESOURCE_SUBDIRS: Record<BulkResourceType, string> = {
   guide: "guides",
   goal: "goals",
   tag: "tags",
+  preference_category: "preference-categories",
 } as const;
 
 /**
@@ -295,4 +308,5 @@ export const RESOURCE_DIR_FLAGS: Record<BulkResourceType, string> = {
   guide: "--guides-dir",
   goal: "--goals-dir",
   tag: "--tags-dir",
+  preference_category: "--preference-categories-dir",
 } as const;
