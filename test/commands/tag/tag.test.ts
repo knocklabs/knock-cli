@@ -159,6 +159,15 @@ describe("commands/tag", () => {
 
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .do(() => fs.outputJsonSync(tagsJson, { billing: {} }))
+      .command(["tag push", "constructor"])
+      .catch((error) =>
+        expect(error.message).to.contain("`constructor` not found"),
+      )
+      .it("does not treat object prototype keys as tags");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .command(["tag push", "--all"])
       .catch((error) => expect(error.message).to.contain("No tags.json found"))
       .it("errors when there is no tags.json");
