@@ -1,6 +1,7 @@
 /* eslint-disable max-nested-callbacks */
 import * as path from "node:path";
 
+import KnockMgmt from "@knocklabs/mgmt";
 import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 import { isEqual } from "lodash";
@@ -862,6 +863,55 @@ describe("commands/push", () => {
               ),
             );
           });
+      });
+
+      describe("and a tags directory alongside workflows", () => {
+        let upsertTagStub: sinon.SinonStub;
+        let upsertWorkflowStub: sinon.SinonStub;
+
+        beforeEach(() => {
+          sinon.stub(WorkflowValidate, "validateAll").resolves([]);
+          upsertWorkflowStub = sinon
+            .stub(KnockApiV1.prototype, "upsertWorkflow")
+            .resolves(factory.resp({ data: { workflow: mockWorkflowData } }));
+          upsertTagStub = sinon
+            .stub(KnockMgmt.Tags.prototype, "upsert")
+            .resolves({} as any);
+
+          fs.outputJsonSync(path.resolve(sandboxDir, "tags", "tags.json"), {
+            billing: { description: "Billing workflows", color: "#3B82F6" },
+          });
+          fs.outputJsonSync(
+            path.resolve(sandboxDir, "workflows", "foo", WORKFLOW_JSON),
+            { name: "Foo" },
+          );
+
+          process.chdir(sandboxDir);
+        });
+
+        afterEach(() => {
+          sinon.restore();
+        });
+
+        test
+          .stdout()
+          .command([
+            "push",
+            "--knock-dir",
+            ".",
+            "--environment",
+            "staging",
+            "--commit",
+          ])
+          .it(
+            "upserts tags before workflows, without environment or commit flags",
+            () => {
+              sinon.assert.calledOnceWithExactly(upsertTagStub, "billing", {
+                tag: { description: "Billing workflows", color: "#3B82F6" },
+              });
+              sinon.assert.callOrder(upsertTagStub, upsertWorkflowStub);
+            },
+          );
       });
 
       describe("and some (but not all) resource-specific subdirectories", () => {

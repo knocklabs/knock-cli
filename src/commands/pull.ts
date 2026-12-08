@@ -24,6 +24,7 @@ import EmailLayoutPull from "./layout/pull";
 import MessageTypePull from "./message-type/pull";
 import PartialPull from "./partial/pull";
 import ReusableRequestPull from "./reusable-request/pull";
+import TagPull from "./tag/pull";
 import TranslationPull from "./translation/pull";
 import WorkflowPull from "./workflow/pull";
 
@@ -121,6 +122,9 @@ const runResourcePullCommand = async (
 
       case "goal":
         return GoalPull.run(args);
+
+      case "tag":
+        return TagPull.run(args);
 
       default: {
         const invalidResourceType: never = resourceType;

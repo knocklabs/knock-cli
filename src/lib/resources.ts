@@ -21,7 +21,10 @@ export type NonHiddenResourceType = Exclude<
  * Broadcasts have their own commands and are not part of that bulk flow.
  * Commit resource types are derived from this list, so broadcasts stay out.
  */
-export type BulkResourceType = Exclude<NonHiddenResourceType, "broadcast">;
+export type BulkResourceType =
+  | Exclude<NonHiddenResourceType, "broadcast">
+  // Project-level catalog, kept in one file, so not a run context type.
+  | "tag";
 
 /**
  * Resource types that support empty commits via --allow-empty.
@@ -45,6 +48,11 @@ export type AllowEmptyResourceType =
  * to build per-resource argv without ad-hoc string filters.
  */
 export type ResourceCliCapabilities = {
+  /**
+   * False for project-scoped catalogs (tags), which are not tied to an
+   * environment.
+   */
+  supportsEnvironment: boolean;
   supportsBranch: boolean;
   supportsHideUncommitted: boolean;
   supportsCommit: boolean;
@@ -62,7 +70,17 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
   BulkResourceType,
   ResourceCliCapabilities
 > = {
+  tag: {
+    supportsEnvironment: false,
+    supportsBranch: false,
+    supportsHideUncommitted: false,
+    supportsCommit: false,
+    supportsAllowEmpty: false,
+    supportsForceOnPush: false,
+    softFailOnBulk: true,
+  },
   audience: {
+    supportsEnvironment: true,
     supportsBranch: true,
     supportsHideUncommitted: true,
     supportsCommit: true,
@@ -71,6 +89,7 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
     softFailOnBulk: false,
   },
   partial: {
+    supportsEnvironment: true,
     supportsBranch: true,
     supportsHideUncommitted: true,
     supportsCommit: true,
@@ -79,6 +98,7 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
     softFailOnBulk: false,
   },
   email_layout: {
+    supportsEnvironment: true,
     supportsBranch: true,
     supportsHideUncommitted: true,
     supportsCommit: true,
@@ -87,6 +107,7 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
     softFailOnBulk: false,
   },
   reusable_request: {
+    supportsEnvironment: true,
     supportsBranch: true,
     supportsHideUncommitted: true,
     supportsCommit: true,
@@ -95,6 +116,7 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
     softFailOnBulk: false,
   },
   goal: {
+    supportsEnvironment: true,
     supportsBranch: false,
     supportsHideUncommitted: false,
     supportsCommit: false,
@@ -103,6 +125,7 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
     softFailOnBulk: true,
   },
   workflow: {
+    supportsEnvironment: true,
     supportsBranch: true,
     supportsHideUncommitted: true,
     supportsCommit: true,
@@ -111,6 +134,7 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
     softFailOnBulk: false,
   },
   message_type: {
+    supportsEnvironment: true,
     supportsBranch: true,
     supportsHideUncommitted: true,
     supportsCommit: true,
@@ -119,6 +143,7 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
     softFailOnBulk: false,
   },
   guide: {
+    supportsEnvironment: true,
     supportsBranch: true,
     supportsHideUncommitted: true,
     supportsCommit: true,
@@ -127,6 +152,7 @@ export const RESOURCE_CLI_CAPABILITIES: Record<
     softFailOnBulk: false,
   },
   translation: {
+    supportsEnvironment: true,
     supportsBranch: true,
     supportsHideUncommitted: true,
     supportsCommit: true,
@@ -166,7 +192,9 @@ export const buildBulkPullArgs = (
   return [
     "--all",
     "--force",
-    ...(flags.environment ? ["--environment", flags.environment] : []),
+    ...(caps.supportsEnvironment && flags.environment
+      ? ["--environment", flags.environment]
+      : []),
     ...(caps.supportsBranch && flags.branch ? ["--branch", flags.branch] : []),
     ...(caps.supportsHideUncommitted && flags["hide-uncommitted-changes"]
       ? ["--hide-uncommitted-changes"]
@@ -183,7 +211,9 @@ export const buildBulkPushArgs = (
 
   return [
     "--all",
-    ...(flags.environment ? ["--environment", flags.environment] : []),
+    ...(caps.supportsEnvironment && flags.environment
+      ? ["--environment", flags.environment]
+      : []),
     ...(caps.supportsBranch && flags.branch ? ["--branch", flags.branch] : []),
     ...sessionFlagArgs(flags),
     ...(caps.supportsCommit && flags.commit ? ["--commit"] : []),
@@ -205,6 +235,8 @@ export const buildBulkPushArgs = (
  * first or else the validation and upsert of the layout will fail.
  */
 export const ALL_RESOURCE_TYPES: BulkResourceType[] = [
+  // Tags first, as partials, workflows and guides may reference them
+  "tag",
   // Audiences can be referenced by workflows, so push them early
   "audience",
   // Partials first, as email layouts and workflows may reference them
@@ -246,6 +278,7 @@ export const RESOURCE_SUBDIRS: Record<BulkResourceType, string> = {
   message_type: "message-types",
   guide: "guides",
   goal: "goals",
+  tag: "tags",
 } as const;
 
 /**
@@ -261,4 +294,5 @@ export const RESOURCE_DIR_FLAGS: Record<BulkResourceType, string> = {
   message_type: "--message-types-dir",
   guide: "--guides-dir",
   goal: "--goals-dir",
+  tag: "--tags-dir",
 } as const;

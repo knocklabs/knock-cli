@@ -24,6 +24,7 @@ import EmailLayoutPush from "./layout/push";
 import MessageTypePush from "./message-type/push";
 import PartialPush from "./partial/push";
 import ReusableRequestPush from "./reusable-request/push";
+import TagPush from "./tag/push";
 import TranslationPush from "./translation/push";
 import WorkflowPush from "./workflow/push";
 
@@ -124,6 +125,9 @@ const runResourcePushCommand = async (
 
       case "goal":
         return GoalPush.run(args);
+
+      case "tag":
+        return TagPush.run(args);
 
       case "reusable_request":
         return ReusableRequestPush.run(args);
