@@ -49,9 +49,32 @@ describe("lib/helpers/json", () => {
       );
     });
 
-    it("keeps booleans and null as the string given", () => {
+    it("trims spaces around a numeric id", () => {
+      expect(tryJsonParseRef(" 34\n")).to.equal("34");
+    });
+
+    it("keeps a boolean as the string given, and null as null", () => {
       expect(tryJsonParseRef("true")).to.equal("true");
-      expect(tryJsonParseRef("null")).to.equal("null");
+      expect(tryJsonParseRef("null")).to.equal(null);
+    });
+
+    it("sends numeric ids inside a JSON list or object reference as strings", () => {
+      expect(tryJsonParseRef('[12345678901234567890, 13, {"id": 14}]')).to.eql([
+        "12345678901234567890",
+        "13",
+        { id: "14" },
+      ]);
+      expect(
+        tryJsonParseRef('{"id": 12345678901234567890, "collection": "c"}'),
+      ).to.eql({ id: "12345678901234567890", collection: "c" });
+    });
+
+    it("leaves other numbers in an object reference as numbers", () => {
+      expect(
+        tryJsonParseRef(
+          '{"id": "a", "age": 3, "tags": [1, 2], "x": {"id": 5}}',
+        ),
+      ).to.eql({ id: "a", age: 3, tags: [1, 2], x: { id: 5 } });
     });
 
     it("keeps a non-JSON string as is", () => {

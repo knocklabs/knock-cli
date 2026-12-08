@@ -110,8 +110,8 @@ export const nonEmptyStr = Flags.custom<string>({
 
 /*
  * Takes a flag input that can be a valid json or an arbitrary string,
- * tries parsing it before returning it. Only a JSON object, array or string
- * is parsed: a plain value like `12` or `true` is returned as the string given.
+ * tries parsing it before returning it. A numeric id like `12` is returned as
+ * the string "12", not the number 12 (see `tryJsonParseRef`).
  */
 export const maybeJsonStr = Flags.custom<AnyObj | string>({
   parse: async (input: string) => {
@@ -121,15 +121,19 @@ export const maybeJsonStr = Flags.custom<AnyObj | string>({
 
 /*
  * Takes a flag input that can be a valid json or an arbitrary comma separate-able string,
- * tries parsing the string then always returns the result as a list. A plain
- * value like `12` is kept as a string, so it becomes ["12"], not [12].
+ * tries parsing the string then always returns the result as a list. Numeric
+ * ids are kept as strings, so `12` becomes ["12"], not [12].
  */
 export const maybeJsonStrAsList = Flags.custom<AnyObj[] | string[]>({
   parse: async (input: string) => {
     const data = tryJsonParseRef(input);
-    if (typeof data === "string") return data.split(",");
-    if (Array.isArray(data)) return data;
-    return [data];
+    // Split a plain value on commas, but keep a quoted JSON string whole.
+    if (typeof data === "string") {
+      return data === input ? data.split(",") : [data];
+    }
+
+    if (Array.isArray(data)) return data as AnyObj[] | string[];
+    return [data] as AnyObj[];
   },
 });
 

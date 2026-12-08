@@ -48,17 +48,73 @@ export const tryJsonParse = (maybeJson: string): MaybeParseJsonResult => {
 
 /*
  * Like `tryJsonParse`, but for flags that take either a plain id or a JSON
- * reference, such as a recipient or an actor. Only a JSON object, array or
- * string is accepted from `JSON.parse`. Anything else (a number, boolean or
- * null) returns the original string, so a numeric id like `12` stays "12"
- * instead of becoming the number 12, and keeps every digit of a long id.
+ * reference, such as a recipient or an actor.
+ *
+ * - A bare number, such as `12`, is kept as the string given ("12"), with
+ *   every digit of a long id.
+ * - A numeric id inside a JSON list or object reference, such as `[12]` or
+ *   `{"id": 12, "collection": "c"}`, is also sent as a string, from its source
+ *   text. Other numbers in an object are left as numbers.
+ * - A JSON string, object or array is parsed; `null` stays null.
+ * - Anything else (a boolean or a non-JSON value) returns the original string.
  */
-type MaybeParseJsonRefResult = ParsedJson | unknown[] | string;
-export const tryJsonParseRef = (maybeJson: string): MaybeParseJsonRefResult => {
-  const data = tryJsonParse(maybeJson);
+class JsonNumber {
+  constructor(readonly source: string, readonly value: number) {}
+}
 
-  if (typeof data === "string") return data;
-  if (typeof data === "object" && data !== null) return data;
+type ReviverContext = { source?: string };
+
+const parseKeepingNumberSource = (json: string): unknown =>
+  JSON.parse(json, (_key: string, value: unknown, context?: ReviverContext) =>
+    typeof value === "number"
+      ? new JsonNumber(context?.source ?? String(value), value)
+      : value,
+  );
+
+const isPlainObj = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const restoreNumbers = (value: unknown): unknown => {
+  if (value instanceof JsonNumber) return value.value;
+  if (Array.isArray(value)) return value.map((v) => restoreNumbers(v));
+  if (isPlainObj(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, restoreNumbers(v)]),
+    );
+  }
+
+  return value;
+};
+
+// A single recipient or actor reference: a numeric id, or the `id` of an
+// object reference, becomes a string.
+const restoreRef = (value: unknown): unknown => {
+  if (value instanceof JsonNumber) return value.source;
+  if (isPlainObj(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        k,
+        k === "id" && v instanceof JsonNumber ? v.source : restoreNumbers(v),
+      ]),
+    );
+  }
+
+  return restoreNumbers(value);
+};
+
+type MaybeParseJsonRefResult = ParsedJson | unknown[] | string | null;
+export const tryJsonParseRef = (maybeJson: string): MaybeParseJsonRefResult => {
+  let data: unknown;
+  try {
+    data = parseKeepingNumberSource(maybeJson);
+  } catch {
+    return maybeJson;
+  }
+
+  if (data === null || typeof data === "string") return data;
+  if (data instanceof JsonNumber) return data.source;
+  if (Array.isArray(data)) return data.map((v) => restoreRef(v));
+  if (isPlainObj(data)) return restoreRef(data) as ParsedJson;
 
   return maybeJson;
 };

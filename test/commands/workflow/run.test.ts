@@ -378,6 +378,52 @@ describe("commands/workflow/run", () => {
       });
   });
 
+  describe("given a quoted recipient id with commas", () => {
+    setupWithStub({ data: { workflow: factory.workflow() } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--environment",
+        "staging",
+        "--recipients",
+        '"user,with,commas"',
+      ])
+      .it("keeps the id whole", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.runWorkflow as any,
+          sinon.match(({ flags }) =>
+            isEqual(flags.recipients, ["user,with,commas"]),
+          ),
+        );
+      });
+  });
+
+  describe("given numeric ids inside JSON references", () => {
+    setupWithStub({ data: { workflow: factory.workflow() } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--environment",
+        "staging",
+        "--recipients",
+        "[12, 13]",
+        "--actor",
+        '{"id": 34, "collection": "projects"}',
+      ])
+      .it("sends the ids as strings", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.runWorkflow as any,
+          sinon.match(
+            ({ flags }) =>
+              isEqual(flags.recipients, ["12", "13"]) &&
+              isEqual(flags.actor, { id: "34", collection: "projects" }),
+          ),
+        );
+      });
+  });
+
   describe("given a branch flag", () => {
     setupWithStub({ data: { workflow: factory.workflow() } })
       .stdout()
