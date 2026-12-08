@@ -19,8 +19,8 @@ export default class TagPull extends BaseCommand<typeof TagPull> {
       summary:
         "Whether to pull all tags. Overwrites tags.json in the target directory.",
     }),
-    "tags-dir": CustomFlags.dirPath({
-      summary: "The target directory path to write tags.json into.",
+    "config-dir": CustomFlags.dirPath({
+      summary: "The config directory to write tags.json into.",
     }),
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
@@ -47,7 +47,7 @@ export default class TagPull extends BaseCommand<typeof TagPull> {
     }
 
     const tagsDirPath =
-      flags["tags-dir"]?.abspath ??
+      flags["config-dir"]?.abspath ??
       (await resolveResourceDir(this.projectConfig, "tag", this.runContext.cwd))
         .abspath;
     const filePath = TagFile.tagsJsonPath(tagsDirPath);
