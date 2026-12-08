@@ -43,8 +43,10 @@ export default class PreferenceCategoryGet extends BaseCommand<
 
     spinner.stop();
 
-    // There is no endpoint to fetch one category, so find it in the list.
-    const category = categories.find((c) => c.name === categoryName);
+    // There is no endpoint to fetch one category, so find it in the list. An
+    // archived category can share its name with an active one: prefer that.
+    const matches = categories.filter((c) => c.name === categoryName);
+    const category = matches.find((c) => !c.archived_at) ?? matches[0];
     if (!category) {
       return this.error(`Preference category \`${categoryName}\` not found`);
     }

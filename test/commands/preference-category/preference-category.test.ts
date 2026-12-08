@@ -78,6 +78,19 @@ describe("commands/preference-category", () => {
       .command(["preference-category get", "missing"])
       .catch((error) => expect(error.message).to.contain("`missing` not found"))
       .it("errors when there is no category by that name");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.PreferenceCategories.prototype, "list", (stub) =>
+        stub.resolves({
+          entries: [{ ...retired, name: "alerts" }, alerts],
+        }),
+      )
+      .stdout()
+      .command(["preference-category get", "alerts", "--json"])
+      .it("prefers the active category over an archived one", (ctx) => {
+        expect(JSON.parse(ctx.stdout)).to.eql(alerts);
+      });
   });
 
   describe("pull", () => {
