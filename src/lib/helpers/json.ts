@@ -59,7 +59,13 @@ export const tryJsonParse = (maybeJson: string): MaybeParseJsonResult => {
  * - Anything else (a boolean or a non-JSON value) returns the original string.
  */
 class JsonNumber {
-  constructor(readonly source: string, readonly value: number) {}
+  readonly source: string;
+  readonly value: number;
+
+  constructor(source: string, value: number) {
+    this.source = source;
+    this.value = value;
+  }
 }
 
 type ReviverContext = { source?: string };
