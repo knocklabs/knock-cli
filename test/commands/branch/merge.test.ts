@@ -26,7 +26,7 @@ describe("commands/branch/merge", () => {
         sinon.assert.calledWith(
           KnockMgmt.Branches.prototype.delete as any,
           "test-branch",
-          {},
+          { environment: KnockEnv.Development },
         );
         expect(ctx.stdout).to.contain(
           "Successfully merged all changes into the `development` environment",
@@ -59,7 +59,7 @@ describe("commands/branch/merge", () => {
           sinon.assert.calledWith(
             KnockMgmt.Branches.prototype.delete as any,
             "test-branch",
-            {},
+            { environment: KnockEnv.Development },
           );
           expect(ctx.stdout).to.contain(
             "Successfully merged all changes into the `development` environment",
@@ -192,7 +192,7 @@ describe("commands/branch/merge", () => {
         sinon.assert.calledWith(
           KnockMgmt.Branches.prototype.delete as any,
           "mixed-case-with-whitespace",
-          {},
+          { environment: KnockEnv.Development },
         );
       });
   });
