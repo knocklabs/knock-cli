@@ -282,6 +282,28 @@ describe("commands/workflow/run", () => {
       );
   });
 
+  describe("given numeric recipient and actor ids", () => {
+    setupWithStub({ data: { workflow: factory.workflow() } })
+      .stdout()
+      .command([
+        "workflow run",
+        "workflow-x",
+        "--recipients",
+        "12",
+        "--actor",
+        "34",
+      ])
+      .it("sends the ids as strings", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.runWorkflow as any,
+          sinon.match(
+            ({ flags }) =>
+              isEqual(flags.recipients, ["12"]) && flags.actor === "34",
+          ),
+        );
+      });
+  });
+
   describe("given a branch flag", () => {
     setupWithStub({ data: { workflow: factory.workflow() } })
       .stdout()
