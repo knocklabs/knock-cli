@@ -51,11 +51,11 @@ export const formatMgmtError = (
 
   // Prefer the error message from the error object over
   // the error message formatted by the Stainless SDK
-  const description = `${apiError.error.message ?? apiError.message} (status: ${
-    apiError.status
-  })`;
+  const description = `${
+    apiError.error?.message ?? apiError.message
+  } (status: ${apiError.status})`;
 
-  const inputErrors = apiError.error.errors ?? [];
+  const inputErrors = apiError.error?.errors ?? [];
 
   if (Array.isArray(inputErrors) && inputErrors.length > 0) {
     const errs = inputErrors.map(

@@ -161,6 +161,24 @@ describe("commands/tag", () => {
 
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .do(() =>
+        fs.outputJsonSync(tagsJson, {
+          billing: {},
+          alerts: { colour: "#3B82F6" },
+        }),
+      )
+      .stub(KnockMgmt.Tags.prototype, "upsert", (stub) => stub.resolves({}))
+      .command(["tag push", "--all"])
+      .catch((error) => {
+        expect(error.message).to.contain('unknown field "colour"');
+        sinon.assert.notCalled(
+          KnockMgmt.Tags.prototype.upsert as sinon.SinonStub,
+        );
+      })
+      .it("rejects unknown fields before pushing anything");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .do(() => fs.outputJsonSync(tagsJson, { billing: {} }))
       .command(["tag push", "alerts"])
       .catch((error) => expect(error.message).to.contain("`alerts` not found"))
