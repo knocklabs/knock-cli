@@ -39,6 +39,11 @@ export default class PreferenceCategoryList extends BaseCommand<
         header: "Updated at",
         get: (entry) => formatDate(entry.updated_at as string),
       },
+      archived_at: {
+        header: "Archived at",
+        get: (entry) =>
+          entry.archived_at ? formatDate(entry.archived_at as string) : "",
+      },
     });
   }
 }
