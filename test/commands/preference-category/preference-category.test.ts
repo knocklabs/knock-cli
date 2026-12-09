@@ -6,6 +6,7 @@ import * as fs from "fs-extra";
 import * as sinon from "sinon";
 
 import { sandboxDir } from "@/lib/helpers/const";
+import { formatDate } from "@/lib/helpers/date";
 
 const alerts = {
   name: "alerts",
@@ -55,6 +56,16 @@ describe("commands/preference-category", () => {
       .it("renders every category", (ctx) => {
         expect(ctx.stdout).to.contain("Showing 3 preference categories");
         expect(ctx.stdout).to.contain("billing");
+        expect(ctx.stdout).to.contain("Archived at");
+        const archivedAt = formatDate(retired.archived_at);
+        const retiredRow = ctx.stdout
+          .split("\n")
+          .find((line) => line.includes("retired"));
+        expect(retiredRow?.split(archivedAt).length).to.equal(3);
+        const billingRow = ctx.stdout
+          .split("\n")
+          .find((line) => line.includes("billing"));
+        expect(billingRow?.split(archivedAt).length).to.be.lessThan(3);
       });
 
     withCategories()
