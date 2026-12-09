@@ -147,6 +147,14 @@ const setupWithListStubs = (
       stub.onFirstCall().resolves({ input: "y" }),
     );
 
+// Lists the resource dirs in a subdir of the pulled knock dir, skipping files
+// such as groups.json.
+const lsResourceDirs = (subdir: string) =>
+  fs
+    .readdirSync(path.resolve(sandboxDir, "my-resources", subdir))
+    .filter((name) => !name.endsWith(".json"))
+    .sort();
+
 describe("commands/pull", () => {
   // Load the CLI before tests change cwd, so oclif keeps using src/.
   before(async () => {
@@ -476,6 +484,38 @@ describe("commands/pull", () => {
           "workflows",
         );
         expect(fs.readdirSync(workflowsPath)).to.eql(["workflow-a"]);
+      });
+  });
+
+  describe("with include and exclude lists for other resources in knock.json", () => {
+    setupWithListStubs(
+      [{ key: "messages" }, { key: "legacy" }],
+      [{ key: "partial-a" }, { key: "partial-b" }],
+      [{ locale_code: "en" }],
+      [{ key: "workflow-a" }],
+      [{ key: "banner" }, { key: "modal" }],
+      [{ key: "guide-a" }, { key: "guide-b" }],
+      [{ key: "audience-a" }, { key: "audience-b" }],
+    )
+      .stdout()
+      .do(() => {
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "my-resources",
+          layouts: { include: ["messages"] },
+          partials: { exclude: ["partial-b"] },
+          "message-types": { exclude: ["modal"] },
+          guides: { include: ["guide-*"], exclude: ["guide-b"] },
+          audiences: { exclude: ["audience-a"] },
+        });
+        fs.ensureDirSync(path.resolve(sandboxDir, "my-resources"));
+      })
+      .command(["pull", "--force"])
+      .it("pulls only the kept keys of each resource type", () => {
+        expect(lsResourceDirs("layouts")).to.eql(["messages"]);
+        expect(lsResourceDirs("partials")).to.eql(["partial-a"]);
+        expect(lsResourceDirs("message-types")).to.eql(["banner"]);
+        expect(lsResourceDirs("guides")).to.eql(["guide-a"]);
+        expect(lsResourceDirs("audiences")).to.eql(["audience-b"]);
       });
   });
 

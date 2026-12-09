@@ -199,7 +199,9 @@ export const readAllForCommandTarget = async (
       });
 
       const partialDirCtxs = (await Promise.all(promises)).filter(
-        (partialDirCtx) => partialDirCtx.exists,
+        (partialDirCtx) =>
+          partialDirCtx.exists &&
+          (target.keyFilter?.(partialDirCtx.key) ?? true),
       );
       return readPartialDirs(partialDirCtxs, opts);
     }

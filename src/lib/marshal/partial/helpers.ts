@@ -5,6 +5,7 @@ import * as fs from "fs-extra";
 
 import { DirContext } from "@/lib/helpers/fs";
 import {
+  getResourceKeyFilter,
   ProjectConfig,
   resolveResourceDir,
 } from "@/lib/helpers/project-config";
@@ -54,6 +55,8 @@ type PartialDirTarget = {
 type PartialsIndexDirTarget = {
   type: "partialsIndexDir";
   context: DirContext;
+  // Keys to keep, from the include and exclude lists in knock.json.
+  keyFilter?: (key: string) => boolean;
 };
 export type PartialCommandTarget = PartialDirTarget | PartialsIndexDirTarget;
 
@@ -98,6 +101,7 @@ export const ensureValidCommandTarget = async (
     return {
       type: "partialsIndexDir",
       context: flags["partials-dir"] || partialsIndexDirCtx,
+      keyFilter: getResourceKeyFilter(projectConfig, "partial"),
     };
   }
 

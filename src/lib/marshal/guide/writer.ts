@@ -6,7 +6,7 @@ import { uniqueId } from "lodash";
 import { sandboxDir } from "@/lib/helpers/const";
 import { DirContext } from "@/lib/helpers/fs";
 import { DOUBLE_SPACES } from "@/lib/helpers/json";
-import { WithAnnotation } from "@/lib/marshal/shared/types";
+import { WithAnnotation, WriteIndexDirOpts } from "@/lib/marshal/shared/types";
 import { GuideDirContext } from "@/lib/run-context";
 
 import { isGuideDir } from "./helpers";
@@ -113,6 +113,7 @@ export const writeGuideDirFromBundle = async (
 const pruneGuidesIndexDir = async (
   indexDirCtx: DirContext,
   remoteGuides: GuideData<WithAnnotation>[],
+  preserveLocal?: (dirName: string) => boolean,
 ): Promise<void> => {
   const guidesByKey = Object.fromEntries(
     remoteGuides.map((w) => [w.key.toLowerCase(), w]),
@@ -126,7 +127,10 @@ const pruneGuidesIndexDir = async (
     const direntName = dirent.name.toLowerCase();
     const direntPath = path.resolve(indexDirCtx.abspath, direntName);
 
-    if ((await isGuideDir(direntPath)) && guidesByKey[direntName]) {
+    if (
+      (await isGuideDir(direntPath)) &&
+      (guidesByKey[direntName] || preserveLocal?.(dirent.name))
+    ) {
       return;
     }
 
@@ -144,7 +148,7 @@ const pruneGuidesIndexDir = async (
 export const writeGuidesIndexDir = async (
   indexDirCtx: DirContext,
   remoteGuides: GuideData<WithAnnotation>[],
-  options?: WriteOpts,
+  options?: WriteOpts & WriteIndexDirOpts,
 ): Promise<void> => {
   const backupDirPath = path.resolve(sandboxDir, uniqueId("backup"));
   let backedUp = false;
@@ -155,7 +159,11 @@ export const writeGuidesIndexDir = async (
     if (indexDirCtx.exists) {
       await fs.copy(indexDirCtx.abspath, backupDirPath);
       backedUp = true;
-      await pruneGuidesIndexDir(indexDirCtx, remoteGuides);
+      await pruneGuidesIndexDir(
+        indexDirCtx,
+        remoteGuides,
+        options?.preserveLocal,
+      );
     }
 
     // Write given remote guides into the given guides directory path.

@@ -9,7 +9,10 @@ import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { merge } from "@/lib/helpers/object.isomorphic";
 import { MAX_PAGINATION_LIMIT, PageInfo } from "@/lib/helpers/page";
-import { resolveResourceDir } from "@/lib/helpers/project-config";
+import {
+  getResourceKeyFilter,
+  resolveResourceDir,
+} from "@/lib/helpers/project-config";
 import {
   formatErrorRespMessage,
   isSuccessResp,
@@ -118,10 +121,14 @@ export default class PartialPull extends BaseCommand<typeof PartialPull> {
 
     spinner.start(`‣ Loading`);
 
-    const partials = await this.listAllPartials();
+    const keyFilter = getResourceKeyFilter(this.projectConfig, "partial");
+    const partials = (await this.listAllPartials()).filter((r) =>
+      keyFilter(r.key),
+    );
 
     await Partial.writePartialsIndexDir(targetDirCtx, partials, {
       withSchema: true,
+      preserveLocal: (name) => !keyFilter(name),
     });
     spinner.stop();
 

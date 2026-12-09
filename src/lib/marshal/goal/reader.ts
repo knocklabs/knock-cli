@@ -94,7 +94,8 @@ export const readAllForCommandTarget = async (
       });
 
       const goalDirCtxs = (await Promise.all(promises)).filter(
-        (goalDirCtx) => goalDirCtx.exists,
+        (goalDirCtx) =>
+          goalDirCtx.exists && (target.keyFilter?.(goalDirCtx.key) ?? true),
       );
       return readGoalDirs(goalDirCtxs);
     }

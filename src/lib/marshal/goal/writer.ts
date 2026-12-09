@@ -6,7 +6,7 @@ import { uniqueId } from "lodash";
 import { sandboxDir } from "@/lib/helpers/const";
 import { DirContext } from "@/lib/helpers/fs";
 import { DOUBLE_SPACES } from "@/lib/helpers/json";
-import { WithAnnotation } from "@/lib/marshal/shared/types";
+import { WithAnnotation, WriteIndexDirOpts } from "@/lib/marshal/shared/types";
 import { GoalDirContext } from "@/lib/run-context";
 
 import { isGoalDir } from "./helpers";
@@ -83,6 +83,7 @@ const writeGoalDirFromBundle = async (
 const pruneGoalsIndexDir = async (
   indexDirCtx: DirContext,
   remoteGoals: GoalData<WithAnnotation>[],
+  preserveLocal?: (dirName: string) => boolean,
 ): Promise<void> => {
   const goalsByKey = Object.fromEntries(
     remoteGoals.map((g) => [g.key.toLowerCase(), g]),
@@ -96,7 +97,10 @@ const pruneGoalsIndexDir = async (
     const direntPath = path.resolve(indexDirCtx.abspath, dirent.name);
     const direntKey = dirent.name.toLowerCase();
 
-    if ((await isGoalDir(direntPath)) && goalsByKey[direntKey]) {
+    if (
+      (await isGoalDir(direntPath)) &&
+      (goalsByKey[direntKey] || preserveLocal?.(dirent.name))
+    ) {
       return;
     }
 
@@ -109,7 +113,7 @@ const pruneGoalsIndexDir = async (
 export const writeGoalsIndexDir = async (
   indexDirCtx: DirContext,
   remoteGoals: GoalData<WithAnnotation>[],
-  options?: WriteOpts,
+  options?: WriteOpts & WriteIndexDirOpts,
 ): Promise<void> => {
   const backupDirPath = path.resolve(sandboxDir, uniqueId("backup"));
   let backedUp = false;
@@ -118,7 +122,11 @@ export const writeGoalsIndexDir = async (
     if (indexDirCtx.exists) {
       await fs.copy(indexDirCtx.abspath, backupDirPath);
       backedUp = true;
-      await pruneGoalsIndexDir(indexDirCtx, remoteGoals);
+      await pruneGoalsIndexDir(
+        indexDirCtx,
+        remoteGoals,
+        options?.preserveLocal,
+      );
     }
 
     const writeGoalDirPromises = remoteGoals.map(async (goal) => {

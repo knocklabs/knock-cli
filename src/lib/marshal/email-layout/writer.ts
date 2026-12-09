@@ -6,7 +6,7 @@ import { uniqueId } from "lodash";
 import { sandboxDir } from "@/lib/helpers/const";
 import { DirContext } from "@/lib/helpers/fs";
 import { DOUBLE_SPACES } from "@/lib/helpers/json";
-import { WithAnnotation } from "@/lib/marshal/shared/types";
+import { WithAnnotation, WriteIndexDirOpts } from "@/lib/marshal/shared/types";
 import { EmailLayoutDirContext } from "@/lib/run-context";
 
 import { isEmailLayoutDir } from "./helpers";
@@ -107,7 +107,7 @@ const writeEmailLayoutDirFromBundle = async (
 export const writeEmailLayoutIndexDir = async (
   indexDirCtx: DirContext,
   remoteEmailLayouts: EmailLayoutData<WithAnnotation>[],
-  options?: WriteOpts,
+  options?: WriteOpts & WriteIndexDirOpts,
 ): Promise<void> => {
   const backupDirPath = path.resolve(sandboxDir, uniqueId("backup"));
   let backedUp = false;
@@ -116,7 +116,11 @@ export const writeEmailLayoutIndexDir = async (
     if (indexDirCtx.exists) {
       await fs.copy(indexDirCtx.abspath, backupDirPath);
       backedUp = true;
-      await pruneLayoutsIndexDir(indexDirCtx, remoteEmailLayouts);
+      await pruneLayoutsIndexDir(
+        indexDirCtx,
+        remoteEmailLayouts,
+        options?.preserveLocal,
+      );
     }
 
     const writeEmailLayoutDirPromises = remoteEmailLayouts.map(
@@ -168,6 +172,7 @@ export const writeEmailLayoutIndexDir = async (
 const pruneLayoutsIndexDir = async (
   indexDirCtx: DirContext,
   remoteEmailLayouts: EmailLayoutData<WithAnnotation>[],
+  preserveLocal?: (dirName: string) => boolean,
 ): Promise<void> => {
   const emailLayoutsByKey = Object.fromEntries(
     remoteEmailLayouts.map((e) => [e.key.toLowerCase(), e]),
@@ -180,7 +185,10 @@ const pruneLayoutsIndexDir = async (
     const direntName = dirent.name.toLowerCase();
     const direntPath = path.resolve(indexDirCtx.abspath, direntName);
 
-    if ((await isEmailLayoutDir(direntPath)) && emailLayoutsByKey[direntName]) {
+    if (
+      (await isEmailLayoutDir(direntPath)) &&
+      (emailLayoutsByKey[direntName] || preserveLocal?.(dirent.name))
+    ) {
       return;
     }
 

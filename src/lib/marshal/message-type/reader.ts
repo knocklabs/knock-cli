@@ -210,7 +210,9 @@ export const readAllForCommandTarget = async (
       });
 
       const messageTypeDirCtxs = (await Promise.all(promises)).filter(
-        (messageTypeDirCtx) => messageTypeDirCtx.exists,
+        (messageTypeDirCtx) =>
+          messageTypeDirCtx.exists &&
+          (target.keyFilter?.(messageTypeDirCtx.key) ?? true),
       );
       return readMessageTypeDirs(messageTypeDirCtxs, opts);
     }

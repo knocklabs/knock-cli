@@ -198,7 +198,8 @@ export const readAllForCommandTarget = async (
       });
 
       const guideDirCtxs = (await Promise.all(promises)).filter(
-        (guideDirCtx) => guideDirCtx.exists,
+        (guideDirCtx) =>
+          guideDirCtx.exists && (target.keyFilter?.(guideDirCtx.key) ?? true),
       );
       return readGuideDirs(guideDirCtxs, opts);
     }

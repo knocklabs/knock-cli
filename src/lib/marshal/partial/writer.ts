@@ -6,7 +6,7 @@ import { uniqueId } from "lodash";
 import { sandboxDir } from "@/lib/helpers/const";
 import { DirContext } from "@/lib/helpers/fs";
 import { DOUBLE_SPACES } from "@/lib/helpers/json";
-import { WithAnnotation } from "@/lib/marshal/shared/types";
+import { WithAnnotation, WriteIndexDirOpts } from "@/lib/marshal/shared/types";
 import { PartialDirContext } from "@/lib/run-context";
 
 import { isPartialDir } from "./helpers";
@@ -110,6 +110,7 @@ const writePartialDirFromBundle = async (
 const prunePartialsIndexDir = async (
   indexDirCtx: DirContext,
   remotePartials: PartialData<WithAnnotation>[],
+  preserveLocal?: (dirName: string) => boolean,
 ): Promise<void> => {
   const partialsByKey = Object.fromEntries(
     remotePartials.map((w) => [w.key.toLowerCase(), w]),
@@ -123,7 +124,10 @@ const prunePartialsIndexDir = async (
     const direntName = dirent.name.toLowerCase();
     const direntPath = path.resolve(indexDirCtx.abspath, direntName);
 
-    if ((await isPartialDir(direntPath)) && partialsByKey[direntName]) {
+    if (
+      (await isPartialDir(direntPath)) &&
+      (partialsByKey[direntName] || preserveLocal?.(dirent.name))
+    ) {
       return;
     }
 
@@ -141,7 +145,7 @@ const prunePartialsIndexDir = async (
 export const writePartialsIndexDir = async (
   indexDirCtx: DirContext,
   remotePartials: PartialData<WithAnnotation>[],
-  options?: WriteOpts,
+  options?: WriteOpts & WriteIndexDirOpts,
 ): Promise<void> => {
   const backupDirPath = path.resolve(sandboxDir, uniqueId("backup"));
   let backedUp = false;
@@ -152,7 +156,11 @@ export const writePartialsIndexDir = async (
     if (indexDirCtx.exists) {
       await fs.copy(indexDirCtx.abspath, backupDirPath);
       backedUp = true;
-      await prunePartialsIndexDir(indexDirCtx, remotePartials);
+      await prunePartialsIndexDir(
+        indexDirCtx,
+        remotePartials,
+        options?.preserveLocal,
+      );
     }
 
     // Write given remote partials into the given partials directory path.
