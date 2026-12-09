@@ -123,6 +123,8 @@ describe("commands/variable/pull", () => {
           },
         }),
       );
+      // Return the stub so fancy-test restores it after this test.
+      return stub;
     })
     .loadConfig()
     .do(() => process.chdir(sandboxDir))
@@ -200,4 +202,70 @@ describe("commands/variable/pull", () => {
     .command(["variable pull", "--branch", "feature-branch", "--force"])
     .catch(/Variables are not branch-scoped/)
     .it("rejects --branch");
+
+  describe("with a knock directory", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "listVariables", (stub) =>
+        stub.resolves(
+          factory.resp({
+            data: { entries: catalog, page_info: factory.pageInfo() },
+          }),
+        ),
+      )
+      .stdout()
+      .loadConfig()
+      .do(() => process.chdir(sandboxDir))
+      .command(["variable pull", "--force", "--knock-dir", ".knock"])
+      .it("writes variables.json into the config directory", () => {
+        const configPath = path.join(
+          sandboxDir,
+          ".knock",
+          "config",
+          "variables.json",
+        );
+        expect(fs.readJsonSync(configPath)).to.have.keys(
+          "app_name",
+          "stripe_api_key",
+        );
+        expect(
+          fs.pathExistsSync(path.join(sandboxDir, ".knock", "variables.json")),
+        ).to.be.false;
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "listVariables", (stub) =>
+        stub.resolves(
+          factory.resp({
+            data: { entries: catalog, page_info: factory.pageInfo() },
+          }),
+        ),
+      )
+      .do(() =>
+        fs.outputJsonSync(
+          path.join(sandboxDir, ".knock", "variables.json"),
+          {},
+        ),
+      )
+      .stdout()
+      .stderr()
+      .loadConfig()
+      .do(() => process.chdir(sandboxDir))
+      .command(["variable pull", "--force", "--knock-dir", ".knock"])
+      .it(
+        "keeps using a variables.json at the old location, with a warning",
+        (ctx) => {
+          expect(ctx.stderr).to.contain("Move it to");
+          expect(
+            fs.readJsonSync(path.join(sandboxDir, ".knock", "variables.json")),
+          ).to.have.keys("app_name", "stripe_api_key");
+          expect(
+            fs.pathExistsSync(
+              path.join(sandboxDir, ".knock", "config", "variables.json"),
+            ),
+          ).to.be.false;
+        },
+      );
+  });
 });
