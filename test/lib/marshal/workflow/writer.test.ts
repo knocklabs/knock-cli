@@ -103,5 +103,32 @@ describe("lib/marshal/workflow/writer", () => {
         expect(fs.pathExistsSync(workflowJsonPath)).to.equal(true);
       });
     });
+
+    describe("given a local entry that preserveLocal keeps", () => {
+      it("retains it, even when not found in remote workflows", async () => {
+        const keptJsonPath = path.resolve(
+          workflowsIndexDir,
+          "excluded",
+          WORKFLOW_JSON,
+        );
+        fs.ensureFileSync(keptJsonPath);
+        const prunedJsonPath = path.resolve(
+          workflowsIndexDir,
+          "bar",
+          WORKFLOW_JSON,
+        );
+        fs.ensureFileSync(prunedJsonPath);
+
+        const indexDirCtx = { abspath: workflowsIndexDir, exists: true };
+        await pruneWorkflowsIndexDir(
+          indexDirCtx,
+          remoteWorkflows,
+          (dirName) => dirName === "excluded",
+        );
+
+        expect(fs.pathExistsSync(keptJsonPath)).to.equal(true);
+        expect(fs.pathExistsSync(prunedJsonPath)).to.equal(false);
+      });
+    });
   });
 });

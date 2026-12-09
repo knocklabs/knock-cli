@@ -7,7 +7,11 @@ import BaseCommand from "@/lib/base-command";
 import { runBulkResourceCommand } from "@/lib/helpers/bulk-soft-fail";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { DirContext } from "@/lib/helpers/fs";
-import { resolveKnockDir } from "@/lib/helpers/project-config";
+import {
+  getResourceKeyFilter,
+  ProjectConfig,
+  resolveKnockDir,
+} from "@/lib/helpers/project-config";
 import {
   ALL_RESOURCE_TYPES,
   buildBulkPushArgs,
@@ -70,7 +74,12 @@ export default class Push extends BaseCommand<typeof Push> {
     // do until we have a bulk push mAPI endpoint.
     for (const resourceType of ALL_RESOURCE_TYPES) {
       // eslint-disable-next-line no-await-in-loop
-      await runResourcePushCommand(resourceType, targetDirCtx, flags);
+      await runResourcePushCommand(
+        resourceType,
+        targetDirCtx,
+        flags,
+        this.projectConfig,
+      );
     }
   }
 }
@@ -79,6 +88,7 @@ const runResourcePushCommand = async (
   resourceType: BulkResourceType,
   targetDirCtx: DirContext,
   flags: BulkPushFlags,
+  projectConfig: ProjectConfig | undefined,
 ): Promise<void> => {
   const subdirPath = path.resolve(
     targetDirCtx.abspath,
@@ -89,6 +99,19 @@ const runResourcePushCommand = async (
 
   if (!hasResources) {
     return;
+  }
+
+  // Skip the resource type when knock.json filters out every directory in it,
+  // rather than fail on an empty push.
+  if (resourceType !== "translation") {
+    const keyFilter = getResourceKeyFilter(projectConfig, resourceType);
+    const dirNames = (await fs.readdir(subdirPath, { withFileTypes: true }))
+      .filter((dirent) => dirent.isDirectory())
+      .map((dirent) => dirent.name);
+
+    if (dirNames.length > 0 && !dirNames.some((name) => keyFilter(name))) {
+      return;
+    }
   }
 
   const args = [
