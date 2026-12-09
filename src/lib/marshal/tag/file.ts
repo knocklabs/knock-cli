@@ -49,12 +49,18 @@ const validateTagContent = (content: unknown): string[] => {
     return ["must be an object"];
   }
 
-  return (["description", "color"] as const).flatMap((field) => {
+  const unknownFields = Object.keys(content)
+    .filter((field) => field !== "description" && field !== "color")
+    .map((field) => `unknown field "${field}"`);
+
+  const typeErrors = (["description", "color"] as const).flatMap((field) => {
     const value = (content as Record<string, unknown>)[field];
     return value === undefined || value === null || typeof value === "string"
       ? []
       : [`"${field}" must be a string or null`];
   });
+
+  return [...unknownFields, ...typeErrors];
 };
 
 /*
