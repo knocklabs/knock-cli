@@ -958,6 +958,15 @@ describe("commands/push", () => {
               );
             },
           );
+
+        test
+          .stdout()
+          .command(["push", "--knock-dir", ".", "--include-config"])
+          .catch((error) => expect(error.message).to.contain("--branch"))
+          .it("requires a branch for --include-config", () => {
+            sinon.assert.notCalled(upsertTagStub);
+            sinon.assert.notCalled(upsertWorkflowStub);
+          });
       });
 
       describe("and a config directory without tags.json", () => {

@@ -52,6 +52,7 @@ export default class Push extends BaseCommand<typeof Push> {
     "allow-empty": CustomFlags.allowEmptyOnPush,
     force: CustomFlags.force,
     "include-config": Flags.boolean({
+      dependsOn: ["branch"],
       summary:
         "With a branch, also push the config directory (tags and preference categories). They are project-wide, so this changes them in every environment right away.",
     }),
