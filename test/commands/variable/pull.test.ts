@@ -256,7 +256,11 @@ describe("commands/variable/pull", () => {
       .it(
         "keeps using a variables.json at the old location, with a warning",
         (ctx) => {
-          expect(ctx.stderr).to.contain("Move it to");
+          // oclif wraps warnings at the terminal width, with › (or » on Windows).
+          const warning = ctx.stderr
+            .replace(/\s*[»›]\s*/g, " ")
+            .replace(/\s+/g, " ");
+          expect(warning).to.contain("Move it to");
           expect(
             fs.readJsonSync(path.join(sandboxDir, ".knock", "variables.json")),
           ).to.have.keys("app_name", "stripe_api_key");
