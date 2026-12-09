@@ -470,6 +470,24 @@ describe("commands/pull", () => {
           ),
         ).to.be.true;
       });
+
+    setupWithListStubs([], [], [], [{ key: "workflow-a" }], [], [])
+      .do(() =>
+        (KnockMgmt.Tags.prototype.list as sinon.SinonStub).rejects(
+          new KnockMgmt.APIError(403, undefined, undefined, new Headers()),
+        ),
+      )
+      .stderr()
+      .stdout()
+      .command(["pull", "--knock-dir", ".", "--force"])
+      .it("skips tags when the 403 has no JSON body", (ctx) => {
+        expect(ctx.stderr).to.contain("Skipping tags.json");
+        expect(
+          fs.pathExistsSync(
+            path.resolve(sandboxDir, "workflows", "workflow-a"),
+          ),
+        ).to.be.true;
+      });
   });
 
   describe("with knock.json config", () => {

@@ -914,6 +914,51 @@ describe("commands/push", () => {
           );
       });
 
+      describe("and pushing tags is forbidden", () => {
+        let upsertWorkflowStub: sinon.SinonStub;
+
+        beforeEach(() => {
+          sinon.stub(WorkflowValidate, "validateAll").resolves([]);
+          upsertWorkflowStub = sinon
+            .stub(KnockApiV1.prototype, "upsertWorkflow")
+            .resolves(factory.resp({ data: { workflow: mockWorkflowData } }));
+          sinon
+            .stub(KnockMgmt.Tags.prototype, "upsert")
+            .rejects(
+              new KnockMgmt.APIError(
+                403,
+                { code: "forbidden", message: "Missing tags:manage" },
+                "403 Missing tags:manage",
+                new Headers(),
+              ),
+            );
+
+          fs.outputJsonSync(path.resolve(sandboxDir, "config", "tags.json"), {
+            billing: {},
+          });
+          fs.outputJsonSync(
+            path.resolve(sandboxDir, "workflows", "foo", WORKFLOW_JSON),
+            { name: "Foo" },
+          );
+
+          process.chdir(sandboxDir);
+        });
+
+        afterEach(() => {
+          sinon.restore();
+        });
+
+        test
+          .stderr()
+          .stdout()
+          .command(["push", "--knock-dir", "."])
+          .it("warns, skips tags and pushes the other resources", (ctx) => {
+            expect(ctx.stderr).to.contain("Skipping tags.json");
+            expect(ctx.stderr).to.contain("Missing tags:manage");
+            sinon.assert.calledOnce(upsertWorkflowStub);
+          });
+      });
+
       describe("and a config directory without tags.json", () => {
         let upsertTagStub: sinon.SinonStub;
 
