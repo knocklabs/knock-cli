@@ -73,6 +73,8 @@ const readMessageTypeDirs = async (
  */
 type ReadMessageTypeDirOpts = {
   withExtractedFiles?: boolean;
+  // Keep the read-only semver from a pulled file as a top-level `semver`.
+  withSemver?: boolean;
 };
 
 export const readMessageTypeDir = async (
@@ -80,7 +82,7 @@ export const readMessageTypeDir = async (
   opts: ReadMessageTypeDirOpts = {},
 ): Promise<ParseJsonResult | JoinExtractedFilesResult> => {
   const { abspath } = messageTypeDirCtx;
-  const { withExtractedFiles = false } = opts;
+  const { withExtractedFiles = false, withSemver = false } = opts;
 
   const dirExists = await fs.pathExists(abspath);
   if (!dirExists) throw new Error(`${abspath} does not exist`);
@@ -94,7 +96,13 @@ export const readMessageTypeDir = async (
 
   let [messageTypeJson] = result;
 
+  const readonlySemver = (messageTypeJson.__readonly as AnyObj | undefined)
+    ?.semver;
   messageTypeJson = omitDeep(messageTypeJson, ["__readonly"]);
+
+  if (withSemver && readonlySemver !== undefined) {
+    messageTypeJson = { ...messageTypeJson, semver: readonlySemver };
+  }
 
   return withExtractedFiles
     ? joinExtractedFiles(messageTypeDirCtx, messageTypeJson)

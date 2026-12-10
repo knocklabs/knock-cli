@@ -644,6 +644,7 @@ export default class ApiV1 {
       commit_message: flags["commit-message"],
       allow_empty: flags["allow-empty"],
       force: flags.force,
+      preserve_semver: flags["preserve-semver"],
     });
     const data = { message_type: messageType };
 

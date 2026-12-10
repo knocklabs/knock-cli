@@ -320,6 +320,95 @@ describe("commands/message-type/push", () => {
     });
   });
 
+  describe("given a pulled message type file with a read-only semver", () => {
+    beforeEach(() => {
+      const abspath = path.resolve(sandboxDir, messageTypeJsonFile);
+      fs.outputJsonSync(abspath, {
+        name: "Banner",
+        variants: [{ key: "default", name: "Default", fields: [] }],
+        preview: "<div></div>",
+        __readonly: { key: "banner", semver: "0.0.13" },
+      });
+
+      process.chdir(sandboxDir);
+    });
+
+    setupWithStub({ data: { message_type: mockMessageTypeData } })
+      .stdout()
+      .command(["message-type push", "banner", "--commit", "--preserve-semver"])
+      .it("sends the read-only semver with --preserve-semver", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.upsertMessageType as any,
+          sinon.match(({ flags }) =>
+            isEqual(flags, {
+              "service-token": "valid-token",
+              commit: true,
+              "preserve-semver": true,
+              annotate: true,
+            }),
+          ),
+          sinon.match((messageType) =>
+            isEqual(messageType, {
+              key: "banner",
+              name: "Banner",
+              variants: [{ key: "default", name: "Default", fields: [] }],
+              preview: "<div></div>",
+              semver: "0.0.13",
+            }),
+          ),
+        );
+      });
+
+    setupWithStub({ data: { message_type: mockMessageTypeData } })
+      .stdout()
+      .command(["message-type push", "banner", "--commit"])
+      .it("leaves the read-only semver out without --preserve-semver", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.upsertMessageType as any,
+          sinon.match.any,
+          sinon.match((messageType) =>
+            isEqual(messageType, {
+              key: "banner",
+              name: "Banner",
+              variants: [{ key: "default", name: "Default", fields: [] }],
+              preview: "<div></div>",
+            }),
+          ),
+        );
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .command(["message-type push", "banner", "--preserve-semver"])
+      .catch((error) => expect(error.message).to.match(/--commit/))
+      .it("requires --commit with --preserve-semver");
+  });
+
+  describe("given a message type file without a semver", () => {
+    beforeEach(() => {
+      const abspath = path.resolve(sandboxDir, messageTypeJsonFile);
+      fs.outputJsonSync(abspath, {
+        name: "Banner",
+        variants: [{ key: "default", name: "Default", fields: [] }],
+        preview: "<div></div>",
+        __readonly: { key: "banner", semver: null },
+      });
+
+      process.chdir(sandboxDir);
+    });
+
+    setupWithStub({ data: { message_type: mockMessageTypeData } })
+      .stdout()
+      .command(["message-type push", "banner", "--commit", "--preserve-semver"])
+      .catch((error) =>
+        expect(error.message).to.match(/no committed semver.*\n\s+banner/s),
+      )
+      .it("errors with --preserve-semver instead of pushing", () => {
+        sinon.assert.notCalled(KnockApiV1.prototype.upsertMessageType as any);
+      });
+  });
+
   describe("given a message_type.json file with syntax errors", () => {
     beforeEach(() => {
       const abspath = path.resolve(sandboxDir, messageTypeJsonFile);

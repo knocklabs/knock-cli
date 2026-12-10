@@ -39,6 +39,11 @@ export default class MessageTypePush extends BaseCommand<
     }),
     "allow-empty": CustomFlags.allowEmptyOnPush,
     force: CustomFlags.force,
+    "preserve-semver": Flags.boolean({
+      summary:
+        "Commit each message type at the semver in its local file instead of the next one. Useful for keeping message types in step across accounts.",
+      dependsOn: ["commit"],
+    }),
   };
 
   static args = {
@@ -59,6 +64,7 @@ export default class MessageTypePush extends BaseCommand<
     const [messageTypes, readErrors] =
       await MessageType.readAllForCommandTarget(target, {
         withExtractedFiles: true,
+        withSemver: flags["preserve-semver"],
       });
 
     if (readErrors.length > 0) {
@@ -69,6 +75,19 @@ export default class MessageTypePush extends BaseCommand<
       this.error(
         `No message type directories found in ${target.context.abspath}`,
       );
+    }
+
+    if (flags["preserve-semver"]) {
+      const missing = messageTypes.filter(
+        (m) => typeof m.content.semver !== "string" || !m.content.semver,
+      );
+
+      if (missing.length > 0) {
+        this.error(
+          "Cannot use --preserve-semver: no committed semver found in the pulled file for:\n" +
+            indentString(missing.map((m) => m.key).join("\n"), 4),
+        );
+      }
     }
 
     // 2. Then validate them all ahead of pushing them.
