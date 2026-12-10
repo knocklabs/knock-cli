@@ -109,12 +109,23 @@ export const nonEmptyStr = Flags.custom<string>({
 });
 
 /*
+ * Like `tryJsonParse`, but a bare number or boolean (such as a numeric user id)
+ * stays the string given, so `12` is sent as "12", not 12.
+ */
+const tryJsonParseId = (input: string) => {
+  const data = tryJsonParse(input);
+  return typeof data === "number" || typeof data === "boolean"
+    ? input.trim()
+    : data;
+};
+
+/*
  * Takes a flag input that can be a valid json or an arbitrary string,
  * tries parsing it before returning it.
  */
 export const maybeJsonStr = Flags.custom<AnyObj | string>({
   parse: async (input: string) => {
-    return tryJsonParse(input);
+    return tryJsonParseId(input);
   },
 });
 
@@ -124,7 +135,7 @@ export const maybeJsonStr = Flags.custom<AnyObj | string>({
  */
 export const maybeJsonStrAsList = Flags.custom<AnyObj[] | string[]>({
   parse: async (input: string) => {
-    const data = tryJsonParse(input);
+    const data = tryJsonParseId(input);
     if (typeof data === "string") return data.split(",");
     if (Array.isArray(data)) return data;
     return [data];
