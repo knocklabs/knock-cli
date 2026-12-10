@@ -108,6 +108,9 @@
       "partial": {
         "description": "Manage template partials."
       },
+      "preference-category": {
+        "description": "Manage preference categories."
+      },
       "reusable-request": {
         "description": "Manage reusable requests."
       },

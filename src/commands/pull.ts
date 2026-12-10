@@ -23,6 +23,7 @@ import GuidePull from "./guide/pull";
 import EmailLayoutPull from "./layout/pull";
 import MessageTypePull from "./message-type/pull";
 import PartialPull from "./partial/pull";
+import PreferenceCategoryPull from "./preference-category/pull";
 import ReusableRequestPull from "./reusable-request/pull";
 import TagPull from "./tag/pull";
 import TranslationPull from "./translation/pull";
@@ -125,6 +126,9 @@ const runResourcePullCommand = async (
 
       case "tag":
         return TagPull.run(args);
+
+      case "preference_category":
+        return PreferenceCategoryPull.run(args);
 
       default: {
         const invalidResourceType: never = resourceType;
