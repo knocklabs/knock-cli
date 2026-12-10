@@ -14,6 +14,7 @@ import {
   BulkPushFlags,
   BulkResourceType,
   RESOURCE_DIR_FLAGS,
+  RESOURCE_FILES,
   RESOURCE_SUBDIRS,
 } from "@/lib/resources";
 
@@ -24,6 +25,7 @@ import EmailLayoutPush from "./layout/push";
 import MessageTypePush from "./message-type/push";
 import PartialPush from "./partial/push";
 import ReusableRequestPush from "./reusable-request/push";
+import TagPush from "./tag/push";
 import TranslationPush from "./translation/push";
 import WorkflowPush from "./workflow/push";
 
@@ -85,7 +87,10 @@ const runResourcePushCommand = async (
     RESOURCE_SUBDIRS[resourceType],
   );
 
-  const hasResources = await fs.pathExists(subdirPath);
+  const resourceFile = RESOURCE_FILES[resourceType];
+  const hasResources = await fs.pathExists(
+    resourceFile ? path.resolve(subdirPath, resourceFile) : subdirPath,
+  );
 
   if (!hasResources) {
     return;
@@ -124,6 +129,9 @@ const runResourcePushCommand = async (
 
       case "goal":
         return GoalPush.run(args);
+
+      case "tag":
+        return TagPush.run(args);
 
       case "reusable_request":
         return ReusableRequestPush.run(args);

@@ -123,6 +123,19 @@ const setupWithListStubs = (
     .stub(KnockMgmt.Goals.prototype, "list", (stub) =>
       stub.returns(createAsyncIterator([])),
     )
+    .stub(KnockMgmt.Tags.prototype, "list", (stub) =>
+      stub.resolves({
+        entries: [
+          {
+            name: "billing",
+            description: "Billing workflows",
+            color: "#3B82F6",
+            created_at: "2026-12-01T00:00:00Z",
+            updated_at: "2026-12-01T00:00:00Z",
+          },
+        ],
+      }),
+    )
     .stub(KnockApiV1.prototype, "listGuideGroups", (stub) =>
       stub.resolves(
         factory.resp({
@@ -179,6 +192,7 @@ describe("commands/pull", () => {
         () => {
           assertApiV1ListFunctionsCalled();
           sinon.assert.calledOnce(KnockMgmt.Goals.prototype.list as any);
+          sinon.assert.calledOnce(KnockMgmt.Tags.prototype.list as any);
           sinon.assert.calledOnce(enquirer.prototype.prompt as any);
         },
       );
@@ -418,8 +432,63 @@ describe("commands/pull", () => {
           "groups.json",
         );
         expect(fs.pathExistsSync(path13)).to.equal(true);
+
+        const tagsJson = path.resolve(
+          sandboxDir,
+          "resources",
+          "config",
+          "tags.json",
+        );
+        expect(fs.readJsonSync(tagsJson)).to.eql({
+          billing: { description: "Billing workflows", color: "#3B82F6" },
+        });
       },
     );
+
+  describe("when listing tags is forbidden", () => {
+    setupWithListStubs([], [], [], [{ key: "workflow-a" }], [], [])
+      .do(() =>
+        (KnockMgmt.Tags.prototype.list as sinon.SinonStub).rejects(
+          new KnockMgmt.APIError(
+            403,
+            { code: "forbidden", message: "Missing tags:read" },
+            "403 Missing tags:read",
+            new Headers(),
+          ),
+        ),
+      )
+      .stderr()
+      .stdout()
+      .command(["pull", "--knock-dir", ".", "--force"])
+      .it("warns, skips tags and pulls the other resources", (ctx) => {
+        expect(ctx.stderr).to.contain("Skipping tags.json");
+        expect(fs.pathExistsSync(path.resolve(sandboxDir, "config"))).to.be
+          .false;
+        expect(
+          fs.pathExistsSync(
+            path.resolve(sandboxDir, "workflows", "workflow-a"),
+          ),
+        ).to.be.true;
+      });
+
+    setupWithListStubs([], [], [], [{ key: "workflow-a" }], [], [])
+      .do(() =>
+        (KnockMgmt.Tags.prototype.list as sinon.SinonStub).rejects(
+          new KnockMgmt.APIError(403, undefined, undefined, new Headers()),
+        ),
+      )
+      .stderr()
+      .stdout()
+      .command(["pull", "--knock-dir", ".", "--force"])
+      .it("skips tags when the 403 has no JSON body", (ctx) => {
+        expect(ctx.stderr).to.contain("Skipping tags.json");
+        expect(
+          fs.pathExistsSync(
+            path.resolve(sandboxDir, "workflows", "workflow-a"),
+          ),
+        ).to.be.true;
+      });
+  });
 
   describe("with knock.json config", () => {
     setupWithListStubs(

@@ -4,6 +4,7 @@ import { isSoftFailableBulkError } from "@/lib/helpers/error";
 import {
   BulkResourceType,
   RESOURCE_CLI_CAPABILITIES,
+  RESOURCE_FILES,
   RESOURCE_SUBDIRS,
 } from "@/lib/resources";
 
@@ -34,9 +35,9 @@ export const runBulkResourceCommand = async (
     ) {
       process.exitCode = exitCodeBefore;
       ux.warn(
-        `Skipping ${RESOURCE_SUBDIRS[resourceType]}: ${
-          (error as Error).message
-        }`,
+        `Skipping ${
+          RESOURCE_FILES[resourceType] ?? RESOURCE_SUBDIRS[resourceType]
+        }: ${(error as Error).message}`,
       );
       return;
     }

@@ -113,10 +113,11 @@ export const findAndReadProjectConfig = async (): Promise<
  * Resource subdirectory names as they appear in the knock directory.
  */
 
-export const ResourceDirectoriesByType: Record<
-  Exclude<ResourceType, "reusable_step">,
-  string
-> = {
+// Tags are a project-level catalog, kept in one file rather than a directory
+// per resource, so they have no run context type.
+type ValidResourceType = Exclude<ResourceType, "reusable_step"> | "tag";
+
+export const ResourceDirectoriesByType: Record<ValidResourceType, string> = {
   audience: "audiences",
   workflow: "workflows",
   guide: "guides",
@@ -126,11 +127,10 @@ export const ResourceDirectoriesByType: Record<
   reusable_request: "reusable-requests",
   translation: "translations",
   goal: "goals",
+  tag: "config",
   warehouse_sync: "warehouse-syncs",
   broadcast: "broadcasts",
 } as const;
-
-type ValidResourceType = Exclude<ResourceType, "reusable_step">;
 
 /**
  * Resolves the full path to a resource directory within the knock directory.

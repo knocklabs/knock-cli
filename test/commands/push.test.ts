@@ -1,6 +1,7 @@
 /* eslint-disable max-nested-callbacks */
 import * as path from "node:path";
 
+import KnockMgmt from "@knocklabs/mgmt";
 import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 import { isEqual } from "lodash";
@@ -861,6 +862,134 @@ describe("commands/push", () => {
                 isEqual(guide, { key: "default", name: "Default" }),
               ),
             );
+          });
+      });
+
+      describe("and a tags directory alongside workflows", () => {
+        let upsertTagStub: sinon.SinonStub;
+        let upsertWorkflowStub: sinon.SinonStub;
+
+        beforeEach(() => {
+          sinon.stub(WorkflowValidate, "validateAll").resolves([]);
+          upsertWorkflowStub = sinon
+            .stub(KnockApiV1.prototype, "upsertWorkflow")
+            .resolves(factory.resp({ data: { workflow: mockWorkflowData } }));
+          upsertTagStub = sinon
+            .stub(KnockMgmt.Tags.prototype, "upsert")
+            .resolves({} as any);
+
+          fs.outputJsonSync(path.resolve(sandboxDir, "config", "tags.json"), {
+            billing: { description: "Billing workflows", color: "#3B82F6" },
+          });
+          fs.outputJsonSync(
+            path.resolve(sandboxDir, "workflows", "foo", WORKFLOW_JSON),
+            { name: "Foo" },
+          );
+
+          process.chdir(sandboxDir);
+        });
+
+        afterEach(() => {
+          sinon.restore();
+        });
+
+        test
+          .stdout()
+          .command([
+            "push",
+            "--knock-dir",
+            ".",
+            "--environment",
+            "staging",
+            "--commit",
+          ])
+          .it(
+            "upserts tags before workflows, without environment or commit flags",
+            () => {
+              sinon.assert.calledOnceWithExactly(upsertTagStub, "billing", {
+                tag: { description: "Billing workflows", color: "#3B82F6" },
+              });
+              sinon.assert.callOrder(upsertTagStub, upsertWorkflowStub);
+            },
+          );
+      });
+
+      describe("and pushing tags is forbidden", () => {
+        let upsertWorkflowStub: sinon.SinonStub;
+
+        beforeEach(() => {
+          sinon.stub(WorkflowValidate, "validateAll").resolves([]);
+          upsertWorkflowStub = sinon
+            .stub(KnockApiV1.prototype, "upsertWorkflow")
+            .resolves(factory.resp({ data: { workflow: mockWorkflowData } }));
+          sinon
+            .stub(KnockMgmt.Tags.prototype, "upsert")
+            .rejects(
+              new KnockMgmt.APIError(
+                403,
+                { code: "forbidden", message: "Missing tags:manage" },
+                "403 Missing tags:manage",
+                new Headers(),
+              ),
+            );
+
+          fs.outputJsonSync(path.resolve(sandboxDir, "config", "tags.json"), {
+            billing: {},
+          });
+          fs.outputJsonSync(
+            path.resolve(sandboxDir, "workflows", "foo", WORKFLOW_JSON),
+            { name: "Foo" },
+          );
+
+          process.chdir(sandboxDir);
+        });
+
+        afterEach(() => {
+          sinon.restore();
+        });
+
+        test
+          .stderr()
+          .stdout()
+          .command(["push", "--knock-dir", "."])
+          .it("warns, skips tags and pushes the other resources", (ctx) => {
+            expect(ctx.stderr).to.contain("Skipping tags.json");
+            expect(ctx.stderr).to.contain("Missing tags:manage");
+            sinon.assert.calledOnce(upsertWorkflowStub);
+          });
+      });
+
+      describe("and a config directory without tags.json", () => {
+        let upsertTagStub: sinon.SinonStub;
+
+        beforeEach(() => {
+          sinon.stub(WorkflowValidate, "validateAll").resolves([]);
+          sinon
+            .stub(KnockApiV1.prototype, "upsertWorkflow")
+            .resolves(factory.resp({ data: { workflow: mockWorkflowData } }));
+          upsertTagStub = sinon.stub(KnockMgmt.Tags.prototype, "upsert");
+
+          fs.outputJsonSync(
+            path.resolve(sandboxDir, "config", "other.json"),
+            {},
+          );
+          fs.outputJsonSync(
+            path.resolve(sandboxDir, "workflows", "foo", WORKFLOW_JSON),
+            { name: "Foo" },
+          );
+
+          process.chdir(sandboxDir);
+        });
+
+        afterEach(() => {
+          sinon.restore();
+        });
+
+        test
+          .stdout()
+          .command(["push", "--knock-dir", "."])
+          .it("skips tags and pushes the other resources", () => {
+            sinon.assert.notCalled(upsertTagStub);
           });
       });
 
