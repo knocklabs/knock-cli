@@ -2,8 +2,10 @@ import { ux } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
-import { KnockEnv } from "@/lib/helpers/const";
+import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDate } from "@/lib/helpers/date";
+import * as CustomFlags from "@/lib/helpers/flag";
+import { prune } from "@/lib/helpers/object.isomorphic";
 import {
   maybePromptPageAction,
   pageFlags,
@@ -14,10 +16,10 @@ import {
 import { withSpinnerV2 } from "@/lib/helpers/request";
 
 export default class BranchList extends BaseCommand<typeof BranchList> {
-  static summary =
-    "Display all existing branches off of the development environment.";
+  static summary = "Display all existing branches off of an environment.";
 
   static flags = {
+    environment: CustomFlags.environment,
     ...pageFlags,
   };
 
@@ -33,14 +35,16 @@ export default class BranchList extends BaseCommand<typeof BranchList> {
   }
 
   async request(pageParams: PageParams = {}): Promise<ApiV1.ListBranchResp> {
+    const { flags } = this.props;
+
     const queryParams = toPageParams({
-      ...this.props.flags,
+      ...flags,
       ...pageParams,
     });
 
     return withSpinnerV2(() =>
       this.apiV1.mgmtClient.branches.list({
-        environment: KnockEnv.Development,
+        ...prune({ environment: flags.environment }),
         ...queryParams,
       }),
     );
@@ -49,9 +53,11 @@ export default class BranchList extends BaseCommand<typeof BranchList> {
   async render(data: ApiV1.ListBranchResp): Promise<void> {
     const { entries } = data;
 
-    this.log(
-      `‣ Showing ${entries.length} branches off of the development environment\n`,
-    );
+    const scope = formatCommandScope({
+      environment: this.props.flags.environment,
+    });
+
+    this.log(`‣ Showing ${entries.length} branches off of the ${scope}\n`);
 
     const formattedBranches = entries.map((entry) => ({
       slug: entry.slug,

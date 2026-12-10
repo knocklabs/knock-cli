@@ -6,7 +6,6 @@ import enquirer from "enquirer";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
-import { KnockEnv } from "@/lib/helpers/const";
 
 const TEST_SLUG = "test-branch";
 
@@ -25,7 +24,7 @@ describe("commands/branch/create", () => {
         sinon.assert.calledWith(
           KnockMgmt.Branches.prototype.create as any,
           TEST_SLUG,
-          { environment: KnockEnv.Development },
+          {},
         );
       });
 
@@ -44,6 +43,23 @@ describe("commands/branch/create", () => {
       });
   });
 
+  describe("given --environment flag", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Branches.prototype, "create", (stub) =>
+        stub.resolves(branchData),
+      )
+      .stdout()
+      .command(["branch create", TEST_SLUG, "--environment", "staging"])
+      .it("passes the environment to knockMgmt.branches.create", () => {
+        sinon.assert.calledWith(
+          KnockMgmt.Branches.prototype.create as any,
+          TEST_SLUG,
+          { environment: "staging" },
+        );
+      });
+  });
+
   describe("given a branch slug containing mixed casing and whitespace", () => {
     const expectedSlug = "mixed-case-with-whitespace";
 
@@ -58,7 +74,7 @@ describe("commands/branch/create", () => {
         sinon.assert.calledWith(
           KnockMgmt.Branches.prototype.create as any,
           expectedSlug,
-          { environment: KnockEnv.Development },
+          {},
         );
       });
   });
@@ -121,7 +137,7 @@ describe("commands/branch/create", () => {
           sinon.assert.calledWith(
             KnockMgmt.Branches.prototype.create as any,
             TEST_SLUG,
-            { environment: KnockEnv.Development },
+            {},
           );
           expect(ctx.stdout).to.contain(
             `‣ Successfully created branch \`${TEST_SLUG}\``,
@@ -150,7 +166,7 @@ describe("commands/branch/create", () => {
           sinon.assert.calledWith(
             KnockMgmt.Branches.prototype.create as any,
             expectedSlug,
-            { environment: KnockEnv.Development },
+            {},
           );
         });
     });
