@@ -925,6 +925,48 @@ describe("commands/push", () => {
               );
             },
           );
+
+        test
+          .stdout()
+          .command(["push", "--knock-dir", ".", "--branch", "feat-x"])
+          .it("leaves the config directory out on a branch", (ctx) => {
+            sinon.assert.notCalled(upsertTagStub);
+            sinon.assert.notCalled(upsertCategoryStub);
+            sinon.assert.calledOnce(upsertWorkflowStub);
+            expect(ctx.stdout).to.contain("Pass --include-config");
+          });
+
+        test
+          .stdout()
+          .command([
+            "push",
+            "--knock-dir",
+            ".",
+            "--branch",
+            "feat-x",
+            "--include-config",
+          ])
+          .it(
+            "pushes the config directory on a branch with --include-config",
+            () => {
+              sinon.assert.calledOnce(upsertTagStub);
+              sinon.assert.calledOnce(upsertCategoryStub);
+              sinon.assert.callOrder(
+                upsertTagStub,
+                upsertCategoryStub,
+                upsertWorkflowStub,
+              );
+            },
+          );
+
+        test
+          .stdout()
+          .command(["push", "--knock-dir", ".", "--include-config"])
+          .catch((error) => expect(error.message).to.contain("--branch"))
+          .it("requires a branch for --include-config", () => {
+            sinon.assert.notCalled(upsertTagStub);
+            sinon.assert.notCalled(upsertWorkflowStub);
+          });
       });
 
       describe("and pushing tags is forbidden", () => {

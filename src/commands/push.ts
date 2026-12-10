@@ -13,6 +13,7 @@ import {
   buildBulkPushArgs,
   BulkPushFlags,
   BulkResourceType,
+  CONFIG_SUBDIR,
   RESOURCE_DIR_FLAGS,
   RESOURCE_FILES,
   RESOURCE_SUBDIRS,
@@ -50,6 +51,11 @@ export default class Push extends BaseCommand<typeof Push> {
     }),
     "allow-empty": CustomFlags.allowEmptyOnPush,
     force: CustomFlags.force,
+    "include-config": Flags.boolean({
+      dependsOn: ["branch"],
+      summary:
+        "With a branch, also push the config directory (tags and preference categories). They are project-wide, so this changes them in every environment right away.",
+    }),
   };
 
   async run(): Promise<void> {
@@ -71,7 +77,20 @@ export default class Push extends BaseCommand<typeof Push> {
     // if one of the push commands fails, we may end up in a partially pushed
     // state, with only some of the resources upserted. This is the best we can
     // do until we have a bulk push mAPI endpoint.
+    // Config (tags, preference categories) is project-wide and has no branch,
+    // so pushing to a branch leaves it out unless asked for.
+    const skipConfig = Boolean(flags.branch) && !flags["include-config"];
+    if (skipConfig) {
+      this.log(
+        `‣ Skipping the ${CONFIG_SUBDIR} directory on a branch. Pass --include-config to push it.`,
+      );
+    }
+
     for (const resourceType of ALL_RESOURCE_TYPES) {
+      if (skipConfig && RESOURCE_SUBDIRS[resourceType] === CONFIG_SUBDIR) {
+        continue;
+      }
+
       // eslint-disable-next-line no-await-in-loop
       await runResourcePushCommand(resourceType, targetDirCtx, flags);
     }
