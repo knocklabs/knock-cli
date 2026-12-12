@@ -485,4 +485,54 @@ describe("commands/workflow/push", () => {
         );
       });
   });
+
+  describe("with an exclude list in knock.json", () => {
+    beforeEach(() => {
+      fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+        knockDir: "knock",
+        workflows: { exclude: ["bar"] },
+      });
+
+      const indexDirPath = path.resolve(sandboxDir, "knock", "workflows");
+      fs.outputJsonSync(path.resolve(indexDirPath, "foo", WORKFLOW_JSON), {
+        name: "Foo",
+      });
+      // Invalid on purpose: an excluded workflow is not even read.
+      fs.outputFileSync(path.resolve(indexDirPath, "bar", WORKFLOW_JSON), "{");
+
+      process.chdir(sandboxDir);
+    });
+
+    setupWithStub({ data: { workflow: mockWorkflowData } })
+      .stdout()
+      .command(["workflow push", "--all"])
+      .it("pushes all workflows except the excluded ones", () => {
+        const stub = KnockApiV1.prototype.upsertWorkflow as any;
+        sinon.assert.calledOnce(stub);
+        sinon.assert.calledWith(
+          stub,
+          sinon.match.any,
+          sinon.match((workflow) => workflow.key === "foo"),
+        );
+      });
+
+    setupWithStub({ data: { workflow: mockWorkflowData } })
+      .stdout()
+      .do(() => {
+        fs.outputJsonSync(
+          path.resolve(sandboxDir, "knock/workflows/bar", WORKFLOW_JSON),
+          { name: "Bar" },
+        );
+      })
+      .command(["workflow push", "bar"])
+      .it("still pushes a workflow named by key", () => {
+        const stub = KnockApiV1.prototype.upsertWorkflow as any;
+        sinon.assert.calledOnce(stub);
+        sinon.assert.calledWith(
+          stub,
+          sinon.match.any,
+          sinon.match((workflow) => workflow.key === "bar"),
+        );
+      });
+  });
 });

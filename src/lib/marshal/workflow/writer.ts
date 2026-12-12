@@ -6,7 +6,7 @@ import { uniqueId } from "lodash";
 import { sandboxDir } from "@/lib/helpers/const";
 import { DirContext } from "@/lib/helpers/fs";
 import { DOUBLE_SPACES } from "@/lib/helpers/json";
-import { WithAnnotation } from "@/lib/marshal/shared/types";
+import { WithAnnotation, WriteIndexDirOpts } from "@/lib/marshal/shared/types";
 import { WorkflowDirContext } from "@/lib/run-context";
 
 import { isWorkflowDir } from "./helpers";
@@ -110,6 +110,7 @@ export const writeWorkflowDirFromBundle = async (
 const pruneWorkflowsIndexDir = async (
   indexDirCtx: DirContext,
   remoteWorkflows: WorkflowData<WithAnnotation>[],
+  preserveLocal?: (dirName: string) => boolean,
 ): Promise<void> => {
   const workflowsByKey = Object.fromEntries(
     remoteWorkflows.map((w) => [w.key.toLowerCase(), w]),
@@ -123,7 +124,10 @@ const pruneWorkflowsIndexDir = async (
     const direntName = dirent.name.toLowerCase();
     const direntPath = path.resolve(indexDirCtx.abspath, direntName);
 
-    if ((await isWorkflowDir(direntPath)) && workflowsByKey[direntName]) {
+    if (
+      (await isWorkflowDir(direntPath)) &&
+      (workflowsByKey[direntName] || preserveLocal?.(dirent.name))
+    ) {
       return;
     }
 
@@ -141,7 +145,7 @@ const pruneWorkflowsIndexDir = async (
 export const writeWorkflowsIndexDir = async (
   indexDirCtx: DirContext,
   remoteWorkflows: WorkflowData<WithAnnotation>[],
-  options?: WriteOpts,
+  options?: WriteOpts & WriteIndexDirOpts,
 ): Promise<void> => {
   const backupDirPath = path.resolve(sandboxDir, uniqueId("backup"));
   let backedUp = false;
@@ -152,7 +156,11 @@ export const writeWorkflowsIndexDir = async (
     if (indexDirCtx.exists) {
       await fs.copy(indexDirCtx.abspath, backupDirPath);
       backedUp = true;
-      await pruneWorkflowsIndexDir(indexDirCtx, remoteWorkflows);
+      await pruneWorkflowsIndexDir(
+        indexDirCtx,
+        remoteWorkflows,
+        options?.preserveLocal,
+      );
     }
 
     // Write given remote workflows into the given workflows directory path.

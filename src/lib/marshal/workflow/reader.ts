@@ -131,7 +131,9 @@ export const readAllForCommandTarget = async (
       });
 
       const workflowDirCtxs = (await Promise.all(promises)).filter(
-        (workflowDirCtx) => workflowDirCtx.exists,
+        (workflowDirCtx) =>
+          workflowDirCtx.exists &&
+          (target.keyFilter?.(workflowDirCtx.key) ?? true),
       );
       return readWorkflowDirs(workflowDirCtxs, opts);
     }

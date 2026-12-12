@@ -9,7 +9,10 @@ import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { merge } from "@/lib/helpers/object.isomorphic";
 import { MAX_PAGINATION_LIMIT, PageInfo } from "@/lib/helpers/page";
-import { resolveResourceDir } from "@/lib/helpers/project-config";
+import {
+  getResourceKeyFilter,
+  resolveResourceDir,
+} from "@/lib/helpers/project-config";
 import {
   formatErrorRespMessage,
   isSuccessResp,
@@ -174,9 +177,13 @@ export default class WorkflowPull extends BaseCommand<typeof WorkflowPull> {
     // Fetch all workflows then write them to the local file system.
     spinner.start(`‣ Loading`);
 
-    const workflows = await this.listAllWorkflows();
+    const keyFilter = getResourceKeyFilter(this.projectConfig, "workflow");
+    const workflows = (await this.listAllWorkflows()).filter((r) =>
+      keyFilter(r.key),
+    );
     await Workflow.writeWorkflowsIndexDir(targetDirCtx, workflows, {
       withSchema: true,
+      preserveLocal: (name) => !keyFilter(name),
     });
     spinner.stop();
 

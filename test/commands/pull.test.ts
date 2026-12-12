@@ -549,6 +549,34 @@ describe("commands/pull", () => {
       });
   });
 
+  describe("with an exclude list in knock.json", () => {
+    setupWithListStubs(
+      [{ key: "messages" }],
+      [{ key: "partial-a" }],
+      [{ locale_code: "en" }],
+      [{ key: "workflow-a" }, { key: "foo" }],
+      [{ key: "message-type-a" }],
+      [{ key: "guide-a" }],
+    )
+      .stdout()
+      .do(() => {
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "my-resources",
+          workflows: { exclude: ["foo"] },
+        });
+        fs.ensureDirSync(path.resolve(sandboxDir, "my-resources"));
+      })
+      .command(["pull", "--force"])
+      .it("does not pull the excluded workflow", () => {
+        const workflowsPath = path.resolve(
+          sandboxDir,
+          "my-resources",
+          "workflows",
+        );
+        expect(fs.readdirSync(workflowsPath)).to.eql(["workflow-a"]);
+      });
+  });
+
   describe("with knock.json and --knock-dir flag", () => {
     setupWithListStubs(
       [{ key: "messages" }],
