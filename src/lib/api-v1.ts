@@ -1064,7 +1064,7 @@ export default class ApiV1 {
     const params = prune({
       environment: flags.environment,
       branch: flags.branch,
-      item_id: collection,
+      collection,
     });
 
     return this.get(`/schemas/${itemType}`, { params });
@@ -1079,11 +1079,27 @@ export default class ApiV1 {
     const params = prune({
       environment: flags.environment,
       branch: flags.branch,
-      item_id: collection,
+      collection,
     });
     const data = { schema };
 
     return this.put(`/schemas/${itemType}`, data, { params });
+  }
+
+  async validateSchema(
+    { flags }: Props,
+    itemType: Schema.SchemaItemType,
+    schema: Schema.SchemaData,
+    collection?: string,
+  ): Promise<AxiosResponse<ValidateSchemaResp>> {
+    const params = prune({
+      environment: flags.environment,
+      branch: flags.branch,
+      collection,
+    });
+    const data = { schema };
+
+    return this.put(`/schemas/${itemType}/validate`, data, { params });
   }
 
   async listAllChannels(): Promise<Channel[]> {
@@ -1849,6 +1865,12 @@ export type ListSchemaResp = PaginatedResp<Schema.SchemaData>;
 
 export type GetSchemaResp = {
   schema?: Schema.SchemaData;
+  errors?: InputError[];
+};
+
+export type ValidateSchemaResp = {
+  valid?: boolean;
+  required_permissions?: string[];
   errors?: InputError[];
 };
 

@@ -53,14 +53,13 @@ export default class SchemaPush extends BaseCommand<typeof SchemaPush> {
 
   async pushOneSchema(): Promise<void> {
     const { flags } = this.props;
-    const itemType = this.parseItemType();
-    this.validateCollectionUsage(itemType);
+    const { itemType, collection } = this.parseTarget();
 
     const schemasDirCtx = await this.getSchemasDirContext();
     const schemaFileCtx = await Schema.schemaFileContext(
       schemasDirCtx.abspath,
       itemType,
-      flags.collection,
+      collection,
     );
 
     const [schema, readErrors] = await Schema.readSchemaFile(schemaFileCtx);
@@ -68,9 +67,31 @@ export default class SchemaPush extends BaseCommand<typeof SchemaPush> {
       this.error(formatErrors(readErrors, { prependBy: "\n\n" }));
     }
 
+    let target: Schema.SchemaFileDataContext;
+    try {
+      target = Schema.validateSchemaFileTarget({
+        ...schemaFileCtx,
+        content: schema!,
+      });
+    } catch (error) {
+      return this.error(
+        formatError(
+          new SourceError(
+            (error as Error).message,
+            schemaFileCtx.abspath,
+            "ReadError",
+          ),
+        ),
+      );
+    }
+
     await this.pushSchema({
-      ...schemaFileCtx,
-      content: this.normalizeSchemaForPush(schema!, itemType, flags.collection),
+      ...target,
+      content: Schema.prepareSchemaForPush(
+        target.content,
+        itemType,
+        collection,
+      ),
     });
 
     const scope = formatCommandScope(flags);
@@ -95,7 +116,7 @@ export default class SchemaPush extends BaseCommand<typeof SchemaPush> {
       // eslint-disable-next-line no-await-in-loop
       await this.pushSchema({
         ...schema,
-        content: this.normalizeSchemaForPush(
+        content: Schema.prepareSchemaForPush(
           schema.content,
           schema.itemType,
           schema.collection,
@@ -141,48 +162,17 @@ export default class SchemaPush extends BaseCommand<typeof SchemaPush> {
     }
   }
 
-  private normalizeSchemaForPush(
-    schema: Schema.SchemaData,
-    itemType: Schema.SchemaItemType,
-    collection?: string,
-  ): Schema.SchemaData {
-    return {
-      ...schema,
-      item_type: itemType,
-      item_id: itemType === "object" ? collection : null,
-    };
-  }
-
-  private parseItemType(): Schema.SchemaItemType {
-    const { itemType } = this.props.args;
-    if (!itemType) {
-      return this.error("Missing 1 required arg:\nitemType");
-    }
-
+  private parseTarget(): {
+    itemType: Schema.SchemaItemType;
+    collection?: string;
+  } {
     try {
-      return Schema.validateSchemaItemType(itemType);
+      return Schema.parseSchemaCommandTarget(
+        this.props.args.itemType,
+        this.props.flags.collection,
+      );
     } catch (error) {
       return this.error((error as Error).message);
-    }
-  }
-
-  private validateCollectionUsage(itemType: Schema.SchemaItemType): void {
-    const { collection } = this.props.flags;
-
-    if (itemType === "object" && !collection) {
-      this.error("Flag --collection is required when itemType is `object`");
-    }
-
-    if (itemType !== "object" && collection) {
-      this.error("Flag --collection can only be provided for object schemas");
-    }
-
-    if (itemType === "object" && collection) {
-      try {
-        Schema.validateSchemaCollection(collection);
-      } catch (error) {
-        this.error((error as Error).message);
-      }
     }
   }
 

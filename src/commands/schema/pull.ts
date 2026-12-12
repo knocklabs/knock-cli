@@ -57,14 +57,13 @@ export default class SchemaPull extends BaseCommand<typeof SchemaPull> {
 
   async pullOneSchema(): Promise<void> {
     const { flags } = this.props;
-    const itemType = this.parseItemType();
-    this.validateCollectionUsage(itemType);
+    const { itemType, collection } = this.parseTarget();
 
     const schemasDirCtx = await this.getSchemasDirContext();
     const schemaFileCtx = await Schema.schemaFileContext(
       schemasDirCtx.abspath,
       itemType,
-      flags.collection,
+      collection,
     );
 
     if (schemaFileCtx.exists) {
@@ -78,7 +77,7 @@ export default class SchemaPull extends BaseCommand<typeof SchemaPull> {
     }
 
     const resp = await withSpinner<GetSchemaResp>(
-      () => this.apiV1.getSchema(this.props, itemType, flags.collection),
+      () => this.apiV1.getSchema(this.props, itemType, collection),
       { action: "‣ Loading" },
     );
 
@@ -130,36 +129,17 @@ export default class SchemaPull extends BaseCommand<typeof SchemaPull> {
     );
   }
 
-  private parseItemType(): Schema.SchemaItemType {
-    const { itemType } = this.props.args;
-    if (!itemType) {
-      return this.error("Missing 1 required arg:\nitemType");
-    }
-
+  private parseTarget(): {
+    itemType: Schema.SchemaItemType;
+    collection?: string;
+  } {
     try {
-      return Schema.validateSchemaItemType(itemType);
+      return Schema.parseSchemaCommandTarget(
+        this.props.args.itemType,
+        this.props.flags.collection,
+      );
     } catch (error) {
       return this.error((error as Error).message);
-    }
-  }
-
-  private validateCollectionUsage(itemType: Schema.SchemaItemType): void {
-    const { collection } = this.props.flags;
-
-    if (itemType === "object" && !collection) {
-      this.error("Flag --collection is required when itemType is `object`");
-    }
-
-    if (itemType !== "object" && collection) {
-      this.error("Flag --collection can only be provided for object schemas");
-    }
-
-    if (itemType === "object" && collection) {
-      try {
-        Schema.validateSchemaCollection(collection);
-      } catch (error) {
-        this.error((error as Error).message);
-      }
     }
   }
 

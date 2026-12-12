@@ -133,6 +133,26 @@ describe("commands/schema/push", () => {
 
   setupUpsertSchema()
     .do(() => {
+      // Pushing tenant.json on its own applies the same path check as --all.
+      fs.outputJsonSync(
+        path.resolve(sandboxDir, "schemas", "tenant.json"),
+        userSchema,
+      );
+    })
+    .stdout()
+    .command(["schema push", "tenant"])
+    .exit(2)
+    .it(
+      "errors when a single schema file's item_type contradicts its path",
+      () => {
+        sinon.assert.notCalled(
+          KnockApiV1.prototype.upsertSchema as sinon.SinonStub,
+        );
+      },
+    );
+
+  setupUpsertSchema()
+    .do(() => {
       // An accounts.json file that declares a different collection contradicts
       // its path.
       fs.outputJsonSync(
