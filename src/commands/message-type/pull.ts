@@ -9,7 +9,10 @@ import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { merge } from "@/lib/helpers/object.isomorphic";
 import { MAX_PAGINATION_LIMIT, PageInfo } from "@/lib/helpers/page";
-import { resolveResourceDir } from "@/lib/helpers/project-config";
+import {
+  getResourceKeyFilter,
+  resolveResourceDir,
+} from "@/lib/helpers/project-config";
 import {
   formatErrorRespMessage,
   isSuccessResp,
@@ -179,10 +182,14 @@ export default class MessageTypePull extends BaseCommand<
 
     spinner.start(`‣ Loading`);
 
-    const messageTypes = await this.listAllMessageTypes();
+    const keyFilter = getResourceKeyFilter(this.projectConfig, "message_type");
+    const messageTypes = (await this.listAllMessageTypes()).filter((r) =>
+      keyFilter(r.key),
+    );
 
     await MessageType.writeMessageTypesIndexDir(targetDirCtx, messageTypes, {
       withSchema: true,
+      preserveLocal: (name) => !keyFilter(name),
     });
     spinner.stop();
 

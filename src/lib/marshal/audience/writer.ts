@@ -6,7 +6,7 @@ import { uniqueId } from "lodash";
 import { sandboxDir } from "@/lib/helpers/const";
 import { DirContext } from "@/lib/helpers/fs";
 import { DOUBLE_SPACES } from "@/lib/helpers/json";
-import { WithAnnotation } from "@/lib/marshal/shared/types";
+import { WithAnnotation, WriteIndexDirOpts } from "@/lib/marshal/shared/types";
 import { AudienceDirContext } from "@/lib/run-context";
 
 import { isAudienceDir } from "./helpers";
@@ -110,6 +110,7 @@ const writeAudienceDirFromBundle = async (
 const pruneAudiencesIndexDir = async (
   indexDirCtx: DirContext,
   remoteAudiences: AudienceData<WithAnnotation>[],
+  preserveLocal?: (dirName: string) => boolean,
 ): Promise<void> => {
   const audiencesByKey = Object.fromEntries(
     remoteAudiences.map((a) => [a.key.toLowerCase(), a]),
@@ -123,7 +124,10 @@ const pruneAudiencesIndexDir = async (
     const direntPath = path.resolve(indexDirCtx.abspath, dirent.name);
     const direntKey = dirent.name.toLowerCase();
 
-    if ((await isAudienceDir(direntPath)) && audiencesByKey[direntKey]) {
+    if (
+      (await isAudienceDir(direntPath)) &&
+      (audiencesByKey[direntKey] || preserveLocal?.(dirent.name))
+    ) {
       return;
     }
 
@@ -141,7 +145,7 @@ const pruneAudiencesIndexDir = async (
 export const writeAudiencesIndexDir = async (
   indexDirCtx: DirContext,
   remoteAudiences: AudienceData<WithAnnotation>[],
-  options?: WriteOpts,
+  options?: WriteOpts & WriteIndexDirOpts,
 ): Promise<void> => {
   const backupDirPath = path.resolve(sandboxDir, uniqueId("backup"));
   let backedUp = false;
@@ -152,7 +156,11 @@ export const writeAudiencesIndexDir = async (
     if (indexDirCtx.exists) {
       await fs.copy(indexDirCtx.abspath, backupDirPath);
       backedUp = true;
-      await pruneAudiencesIndexDir(indexDirCtx, remoteAudiences);
+      await pruneAudiencesIndexDir(
+        indexDirCtx,
+        remoteAudiences,
+        options?.preserveLocal,
+      );
     }
 
     // Write given remote audiences into the given audiences directory path.

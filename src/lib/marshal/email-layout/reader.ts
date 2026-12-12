@@ -80,7 +80,8 @@ export const readAllForCommandTarget = async (
       });
 
       const layoutDirCtxs = (await Promise.all(promises)).filter(
-        (layoutDirCtx) => layoutDirCtx.exists,
+        (layoutDirCtx) =>
+          layoutDirCtx.exists && (target.keyFilter?.(layoutDirCtx.key) ?? true),
       );
 
       return readEmailLayoutsDirs(layoutDirCtxs, opts);

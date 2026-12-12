@@ -129,7 +129,9 @@ export const readAllForCommandTarget = async (
       });
 
       const reusableRequestDirCtxs = (await Promise.all(promises)).filter(
-        (reusableRequestDirCtx) => reusableRequestDirCtx.exists,
+        (reusableRequestDirCtx) =>
+          reusableRequestDirCtx.exists &&
+          (target.keyFilter?.(reusableRequestDirCtx.key) ?? true),
       );
       return readReusableRequestDirs(reusableRequestDirCtxs);
     }

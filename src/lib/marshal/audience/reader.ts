@@ -118,7 +118,9 @@ export const readAllForCommandTarget = async (
       });
 
       const audienceDirCtxs = (await Promise.all(promises)).filter(
-        (audienceDirCtx) => audienceDirCtx.exists,
+        (audienceDirCtx) =>
+          audienceDirCtx.exists &&
+          (target.keyFilter?.(audienceDirCtx.key) ?? true),
       );
       return readAudienceDirs(audienceDirCtxs);
     }
