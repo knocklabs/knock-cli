@@ -9,7 +9,7 @@ import { withSpinnerV2 } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
 
 export default class BranchMerge extends BaseCommand<typeof BranchMerge> {
-  static summary = "Merges a branch into its parent environment.";
+  static summary = "Merges a branch into the specified environment (defaults to development).";
 
   static args = {
     slug: CustomArgs.slug({
