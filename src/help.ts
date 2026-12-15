@@ -15,6 +15,7 @@ type Entry = [cmd: string, summary: string];
 
 const GET_STARTED: Entry[] = [
   ["knock login", "Log in with a Knock user account"],
+  ["knock signup", "Sign up for a temporary Knock account"],
   ["knock init", "Initialize a new Knock project (knock.json)"],
 ];
 
