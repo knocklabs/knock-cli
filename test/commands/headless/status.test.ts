@@ -24,8 +24,24 @@ describe("commands/headless/status", () => {
   describe("given no token", () => {
     test
       .command(["headless status"])
-      .catch(/No token found/)
-      .it("refuses to run");
+      .catch((error) => {
+        expect(error.message).to.equal(
+          [
+            "Authentication required.",
+            "",
+            "Headless environment:",
+            "  export KNOCK_SERVICE_TOKEN=...",
+            "  knock headless status",
+            "",
+            "Interactive environment:",
+            "  knock login",
+            "",
+            "Provisioning guide:",
+            "  https://knock.app/auth.md",
+          ].join("\n"),
+        );
+      })
+      .it("refuses to run with recovery steps");
   });
 
   describe("given a token saved by signup", () => {

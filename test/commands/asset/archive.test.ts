@@ -34,7 +34,7 @@ describe("commands/asset/archive", () => {
   describe("given no service token", () => {
     test
       .command(["asset archive", assetId, "--force"])
-      .catch(/No token found/)
+      .catch(/Authentication required\./)
       .it("refuses to run");
   });
 
