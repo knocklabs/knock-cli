@@ -12,6 +12,7 @@ import {
   ProjectConfig,
   resolveKnockDir,
 } from "@/lib/helpers/project-config";
+import { isFilterableResourceType } from "@/lib/helpers/resource-key-filter";
 import {
   ALL_RESOURCE_TYPES,
   buildBulkPushArgs,
@@ -128,7 +129,7 @@ const runResourcePushCommand = async (
 
   // Skip the resource type when knock.json filters out every directory in it,
   // rather than fail on an empty push.
-  if (resourceType !== "translation") {
+  if (isFilterableResourceType(resourceType)) {
     const keyFilter = getResourceKeyFilter(projectConfig, resourceType);
     const dirNames = (await fs.readdir(subdirPath, { withFileTypes: true }))
       .filter((dirent) => dirent.isDirectory())
