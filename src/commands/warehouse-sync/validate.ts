@@ -19,7 +19,7 @@ export default class WarehouseSyncValidate extends BaseCommand<
     "Validate one or more warehouse syncs from a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     all: Flags.boolean({
       summary:
         "Whether to validate all warehouse syncs in the target directory.",

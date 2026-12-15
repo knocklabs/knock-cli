@@ -15,7 +15,7 @@ export default class WarehouseSyncRuns extends BaseCommand<
   static summary = "Display the most recent runs of a warehouse sync.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
   };
 
   static args = {

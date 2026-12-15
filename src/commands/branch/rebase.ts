@@ -21,7 +21,7 @@ export default class BranchRebase extends BaseCommand<typeof BranchRebase> {
   };
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
     }),

@@ -20,7 +20,7 @@ export default class GoalValidate extends BaseCommand<typeof GoalValidate> {
   static summary = "Validate one or more goals from a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     all: Flags.boolean({
       summary: "Whether to validate all goals in the target directory.",
     }),

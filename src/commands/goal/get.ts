@@ -12,7 +12,7 @@ export default class GoalGet extends BaseCommand<typeof GoalGet> {
   static summary = "Display a single goal from an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
   };
 
   static args = {

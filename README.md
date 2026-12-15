@@ -533,16 +533,17 @@ _See code: [src/commands/audience/validate.ts](https://github.com/knocklabs/knoc
 
 ## `knock branch create [SLUG]`
 
-Creates a new branch off of the development environment.
+Creates a new branch off of an environment.
 
 ```
 USAGE
-  $ knock branch create [SLUG] [--json] [--service-token <value>] [--region <value>]
+  $ knock branch create [SLUG] [--json] [--service-token <value>] [--region <value>] [--environment <value>]
 
 ARGUMENTS
   SLUG  The slug for the new branch
 
 FLAGS
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 
@@ -558,12 +559,13 @@ Deletes an existing branch with the given slug.
 
 ```
 USAGE
-  $ knock branch delete SLUG [--service-token <value>] [--region <value>] [--force]
+  $ knock branch delete SLUG [--service-token <value>] [--region <value>] [--environment <value>] [--force]
 
 ARGUMENTS
   SLUG  The slug of the branch to delete
 
 FLAGS
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --force                  Remove the confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -588,16 +590,17 @@ _See code: [src/commands/branch/exit.ts](https://github.com/knocklabs/knock-cli/
 
 ## `knock branch list`
 
-Display all existing branches off of the development environment.
+Display all existing branches off of an environment.
 
 ```
 USAGE
-  $ knock branch list [--json] [--service-token <value>] [--region <value>] [--after <value>] [--before <value>]
-    [--limit <value>]
+  $ knock branch list [--json] [--service-token <value>] [--region <value>] [--environment <value>] [--after
+    <value>] [--before <value>] [--limit <value>]
 
 FLAGS
   --after=<value>          The cursor after which to fetch the next page.
   --before=<value>         The cursor before which to fetch the previous page.
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --limit=<value>          The total number of entries to fetch per page.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -610,17 +613,19 @@ _See code: [src/commands/branch/list.ts](https://github.com/knocklabs/knock-cli/
 
 ## `knock branch merge SLUG`
 
-Merges a branch into the development environment.
+Merges a branch into the specified environment (defaults to development).
 
 ```
 USAGE
-  $ knock branch merge SLUG [--service-token <value>] [--region <value>] [--force] [--delete]
+  $ knock branch merge SLUG [--service-token <value>] [--region <value>] [--environment <value>] [--force]
+    [--delete]
 
 ARGUMENTS
   SLUG  The slug of the branch to merge
 
 FLAGS
   --[no-]delete            Delete the branch after merging.
+  --environment=<value>    [default: development] The environment the branch merges into.
   --force                  Remove the confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -630,16 +635,17 @@ _See code: [src/commands/branch/merge.ts](https://github.com/knocklabs/knock-cli
 
 ## `knock branch rebase SLUG`
 
-Rebases a branch onto the development environment, bringing in changes from main while preserving branch commits.
+Rebases a branch onto its parent environment, bringing in changes from the parent while preserving branch commits.
 
 ```
 USAGE
-  $ knock branch rebase SLUG [--json] [--service-token <value>] [--region <value>] [--force]
+  $ knock branch rebase SLUG [--json] [--service-token <value>] [--region <value>] [--environment <value>] [--force]
 
 ARGUMENTS
   SLUG  The slug of the branch to rebase
 
 FLAGS
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --force                  Remove the confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -652,20 +658,28 @@ _See code: [src/commands/branch/rebase.ts](https://github.com/knocklabs/knock-cl
 
 ## `knock branch switch SLUG`
 
-Switches to an existing branch with the given slug.
+Switches to an existing branch off of an environment with the given slug.
 
 ```
 USAGE
-  $ knock branch switch SLUG [--service-token <value>] [--region <value>] [--create] [--force]
+  $ knock branch switch SLUG [--service-token <value>] [--region <value>] [--environment <value>] [--create]
+    [--force]
 
 ARGUMENTS
   SLUG  The slug of the branch to switch to
 
 FLAGS
   --create                 Create the branch if it doesn't yet exist.
+  --environment=<value>    The environment the branch was created from. When omitted, the account's default environment
+                           is used.
   --force                  Remove the confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
+
+DESCRIPTION
+  Switches to an existing branch off of an environment with the given slug.
+
+  Later commands act on this branch, unless you pass them --environment or --branch.
 ```
 
 _See code: [src/commands/branch/switch.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.0/src/commands/branch/switch.ts)_
@@ -2142,8 +2156,11 @@ DESCRIPTION
   for example in CI.
 
   Run `knock mapi list` to see every endpoint, and add --describe to a request
-  to see its params without sending it. A branch from .knockbranch isn't sent
-  to endpoints that don't take one.
+  to see its params without sending it.
+
+  The branch and environment in .knockbranch are used only when you pass
+  neither, as a flag or as a query param. They aren't sent to endpoints that
+  don't take a branch.
 
 EXAMPLES
   $ knock mapi /tags

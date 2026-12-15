@@ -23,8 +23,8 @@ describe("commands/branch/exit", () => {
 
   describe("given a branch file exists", () => {
     beforeEach(() => {
-      // Write a branch slug to the branch file, as if a branch is active
-      fs.writeFileSync(branchFilePath, "my-feature-branch-123\n");
+      // Write to the branch file, as if a branch is active
+      fs.writeFileSync(branchFilePath, "prod-branch\nproduction\n");
     });
 
     test

@@ -86,9 +86,9 @@ export default class Mapi extends BaseCommand<typeof Mapi> {
     ["--describe", "--curl"].includes(arg),
   );
 
-  // Whether params.branch came from the .knockbranch file, rather than from
-  // --branch, the path or -p.
-  private branchFromFile = false;
+  // Whether the branch and environment params came from the .knockbranch file,
+  // rather than from flags, the path or -p.
+  private scopeFromFile = false;
 
   static summary = "Send a request to any Knock management API endpoint.";
 
@@ -118,8 +118,11 @@ first. Pass --force to skip it,
 for example in CI.
 
 Run \`knock mapi list\` to see every endpoint, and add --describe to a request
-to see its params without sending it. A branch from .knockbranch isn't sent
-to endpoints that don't take one.
+to see its params without sending it.
+
+The branch and environment in .knockbranch are used only when you pass
+neither, as a flag or as a query param. They aren't sent to endpoints that
+don't take a branch.
 `.trim();
 
   static examples = [
@@ -174,6 +177,7 @@ to endpoints that don't take one.
     environment: Flags.string({
       summary:
         "Sent as the environment query param. When omitted, the account's default environment is used.",
+      default: CustomFlags.environmentFromFile,
     }),
     branch: CustomFlags.branch,
     include: Flags.boolean({
@@ -466,13 +470,7 @@ to endpoints that don't take one.
 
       this.addPagingParams(params, method);
 
-      this.addScopeParam(params, "environment", flags.environment, false);
-      this.addScopeParam(
-        params,
-        "branch",
-        flags.branch,
-        Boolean(this.parseMetadata.flags.branch?.setFromDefault),
-      );
+      this.addScopeParams(params);
 
       const headers = parseHeaders(flags.header ?? []);
 
@@ -511,25 +509,43 @@ to endpoints that don't take one.
     }
   }
 
+  private addScopeParams(params: QueryParams): void {
+    const { environment, branch } = this.props.flags;
+
+    // .knockbranch always stores a branch, so a defaulted branch means the
+    // whole scope came from the file.
+    const scopeFromFile =
+      branch !== undefined &&
+      Boolean(this.parseMetadata.flags.branch?.setFromDefault);
+
+    // Either param in the path or -p beats the file. Its branch and environment
+    // are a pair, so neither is sent.
+    if (
+      scopeFromFile &&
+      (params.environment !== undefined || params.branch !== undefined)
+    ) {
+      return;
+    }
+
+    this.addScopeParam(params, "environment", environment);
+    this.addScopeParam(params, "branch", branch);
+    this.scopeFromFile = scopeFromFile;
+  }
+
   private addScopeParam(
     params: QueryParams,
     name: "environment" | "branch",
     value: string | undefined,
-    fromDefault: boolean,
   ): void {
     if (value === undefined) return;
 
     if (params[name] !== undefined) {
-      // A branch typed in the path or with -p beats the .knockbranch file.
-      if (fromDefault) return;
-
       throw new MapiInputError(
         `Pass ${name} once: use --${name}, not a ${name} query param.`,
       );
     }
 
     params[name] = value;
-    if (name === "branch") this.branchFromFile = fromDefault;
   }
 
   private async readInput(source: string): Promise<AnyObj | unknown[]> {
@@ -660,7 +676,7 @@ to endpoints that don't take one.
   private async matchSpec(req: MapiRequest): Promise<void> {
     // GETs never ask for confirmation, so the spec only matters for them
     // when a .knockbranch branch might need dropping.
-    if (req.method === "GET" && !this.branchFromFile) return;
+    if (req.method === "GET" && !this.scopeFromFile) return;
 
     const { spec } = await this.loadMapiSpec({ quick: true });
     if (!spec) return;
@@ -670,7 +686,7 @@ to endpoints that don't take one.
 
     const endpoint = `${req.method} ${MAPI_VERSION_PREFIX}${this.operation.path}`;
 
-    switch (branchHandling(this.operation, this.branchFromFile)) {
+    switch (branchHandling(this.operation, this.scopeFromFile)) {
       case "drop":
         if (spec.stale) {
           // An old spec may predate branch support here, so don't risk
@@ -681,10 +697,16 @@ to endpoints that don't take one.
           break;
         }
 
-        delete req.params.branch;
+        // The environment is only there as the branch's parent, so it goes too.
         this.logToStderr(
-          `‣ Not sending the branch from .knockbranch: ${endpoint} doesn't take a branch.`,
+          `‣ Not sending the ${
+            req.params.environment === undefined
+              ? "branch"
+              : "branch and environment"
+          } from .knockbranch: ${endpoint} doesn't take a branch.`,
         );
+        delete req.params.branch;
+        delete req.params.environment;
         break;
       case "warn":
         this.warn(

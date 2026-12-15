@@ -14,7 +14,7 @@ workflow, guide, or broadcast is still attached to the goal.
 `;
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
     }),

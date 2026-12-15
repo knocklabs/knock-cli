@@ -13,7 +13,7 @@ export default class WarehouseSyncOpen extends BaseCommand<
   static summary = "Open a warehouse sync in the Knock dashboard.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
   };
 
   static args = {

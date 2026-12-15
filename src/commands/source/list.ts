@@ -18,7 +18,7 @@ export default class SourceList extends BaseCommand<typeof SourceList> {
   static summary = "Display all sources for an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     ...pageFlags,
   };
 

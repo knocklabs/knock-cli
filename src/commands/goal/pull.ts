@@ -38,7 +38,7 @@ export default class GoalPull extends BaseCommand<typeof GoalPull> {
     "Pull one or more goals from an environment into a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     all: Flags.boolean({
       summary: "Whether to pull all goals from the specified environment.",
     }),

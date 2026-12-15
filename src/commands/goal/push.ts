@@ -21,7 +21,7 @@ export default class GoalPush extends BaseCommand<typeof GoalPush> {
   static summary = "Push one or more goals from a local file system to Knock.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     all: Flags.boolean({
       summary: "Whether to push all goals from the target directory.",
     }),
