@@ -39,3 +39,12 @@ export type WithAnnotation = {
 };
 
 export type MaybeWithAnnotation = WithAnnotation | unknown;
+
+/*
+ * Options for the bulk write of a resource index directory.
+ */
+export type WriteIndexDirOpts = {
+  // Local entries (by directory name) to leave in place rather than prune.
+  // Used for keys that knock.json filters out of `--all` pulls.
+  preserveLocal?: (dirName: string) => boolean;
+};

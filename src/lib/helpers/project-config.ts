@@ -6,6 +6,12 @@ import { z } from "zod";
 
 import { ResourceType } from "../run-context/types";
 import { DirContext, isDirectory } from "./fs";
+import {
+  buildResourceKeyFilter,
+  FilterableResourceType,
+  RESOURCE_FILTER_CONFIG_KEYS,
+  resourceKeyFilterConfigSchema,
+} from "./resource-key-filter";
 
 /**
  * The name of the project configuration file.
@@ -13,10 +19,22 @@ import { DirContext, isDirectory } from "./fs";
 export const PROJECT_CONFIG_FILE_NAME = "knock.json";
 
 /**
- * Schema for the project configuration file.
+ * Schema for the project configuration file. Besides knockDir, each bulk
+ * resource type can set `include` and `exclude` key lists under its directory
+ * name (e.g. `"workflows": { "exclude": ["foo"] }`). The bulk `knock pull` /
+ * `knock push` and each resource's `pull`, `push` and `validate` with `--all`
+ * honor them. Commands that name a single resource key do not.
  */
 const projectConfigSchema = z.object({
   knockDir: z.string(),
+  audiences: resourceKeyFilterConfigSchema.optional(),
+  partials: resourceKeyFilterConfigSchema.optional(),
+  layouts: resourceKeyFilterConfigSchema.optional(),
+  "reusable-requests": resourceKeyFilterConfigSchema.optional(),
+  goals: resourceKeyFilterConfigSchema.optional(),
+  workflows: resourceKeyFilterConfigSchema.optional(),
+  "message-types": resourceKeyFilterConfigSchema.optional(),
+  guides: resourceKeyFilterConfigSchema.optional(),
 });
 
 export type ProjectConfig = z.infer<typeof projectConfigSchema>;
@@ -43,9 +61,30 @@ export const readProjectConfig = async (
   configPath: string,
 ): Promise<ProjectConfig> => {
   const rawConfig = await fs.readJSON(configPath);
-  const config = projectConfigSchema.parse(rawConfig);
-  return config;
+  const result = projectConfigSchema.safeParse(rawConfig);
+
+  if (!result.success) {
+    throw new Error(
+      `Invalid ${PROJECT_CONFIG_FILE_NAME} at ${configPath}:\n${z.prettifyError(
+        result.error,
+      )}`,
+    );
+  }
+
+  return result.data;
 };
+
+/*
+ * Returns the key predicate from the include and exclude lists in knock.json
+ * for the given resource type. It keeps every key when none are set.
+ */
+export const getResourceKeyFilter = (
+  projectConfig: ProjectConfig | undefined,
+  resourceType: FilterableResourceType,
+): ((key: string) => boolean) =>
+  buildResourceKeyFilter(
+    projectConfig?.[RESOURCE_FILTER_CONFIG_KEYS[resourceType]],
+  );
 
 /**
  * Resolves the knock directory path, with the following precedence:

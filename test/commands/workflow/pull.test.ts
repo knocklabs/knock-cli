@@ -233,4 +233,58 @@ describe("commands/workflow/pull", () => {
         expect(fs.pathExistsSync(configPath)).to.equal(false);
       });
   });
+
+  describe("with include and exclude lists in knock.json", () => {
+    setupWithListWorkflowsStub(
+      { key: "foo" },
+      { key: "onboarding-welcome" },
+      { key: "onboarding-legacy" },
+      { key: "billing" },
+    )
+      .stdout()
+      .do(() => {
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "knock",
+          workflows: {
+            include: ["foo", "onboarding-*"],
+            exclude: ["onboarding-legacy"],
+          },
+        });
+
+        // A local copy of an excluded workflow, which pull must leave alone.
+        fs.outputJsonSync(
+          path.resolve(sandboxDir, "knock/workflows/billing/workflow.json"),
+          { name: "Local billing" },
+        );
+      })
+      .command(["workflow pull", "--all", "--force"])
+      .it("pulls only kept keys and leaves filtered local dirs alone", () => {
+        const workflowsDir = path.resolve(sandboxDir, "knock", "workflows");
+
+        expect(fs.readdirSync(workflowsDir).sort()).to.eql([
+          "billing",
+          "foo",
+          "onboarding-welcome",
+        ]);
+        expect(
+          fs.readJsonSync(path.resolve(workflowsDir, "billing/workflow.json")),
+        ).to.eql({ name: "Local billing" });
+      });
+  });
+
+  describe("with an exclude list in knock.json and a workflow key arg", () => {
+    setupWithGetWorkflowStub({ key: "foo" })
+      .stdout()
+      .do(() => {
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "knock",
+          workflows: { exclude: ["foo"] },
+        });
+      })
+      .command(["workflow pull", "foo", "--force"])
+      .it("still pulls the named workflow", () => {
+        const workflowPath = path.resolve(sandboxDir, "knock/workflows/foo");
+        expect(fs.pathExistsSync(workflowPath)).to.equal(true);
+      });
+  });
 });

@@ -1662,6 +1662,68 @@ describe("commands/push", () => {
       });
   });
 
+  describe("with exclude lists in knock.json", () => {
+    const knockDirPath = path.resolve(sandboxDir, "my-resources");
+
+    let workflowValidateAllStub: sinon.SinonStub;
+    let upsertWorkflowStub: sinon.SinonStub;
+
+    beforeEach(() => {
+      workflowValidateAllStub = sinon
+        .stub(WorkflowValidate, "validateAll")
+        .resolves([]);
+
+      upsertWorkflowStub = sinon
+        .stub(KnockApiV1.prototype, "upsertWorkflow")
+        .resolves(factory.resp({ data: { workflow: mockWorkflowData } }));
+
+      for (const key of ["foo", "bar"]) {
+        fs.outputJsonSync(
+          path.resolve(knockDirPath, "workflows", key, WORKFLOW_JSON),
+          { name: key },
+        );
+      }
+
+      process.chdir(sandboxDir);
+    });
+
+    afterEach(() => {
+      sinon.restore();
+    });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN })
+      .do(() => {
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "my-resources",
+          workflows: { exclude: ["foo"] },
+        });
+      })
+      .command(["push"])
+      .it("does not push the excluded workflow", () => {
+        sinon.assert.calledOnce(upsertWorkflowStub);
+        sinon.assert.calledWith(
+          upsertWorkflowStub,
+          sinon.match.any,
+          sinon.match((workflow) => workflow.key === "bar"),
+        );
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN })
+      .do(() => {
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "my-resources",
+          workflows: { exclude: ["*"] },
+        });
+      })
+      .command(["push"])
+      .it("skips workflows when every one is excluded", () => {
+        sinon.assert.notCalled(workflowValidateAllStub);
+        sinon.assert.notCalled(upsertWorkflowStub);
+      });
+  });
+
   describe("with knock.json and --knock-dir flag", () => {
     const workflowsSubdirPath = path.resolve(
       sandboxDir,

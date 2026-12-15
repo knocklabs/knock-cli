@@ -13,6 +13,7 @@ import {
 
 import { DirContext } from "@/lib/helpers/fs";
 import {
+  getResourceKeyFilter,
   ProjectConfig,
   resolveResourceDir,
 } from "@/lib/helpers/project-config";
@@ -239,6 +240,8 @@ type WorkflowDirTarget = {
 type WorkflowsIndexDirTarget = {
   type: "workflowsIndexDir";
   context: DirContext;
+  // Keys to keep, from the include and exclude lists in knock.json.
+  keyFilter?: (key: string) => boolean;
 };
 export type WorkflowCommandTarget = WorkflowDirTarget | WorkflowsIndexDirTarget;
 
@@ -284,6 +287,7 @@ export const ensureValidCommandTarget = async (
     return {
       type: "workflowsIndexDir",
       context: flags["workflows-dir"] || workflowsIndexDirCtx,
+      keyFilter: getResourceKeyFilter(projectConfig, "workflow"),
     };
   }
 
