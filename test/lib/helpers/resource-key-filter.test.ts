@@ -1,6 +1,9 @@
 import { expect } from "@oclif/test";
 
-import { buildResourceKeyFilter } from "@/lib/helpers/resource-key-filter";
+import {
+  buildResourceKeyFilter,
+  isFilterableResourceType,
+} from "@/lib/helpers/resource-key-filter";
 
 describe("lib/helpers/resource-key-filter", () => {
   describe("buildResourceKeyFilter", () => {
@@ -62,6 +65,19 @@ describe("lib/helpers/resource-key-filter", () => {
       expect(keyFilter("a.b")).to.equal(false);
       expect(keyFilter("axb")).to.equal(true);
       expect(keyFilter("foo")).to.equal(false);
+    });
+  });
+
+  describe("isFilterableResourceType", () => {
+    it("is true for resource types kept in keyed directories", () => {
+      expect(isFilterableResourceType("workflow")).to.equal(true);
+      expect(isFilterableResourceType("guide")).to.equal(true);
+    });
+
+    it("is false for translations, tags and preference categories", () => {
+      expect(isFilterableResourceType("translation")).to.equal(false);
+      expect(isFilterableResourceType("tag")).to.equal(false);
+      expect(isFilterableResourceType("preference_category")).to.equal(false);
     });
   });
 });

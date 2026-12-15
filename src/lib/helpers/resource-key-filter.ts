@@ -4,9 +4,13 @@ import type { BulkResourceType } from "../resources";
 
 /**
  * Bulk resource types that can be filtered by key in knock.json. Translations
- * are left out because they are identified by locale, not by key.
+ * are left out because they are identified by locale, not by key, and tags and
+ * preference categories because each is kept as one catalog file.
  */
-export type FilterableResourceType = Exclude<BulkResourceType, "translation">;
+export type FilterableResourceType = Exclude<
+  BulkResourceType,
+  "translation" | "tag" | "preference_category"
+>;
 
 /**
  * The knock.json property for each filterable resource type. These match the
@@ -22,6 +26,11 @@ export const RESOURCE_FILTER_CONFIG_KEYS = {
   message_type: "message-types",
   guide: "guides",
 } as const satisfies Record<FilterableResourceType, string>;
+
+export const isFilterableResourceType = (
+  resourceType: BulkResourceType,
+): resourceType is FilterableResourceType =>
+  Object.hasOwn(RESOURCE_FILTER_CONFIG_KEYS, resourceType);
 
 export const resourceKeyFilterConfigSchema = z
   .object({
