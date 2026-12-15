@@ -9,7 +9,10 @@ import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { merge } from "@/lib/helpers/object.isomorphic";
 import { MAX_PAGINATION_LIMIT, PageInfo } from "@/lib/helpers/page";
-import { resolveResourceDir } from "@/lib/helpers/project-config";
+import {
+  getResourceKeyFilter,
+  resolveResourceDir,
+} from "@/lib/helpers/project-config";
 import {
   formatErrorRespMessage,
   isSuccessResp,
@@ -118,11 +121,13 @@ export default class GuidePull extends BaseCommand<typeof GuidePull> {
 
     spinner.start(`‣ Loading`);
 
-    const guides = await this.listAllGuides();
+    const keyFilter = getResourceKeyFilter(this.projectConfig, "guide");
+    const guides = (await this.listAllGuides()).filter((r) => keyFilter(r.key));
     const guideGroups = await this.listAllGuideGroups();
 
     await Guide.writeGuidesIndexDir(targetDirCtx, guides, {
       withSchema: true,
+      preserveLocal: (name) => !keyFilter(name),
     });
     // Write groups.json after the guides, since writing the guides prunes
     // anything in the directory that isn't a guide.

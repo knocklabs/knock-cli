@@ -9,7 +9,10 @@ import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { merge, omitDeep } from "@/lib/helpers/object.isomorphic";
 import { MAX_PAGINATION_LIMIT, PageInfo } from "@/lib/helpers/page";
-import { resolveResourceDir } from "@/lib/helpers/project-config";
+import {
+  getResourceKeyFilter,
+  resolveResourceDir,
+} from "@/lib/helpers/project-config";
 import {
   formatErrorRespMessage,
   isSuccessResp,
@@ -137,11 +140,18 @@ export default class ReusableRequestPull extends BaseCommand<
 
     spinner.start(`‣ Loading`);
 
-    const reusableRequests = await this.listAllReusableRequests();
+    const keyFilter = getResourceKeyFilter(
+      this.projectConfig,
+      "reusable_request",
+    );
+    const reusableRequests = (await this.listAllReusableRequests()).filter(
+      (r) => keyFilter(r.key),
+    );
 
     await ReusableRequest.writeReusableRequestsIndexDir(
       targetDirCtx,
       reusableRequests,
+      { preserveLocal: (name) => !keyFilter(name) },
     );
     spinner.stop();
 

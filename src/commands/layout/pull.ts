@@ -9,7 +9,10 @@ import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { merge } from "@/lib/helpers/object.isomorphic";
 import { MAX_PAGINATION_LIMIT, PageInfo } from "@/lib/helpers/page";
-import { resolveResourceDir } from "@/lib/helpers/project-config";
+import {
+  getResourceKeyFilter,
+  resolveResourceDir,
+} from "@/lib/helpers/project-config";
 import {
   formatErrorRespMessage,
   isSuccessResp,
@@ -124,10 +127,14 @@ export default class EmailLayoutPull extends BaseCommand<
 
     spinner.start(`‣ Loading`);
 
-    const emailLayouts = await this.listAllEmailLayouts();
+    const keyFilter = getResourceKeyFilter(this.projectConfig, "email_layout");
+    const emailLayouts = (await this.listAllEmailLayouts()).filter((r) =>
+      keyFilter(r.key),
+    );
 
     await EmailLayout.writeEmailLayoutIndexDir(targetDirCtx, emailLayouts, {
       withSchema: true,
+      preserveLocal: (name) => !keyFilter(name),
     });
 
     spinner.stop();

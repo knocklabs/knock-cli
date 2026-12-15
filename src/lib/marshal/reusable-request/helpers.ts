@@ -6,6 +6,7 @@ import * as fs from "fs-extra";
 import { DirContext } from "@/lib/helpers/fs";
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import {
+  getResourceKeyFilter,
   ProjectConfig,
   resolveResourceDir,
 } from "@/lib/helpers/project-config";
@@ -93,6 +94,8 @@ type ReusableRequestDirTarget = {
 type ReusableRequestsIndexDirTarget = {
   type: "reusableRequestsIndexDir";
   context: DirContext;
+  // Keys to keep, from the include and exclude lists in knock.json.
+  keyFilter?: (key: string) => boolean;
 };
 export type ReusableRequestCommandTarget =
   | ReusableRequestDirTarget
@@ -135,6 +138,7 @@ export const ensureValidCommandTarget = async (
     return {
       type: "reusableRequestsIndexDir",
       context: flags["reusable-requests-dir"] || reusableRequestsIndexDirCtx,
+      keyFilter: getResourceKeyFilter(projectConfig, "reusable_request"),
     };
   }
 

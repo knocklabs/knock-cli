@@ -13,6 +13,7 @@ import {
 
 import { DirContext } from "@/lib/helpers/fs";
 import {
+  getResourceKeyFilter,
   ProjectConfig,
   resolveResourceDir,
 } from "@/lib/helpers/project-config";
@@ -119,6 +120,8 @@ type GuideDirTarget = {
 type GuidesIndexDirTarget = {
   type: "guidesIndexDir";
   context: DirContext;
+  // Keys to keep, from the include and exclude lists in knock.json.
+  keyFilter?: (key: string) => boolean;
 };
 
 export type GuideCommandTarget = GuideDirTarget | GuidesIndexDirTarget;
@@ -164,6 +167,7 @@ export const ensureValidCommandTarget = async (
     return {
       type: "guidesIndexDir",
       context: flags["guides-dir"] || guidesIndexDirCtx,
+      keyFilter: getResourceKeyFilter(projectConfig, "guide"),
     };
   }
 

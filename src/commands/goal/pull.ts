@@ -7,7 +7,10 @@ import BaseCommand from "@/lib/base-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
-import { resolveResourceDir } from "@/lib/helpers/project-config";
+import {
+  getResourceKeyFilter,
+  resolveResourceDir,
+} from "@/lib/helpers/project-config";
 import { formatMgmtError } from "@/lib/helpers/request";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Goal from "@/lib/marshal/goal";
@@ -158,9 +161,11 @@ export default class GoalPull extends BaseCommand<typeof GoalPull> {
     spinner.start(`‣ Loading`);
 
     try {
-      const goals = await this.listAllGoals();
+      const keyFilter = getResourceKeyFilter(this.projectConfig, "goal");
+      const goals = (await this.listAllGoals()).filter((r) => keyFilter(r.key));
       await Goal.writeGoalsIndexDir(targetDirCtx, goals, {
         withSchema: true,
+        preserveLocal: (name) => !keyFilter(name),
       });
       spinner.stop();
 

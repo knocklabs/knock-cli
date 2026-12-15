@@ -6,7 +6,7 @@ import { uniqueId } from "lodash";
 import { sandboxDir } from "@/lib/helpers/const";
 import { DirContext } from "@/lib/helpers/fs";
 import { DOUBLE_SPACES } from "@/lib/helpers/json";
-import { WithAnnotation } from "@/lib/marshal/shared/types";
+import { WithAnnotation, WriteIndexDirOpts } from "@/lib/marshal/shared/types";
 import { ReusableRequestDirContext } from "@/lib/run-context";
 
 import { isReusableRequestDir } from "./helpers";
@@ -72,6 +72,7 @@ const writeReusableRequestDirFromBundle = async (
 const pruneReusableRequestsIndexDir = async (
   indexDirCtx: DirContext,
   remoteReusableRequests: ReusableRequestData<WithAnnotation>[],
+  preserveLocal?: (dirName: string) => boolean,
 ): Promise<void> => {
   const reusableRequestsByKey = Object.fromEntries(
     remoteReusableRequests.map((reusableRequest) => [
@@ -90,7 +91,7 @@ const pruneReusableRequestsIndexDir = async (
 
     if (
       (await isReusableRequestDir(direntPath)) &&
-      reusableRequestsByKey[direntKey]
+      (reusableRequestsByKey[direntKey] || preserveLocal?.(dirent.name))
     ) {
       return;
     }
@@ -107,6 +108,7 @@ const pruneReusableRequestsIndexDir = async (
 export const writeReusableRequestsIndexDir = async (
   indexDirCtx: DirContext,
   remoteReusableRequests: ReusableRequestData<WithAnnotation>[],
+  options?: WriteIndexDirOpts,
 ): Promise<void> => {
   const backupDirPath = path.resolve(sandboxDir, uniqueId("backup"));
   let backedUp = false;
@@ -115,7 +117,11 @@ export const writeReusableRequestsIndexDir = async (
     if (indexDirCtx.exists) {
       await fs.copy(indexDirCtx.abspath, backupDirPath);
       backedUp = true;
-      await pruneReusableRequestsIndexDir(indexDirCtx, remoteReusableRequests);
+      await pruneReusableRequestsIndexDir(
+        indexDirCtx,
+        remoteReusableRequests,
+        options?.preserveLocal,
+      );
     }
 
     const writePromises = remoteReusableRequests.map(

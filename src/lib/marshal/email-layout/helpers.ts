@@ -5,6 +5,7 @@ import * as fs from "fs-extra";
 
 import { DirContext } from "@/lib/helpers/fs";
 import {
+  getResourceKeyFilter,
   ProjectConfig,
   resolveResourceDir,
 } from "@/lib/helpers/project-config";
@@ -55,6 +56,8 @@ type EmailLayoutDirTarget = {
 type EmailLayoutsIndexDirTarget = {
   type: "emailLayoutsIndexDir";
   context: DirContext;
+  // Keys to keep, from the include and exclude lists in knock.json.
+  keyFilter?: (key: string) => boolean;
 };
 
 export type EmailLayoutCommandTarget =
@@ -100,7 +103,11 @@ export const ensureValidCommandTarget = async (
 
     const indexDirCtx = flags["layouts-dir"] || layoutsIndexDirCtx;
 
-    return { type: "emailLayoutsIndexDir", context: indexDirCtx };
+    return {
+      type: "emailLayoutsIndexDir",
+      context: indexDirCtx,
+      keyFilter: getResourceKeyFilter(projectConfig, "email_layout"),
+    };
   }
 
   // Email layout key arg is given, which means no --all flag.

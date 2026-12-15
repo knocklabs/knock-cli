@@ -5,6 +5,7 @@ import * as fs from "fs-extra";
 
 import { DirContext } from "@/lib/helpers/fs";
 import {
+  getResourceKeyFilter,
   ProjectConfig,
   resolveResourceDir,
 } from "@/lib/helpers/project-config";
@@ -55,6 +56,8 @@ type MessageTypeDirTarget = {
 type MessageTypesIndexDirTarget = {
   type: "messageTypesIndexDir";
   context: DirContext;
+  // Keys to keep, from the include and exclude lists in knock.json.
+  keyFilter?: (key: string) => boolean;
 };
 export type MessageTypeCommandTarget =
   | MessageTypeDirTarget
@@ -101,6 +104,7 @@ export const ensureValidCommandTarget = async (
     return {
       type: "messageTypesIndexDir",
       context: flags["message-types-dir"] || messageTypesIndexDirCtx,
+      keyFilter: getResourceKeyFilter(projectConfig, "message_type"),
     };
   }
 

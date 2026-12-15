@@ -6,7 +6,10 @@ import BaseCommand from "@/lib/base-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
-import { resolveResourceDir } from "@/lib/helpers/project-config";
+import {
+  getResourceKeyFilter,
+  resolveResourceDir,
+} from "@/lib/helpers/project-config";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as AudienceMarshal from "@/lib/marshal/audience";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
@@ -125,13 +128,16 @@ export default class AudiencePull extends BaseCommand<typeof AudiencePull> {
     spinner.start(`‣ Loading`);
 
     try {
-      const audiences = await this.listAllAudiences();
+      const keyFilter = getResourceKeyFilter(this.projectConfig, "audience");
+      const audiences = (await this.listAllAudiences()).filter((r) =>
+        keyFilter(r.key),
+      );
 
       // The SDK doesn't include annotation types, but the API returns them when annotate=true
       await AudienceMarshal.writeAudiencesIndexDir(
         targetDirCtx,
         audiences as AudienceMarshal.AudienceData<WithAnnotation>[],
-        { withSchema: true },
+        { withSchema: true, preserveLocal: (name) => !keyFilter(name) },
       );
       spinner.stop();
 

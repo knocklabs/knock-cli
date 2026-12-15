@@ -6,7 +6,7 @@ import { uniqueId } from "lodash";
 import { sandboxDir } from "@/lib/helpers/const";
 import { DirContext } from "@/lib/helpers/fs";
 import { DOUBLE_SPACES } from "@/lib/helpers/json";
-import { WithAnnotation } from "@/lib/marshal/shared/types";
+import { WithAnnotation, WriteIndexDirOpts } from "@/lib/marshal/shared/types";
 import { MessageTypeDirContext } from "@/lib/run-context";
 
 import { isMessageTypeDir } from "./helpers";
@@ -110,6 +110,7 @@ const writeMessageTypeDirFromBundle = async (
 const pruneMessageTypesIndexDir = async (
   indexDirCtx: DirContext,
   remoteMessageTypes: MessageTypeData<WithAnnotation>[],
+  preserveLocal?: (dirName: string) => boolean,
 ): Promise<void> => {
   const messageTypesByKey = Object.fromEntries(
     remoteMessageTypes.map((w) => [w.key.toLowerCase(), w]),
@@ -123,7 +124,10 @@ const pruneMessageTypesIndexDir = async (
     const direntName = dirent.name.toLowerCase();
     const direntPath = path.resolve(indexDirCtx.abspath, direntName);
 
-    if ((await isMessageTypeDir(direntPath)) && messageTypesByKey[direntName]) {
+    if (
+      (await isMessageTypeDir(direntPath)) &&
+      (messageTypesByKey[direntName] || preserveLocal?.(dirent.name))
+    ) {
       return;
     }
 
@@ -141,7 +145,7 @@ const pruneMessageTypesIndexDir = async (
 export const writeMessageTypesIndexDir = async (
   indexDirCtx: DirContext,
   remoteMessageTypes: MessageTypeData<WithAnnotation>[],
-  options?: WriteOpts,
+  options?: WriteOpts & WriteIndexDirOpts,
 ): Promise<void> => {
   const backupDirPath = path.resolve(sandboxDir, uniqueId("backup"));
   let backedUp = false;
@@ -152,7 +156,11 @@ export const writeMessageTypesIndexDir = async (
     if (indexDirCtx.exists) {
       await fs.copy(indexDirCtx.abspath, backupDirPath);
       backedUp = true;
-      await pruneMessageTypesIndexDir(indexDirCtx, remoteMessageTypes);
+      await pruneMessageTypesIndexDir(
+        indexDirCtx,
+        remoteMessageTypes,
+        options?.preserveLocal,
+      );
     }
 
     // Write given remote message types into the given message types dir path.

@@ -5,6 +5,7 @@ import * as fs from "fs-extra";
 
 import { DirContext } from "@/lib/helpers/fs";
 import {
+  getResourceKeyFilter,
   ProjectConfig,
   resolveResourceDir,
 } from "@/lib/helpers/project-config";
@@ -67,6 +68,8 @@ type AudienceDirTarget = {
 type AudiencesIndexDirTarget = {
   type: "audiencesIndexDir";
   context: DirContext;
+  // Keys to keep, from the include and exclude lists in knock.json.
+  keyFilter?: (key: string) => boolean;
 };
 export type AudienceCommandTarget = AudienceDirTarget | AudiencesIndexDirTarget;
 
@@ -111,6 +114,7 @@ export const ensureValidCommandTarget = async (
     return {
       type: "audiencesIndexDir",
       context: flags["audiences-dir"] || audiencesIndexDirCtx,
+      keyFilter: getResourceKeyFilter(projectConfig, "audience"),
     };
   }
 
