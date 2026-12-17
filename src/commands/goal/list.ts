@@ -23,7 +23,7 @@ export default class GoalList extends BaseCommand<typeof GoalList> {
   static summary = "Display all goals for an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     ...pageFlags,
   };
 

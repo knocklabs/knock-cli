@@ -13,7 +13,7 @@ export default class WarehouseSyncRun extends BaseCommand<
     "Run a published warehouse sync now, instead of waiting for its schedule.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
   };
 
   static args = {

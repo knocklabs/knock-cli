@@ -12,7 +12,7 @@ export default class WarehouseGet extends BaseCommand<typeof WarehouseGet> {
   static summary = "Display a single warehouse connected to your account.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
   };
 
   static args = {

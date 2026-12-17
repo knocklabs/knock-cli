@@ -3,7 +3,7 @@ import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as sinon from "sinon";
 
-import { factory } from "@/../test/support";
+import { factory, useBranchFile } from "@/../test/support";
 
 describe("commands/branch/list", () => {
   const emptyBranchesListResp = {
@@ -42,6 +42,21 @@ describe("commands/branch/list", () => {
         expect(ctx.stdout).to.contain(
           "Showing 1 branches off of the `staging` environment",
         );
+      });
+  });
+
+  describe("given a .knockbranch file", () => {
+    useBranchFile("prod-branch\nproduction\n");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Branches.prototype, "list", (stub) =>
+        stub.resolves(emptyBranchesListResp),
+      )
+      .stdout()
+      .command(["branch list"])
+      .it("ignores its environment", () => {
+        sinon.assert.calledWith(KnockMgmt.Branches.prototype.list as any, {});
       });
   });
 

@@ -11,7 +11,7 @@ export default class GoalOpen extends BaseCommand<typeof GoalOpen> {
   static summary = "Open a goal in the Knock dashboard.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
   };
 
   static args = {

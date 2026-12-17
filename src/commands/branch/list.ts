@@ -19,7 +19,7 @@ export default class BranchList extends BaseCommand<typeof BranchList> {
   static summary = "Display all existing branches off of an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     ...pageFlags,
   };
 

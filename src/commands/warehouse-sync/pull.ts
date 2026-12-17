@@ -23,7 +23,7 @@ export default class WarehouseSyncPull extends BaseCommand<
     "Pull one or more warehouse syncs from an environment into a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     all: Flags.boolean({
       summary:
         "Whether to pull all warehouse syncs from the specified environment.",

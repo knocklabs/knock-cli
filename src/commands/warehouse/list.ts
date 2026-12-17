@@ -17,7 +17,7 @@ export default class WarehouseList extends BaseCommand<typeof WarehouseList> {
   static summary = "Display all warehouses connected to your account.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     ...pageFlags,
   };
 

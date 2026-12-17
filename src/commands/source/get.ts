@@ -19,7 +19,7 @@ export default class SourceGet extends BaseCommand<typeof SourceGet> {
   static summary = "Display a single source from an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
   };
 
   static args = {

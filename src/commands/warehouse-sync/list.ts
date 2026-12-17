@@ -21,7 +21,7 @@ export default class WarehouseSyncList extends BaseCommand<
   static summary = "Display all warehouse syncs for an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
     }),

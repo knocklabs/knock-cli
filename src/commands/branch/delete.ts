@@ -18,7 +18,7 @@ export default class BranchDelete extends BaseCommand<typeof BranchDelete> {
   };
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
     }),

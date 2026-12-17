@@ -23,7 +23,7 @@ export default class WarehouseSyncPush extends BaseCommand<
     "starts with the default schedule.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     all: Flags.boolean({
       summary: "Whether to push all warehouse syncs from the target directory.",
     }),

@@ -11,7 +11,7 @@ export default class GoalClone extends BaseCommand<typeof GoalClone> {
   static summary = "Clone a goal to a new goal key.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
     "dest-environment": Flags.string({
       summary:
         "The destination environment for the clone. Defaults to --environment.",

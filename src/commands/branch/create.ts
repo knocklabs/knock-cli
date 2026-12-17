@@ -13,7 +13,7 @@ export default class BranchCreate extends BaseCommand<typeof BranchCreate> {
   static summary = "Creates a new branch off of an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
+    environment: { ...CustomFlags.environment, default: undefined },
   };
 
   static enableJsonFlag = true;
