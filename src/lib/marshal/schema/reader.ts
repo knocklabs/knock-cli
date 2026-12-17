@@ -6,7 +6,7 @@ import { formatErrors, SourceError } from "@/lib/helpers/error";
 import { readJson } from "@/lib/helpers/json";
 import { omitDeep } from "@/lib/helpers/object.isomorphic";
 
-import { schemaFileContext, validateSchemaItemType } from "./helpers";
+import { schemaFileContext, validateSchemaFileTarget } from "./helpers";
 import { SchemaData, SchemaFileContext, SchemaFileDataContext } from "./types";
 
 export const readSchemaFile = async (
@@ -95,33 +95,7 @@ export const readAllSchemaFiles = async (
   const validated: SchemaFileDataContext[] = [];
   for (const schema of schemas) {
     try {
-      const itemType = validateSchemaItemType(schema.content.item_type);
-
-      // The file path determines where a schema is pushed, so a file that
-      // declares a different item_type is ambiguous. Error instead of silently
-      // reinterpreting it.
-      if (itemType !== schema.itemType) {
-        throw new Error(
-          `Schema file declares item_type \`${itemType}\` but its file path implies \`${schema.itemType}\``,
-        );
-      }
-
-      // Same for an object schema whose declared item_id disagrees with its
-      // objects/<collection>.json path.
-      if (
-        itemType === "object" &&
-        schema.content.item_id &&
-        schema.content.item_id !== schema.collection
-      ) {
-        throw new Error(
-          `Schema file declares item_id \`${schema.content.item_id}\` but its file path implies \`${schema.collection}\``,
-        );
-      }
-
-      validated.push({
-        ...schema,
-        content: { ...schema.content, item_type: itemType },
-      });
+      validated.push(validateSchemaFileTarget(schema));
     } catch (error) {
       errors.push(
         new SourceError((error as Error).message, schema.abspath, "ReadError"),
