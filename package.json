@@ -1,6 +1,6 @@
 {
   "name": "@knocklabs/cli",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Knock CLI",
   "author": "@knocklabs",
   "bin": {
