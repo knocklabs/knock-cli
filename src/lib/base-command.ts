@@ -79,6 +79,25 @@ const keepSessionDetails = (
   ...(previous?.resource ? { resource: previous.resource } : {}),
 });
 
+/*
+ * What to do when a command needs a token and has none: the two ways to
+ * authenticate, using the command that was run as the example.
+ */
+export const authRequiredMessage = (commandId = "workflow:push"): string =>
+  [
+    "Authentication required.",
+    "",
+    "Headless environment:",
+    "  export KNOCK_SERVICE_TOKEN=...",
+    `  knock ${commandId.replaceAll(":", " ")}`,
+    "",
+    "Interactive environment:",
+    "  knock login",
+    "",
+    "Provisioning guide:",
+    "  https://knock.app/auth.md",
+  ].join("\n");
+
 abstract class BaseCommand<T extends typeof Command> extends Command {
   protected props!: TProps<T>;
   protected apiV1!: KnockApiV1;
@@ -210,7 +229,7 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
       (this.sessionContext.type === "service" && !this.sessionContext.token) ||
       (this.sessionContext.type === "oauth" && !this.sessionContext.session)
     ) {
-      this.error("No token found. Refusing to run command.");
+      this.error(authRequiredMessage(this.id));
     }
   }
 

@@ -37,7 +37,7 @@ describe("commands/headless/claim", () => {
   describe("given no token", () => {
     test
       .command(["headless claim", "--email", EMAIL])
-      .catch(/No token found/)
+      .catch(/Authentication required\./)
       .it("refuses to run");
   });
 

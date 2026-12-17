@@ -102,7 +102,7 @@ describe("commands/asset/upload", () => {
   describe("given no service token", () => {
     test
       .command(["asset upload", "logo.png"])
-      .catch(/No token found/)
+      .catch(/Authentication required\./)
       .it("refuses to run");
   });
 

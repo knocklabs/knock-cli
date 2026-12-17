@@ -803,7 +803,7 @@ describe("commands/mapi", () => {
       .env({ KNOCK_SERVICE_TOKEN: undefined })
       .stdout()
       .command(["mapi", "/tags"])
-      .catch(/No token found/)
+      .catch(/Authentication required\./)
       .it("still needs a login to send a request");
 
     withSpec()
