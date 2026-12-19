@@ -19,11 +19,11 @@
   "resolutions": {
     "powershell-utils": "0.2.1",
     "fs-extra": "11.4.1",
-    "**/@oclif/core/minimatch": "11.0.12",
-    "@swc/cli/minimatch": "11.0.12",
-    "mocha/minimatch": "11.0.12",
-    "**/filelist/minimatch": "11.0.12",
-    "minimatch": "11.0.12",
+    "**/@oclif/core/minimatch": "11.0.14",
+    "@swc/cli/minimatch": "11.0.14",
+    "mocha/minimatch": "11.0.14",
+    "**/filelist/minimatch": "11.0.14",
+    "minimatch": "11.0.14",
     "mocha/glob": "14.0.3"
   },
   "dependencies": {
