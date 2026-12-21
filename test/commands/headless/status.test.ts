@@ -29,7 +29,12 @@ describe("commands/headless/status", () => {
           [
             "Authentication required.",
             "",
-            "Headless environment:",
+            "No Knock account? Sign up for one now, no browser needed:",
+            "  knock signup --force",
+            "  knock headless status",
+            "  The account is deleted after 24 hours unless a person claims it.",
+            "",
+            "Have a service token:",
             "  export KNOCK_SERVICE_TOKEN=...",
             "  knock headless status",
             "",
