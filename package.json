@@ -24,7 +24,8 @@
     "mocha/minimatch": "11.0.14",
     "**/filelist/minimatch": "11.0.14",
     "minimatch": "11.0.14",
-    "mocha/glob": "14.0.3"
+    "mocha/glob": "14.0.3",
+    "js-base64": "3.9.11"
   },
   "dependencies": {
     "@knocklabs/jsonlint": "^2.0.4",
