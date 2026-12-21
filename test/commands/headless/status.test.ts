@@ -31,7 +31,7 @@ describe("commands/headless/status", () => {
             "",
             "No Knock account? Sign up for one now, no browser needed:",
             "  knock signup --force",
-            "  knock headless status",
+            "  Then run your command again.",
             "  The account is deleted after 24 hours unless a person claims it.",
             "",
             "Have a service token:",

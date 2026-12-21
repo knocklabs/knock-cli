@@ -83,7 +83,7 @@ const keepSessionDetails = (
  * What to do when a command needs a token and has none, using the command that
  * was run as the example. Signing up comes first, so that an agent without an
  * account sees it can make one itself: `knock signup` saves the new token, so
- * the command works when run again.
+ * the same command works when run again.
  */
 export const authRequiredMessage = (commandId = "workflow:push"): string => {
   const command = `knock ${commandId.replaceAll(":", " ")}`;
@@ -93,7 +93,7 @@ export const authRequiredMessage = (commandId = "workflow:push"): string => {
     "",
     "No Knock account? Sign up for one now, no browser needed:",
     "  knock signup --force",
-    `  ${command}`,
+    "  Then run your command again.",
     "  The account is deleted after 24 hours unless a person claims it.",
     "",
     "Have a service token:",
