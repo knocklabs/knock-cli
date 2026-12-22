@@ -154,18 +154,11 @@ const slug = Flags.custom<string>({
   },
 });
 
-// The default for --branch: the branch stored in .knockbranch. oclif runs this
-// default function even when the flag is unused, so lodash's once avoids
-// reading the branch file multiple times.
-export const branchFromFile = once(readSlugFromBranchFile);
-
-/*
- * Commands that take an optional --environment extend BranchScopedCommand,
- * which declares this flag, instead of declaring it here.
- */
 export const branch = slug({
   summary: "The slug of the branch to use.",
-  default: branchFromFile,
+  // Memoize this flag's default. oclif runs this default function even when the flag is unused.
+  // Using lodash's once avoids unnecessarily reading the branch file multiple times.
+  default: once(readSlugFromBranchFile),
 });
 
 export const environment = Flags.string({

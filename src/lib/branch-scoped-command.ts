@@ -20,10 +20,7 @@ abstract class BranchScopedCommand<
   static baseFlags = {
     ...BaseCommand.baseFlags,
     environment: CustomFlags.environment,
-    branch: {
-      ...CustomFlags.branch,
-      default: CustomFlags.branchFromFile,
-    },
+    branch: CustomFlags.branch,
   };
 }
 
