@@ -5,9 +5,12 @@ import * as fs from "fs-extra";
 
 /**
  * The name of the file used to store the current branch.
- * This file is stored as plain text and contains either:
- * 1. The slug of the current branch followed by a newline, or
- * 2. An empty string if no branch is currently active
+ * This file is stored as plain text and contains one of:
+ * 1. The slug of the current branch followed by a newline, for a branch off of
+ *    the account's default environment
+ * 2. The slug of the current branch, then the slug of the environment it was
+ *    created from, each followed by a newline
+ * 3. An empty string if no branch is currently active
  */
 export const BRANCH_FILE_NAME = ".knockbranch";
 
@@ -16,21 +19,38 @@ export const BRANCH_FILE_NAME = ".knockbranch";
  */
 const GITIGNORE_COMMENT = "# Knock CLI config files\n";
 
-export const readSlugFromBranchFile = async (): Promise<string | undefined> => {
+/**
+ * The branch stored in the branch file. The environment is the branch's parent,
+ * and is omitted when that is the account's default environment.
+ */
+export type BranchFileScope = { branch: string; environment?: string };
+
+const SLUG_PATTERN = /^[\w-]+$/;
+
+export const readBranchFile = async (): Promise<
+  BranchFileScope | undefined
+> => {
   const branchFilePath = await findUp(BRANCH_FILE_NAME);
 
-  const slug = branchFilePath
-    ? await parseSlugFromBranchFile(branchFilePath)
-    : undefined;
-
-  return slug;
+  return branchFilePath ? parseBranchFile(branchFilePath) : undefined;
 };
 
-export const parseSlugFromBranchFile = async (
+export const parseBranchFile = async (
   branchFilePath: string,
-): Promise<string | undefined> => {
+): Promise<BranchFileScope | undefined> => {
   const input = (await fs.readFile(branchFilePath, "utf-8")).trim();
-  return /^[\w-]+$/.test(input) ? input : undefined;
+  if (!input) return undefined;
+
+  const lines = input.split(/\r?\n/);
+
+  if (lines.length > 2 || !lines.every((line) => SLUG_PATTERN.test(line))) {
+    throw new Error(
+      `${branchFilePath} is not a valid ${BRANCH_FILE_NAME} file. Run \`knock branch switch\` to switch to a branch, or \`knock branch exit\` to stop using one.`,
+    );
+  }
+
+  const [branch, environment] = lines;
+  return environment ? { branch, environment } : { branch };
 };
 
 export const clearBranchFile = async (
@@ -40,11 +60,12 @@ export const clearBranchFile = async (
   await fs.writeFile(branchFilePath, "");
 };
 
-export const writeSlugToBranchFile = async (
+export const writeBranchFile = async (
   branchFilePath: string,
-  branchSlug: string,
+  { branch, environment }: BranchFileScope,
 ): Promise<void> => {
-  await fs.writeFile(branchFilePath, `${branchSlug}\n`);
+  const lines = environment ? [branch, environment] : [branch];
+  await fs.writeFile(branchFilePath, lines.map((line) => `${line}\n`).join(""));
 };
 
 /**
