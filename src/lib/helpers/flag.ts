@@ -2,7 +2,7 @@ import * as path from "node:path";
 
 import { Flags } from "@oclif/core";
 import * as fs from "fs-extra";
-import { memoize } from "lodash";
+import { once } from "lodash";
 
 import { DirContext } from "@/lib/helpers/fs";
 
@@ -154,14 +154,10 @@ const slug = Flags.custom<string>({
   },
 });
 
-/*
- * The branch stored in .knockbranch by `knock branch switch`: the default for
- * --branch. oclif runs flag defaults even when the flag is typed, so the read
- * is memoized. It's keyed by the working directory the file is looked up from.
- */
-export const branchFromFile = memoize(readSlugFromBranchFile, () =>
-  process.cwd(),
-);
+// The default for --branch: the branch stored in .knockbranch. oclif runs this
+// default function even when the flag is unused, so lodash's once avoids
+// reading the branch file multiple times.
+export const branchFromFile = once(readSlugFromBranchFile);
 
 /*
  * Commands that take an optional --environment extend BranchScopedCommand,
