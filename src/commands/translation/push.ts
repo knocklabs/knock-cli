@@ -1,6 +1,6 @@
 import { Args, Flags } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatError, formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -11,7 +11,7 @@ import * as Translation from "@/lib/marshal/translation";
 
 import TranslationValidate from "./validate";
 
-export default class TranslationPush extends BaseCommand<
+export default class TranslationPush extends BranchScopedCommand<
   typeof TranslationPush
 > {
   static summary =
@@ -20,8 +20,6 @@ export default class TranslationPush extends BaseCommand<
   static verifyFeatureEnabled = "translations" as const;
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to push all translations from the target directory.",
     }),

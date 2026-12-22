@@ -1,19 +1,18 @@
 import { Audience } from "@knocklabs/mgmt/resources/audiences";
 import { Args, Flags, ux } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { spinner } from "@/lib/helpers/ux";
 
-export default class AudienceGet extends BaseCommand<typeof AudienceGet> {
+export default class AudienceGet extends BranchScopedCommand<
+  typeof AudienceGet
+> {
   static summary = "Display a single audience from an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
     }),

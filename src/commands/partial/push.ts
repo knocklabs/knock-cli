@@ -1,6 +1,6 @@
 import { Args, Flags } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatError, formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -13,13 +13,13 @@ import { WithAnnotation } from "@/lib/marshal/shared/types";
 
 import PartialValidate from "./validate";
 
-export default class PartialPush extends BaseCommand<typeof PartialPush> {
+export default class PartialPush extends BranchScopedCommand<
+  typeof PartialPush
+> {
   static summary =
     "Push one or more partials from a local file system to Knock.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to push all partials from the target directory.",
     }),

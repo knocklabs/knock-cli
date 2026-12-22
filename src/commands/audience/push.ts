@@ -1,6 +1,6 @@
 import { Args, Flags } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatError, formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -11,13 +11,13 @@ import { WithAnnotation } from "@/lib/marshal/shared/types";
 
 import AudienceValidate from "./validate";
 
-export default class AudiencePush extends BaseCommand<typeof AudiencePush> {
+export default class AudiencePush extends BranchScopedCommand<
+  typeof AudiencePush
+> {
   static summary =
     "Push one or more audiences from a local file system to Knock.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to push all audiences from the target directory.",
     }),

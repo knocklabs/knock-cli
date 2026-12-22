@@ -3,8 +3,7 @@ import * as path from "node:path";
 import { Flags } from "@oclif/core";
 import { prompt } from "enquirer";
 
-import BaseCommand from "@/lib/base-command";
-import * as CustomFlags from "@/lib/helpers/flag";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
@@ -18,7 +17,7 @@ import {
 
 import MessageTypePush from "./push";
 
-export default class MessageTypeNew extends BaseCommand<typeof MessageTypeNew> {
+export default class MessageTypeNew extends BranchScopedCommand<typeof MessageTypeNew> {
   protected requiresAuth = false;
 
   static summary = "Create a new message type with a minimal configuration.";
@@ -32,8 +31,6 @@ export default class MessageTypeNew extends BaseCommand<typeof MessageTypeNew> {
       summary: "The key of the message type",
       char: "k",
     }),
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     force: Flags.boolean({
       summary:
         "Force the creation of the message type directory without confirmation.",
@@ -192,7 +189,7 @@ export default class MessageTypeNew extends BaseCommand<typeof MessageTypeNew> {
     // Inside an existing resource dir, use it if valid for the target message type.
     if (resourceDir) {
       const target: ResourceTarget = {
-        commandId: BaseCommand.id,
+        commandId: BranchScopedCommand.id,
         type: "message_type",
         key: messageTypeKey,
       };

@@ -3,8 +3,7 @@ import * as path from "node:path";
 import { Flags } from "@oclif/core";
 import { prompt } from "enquirer";
 
-import BaseCommand from "@/lib/base-command";
-import * as CustomFlags from "@/lib/helpers/flag";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
@@ -14,7 +13,7 @@ import { ReusableRequestDirContext } from "@/lib/run-context";
 
 import ReusableRequestPush from "./push";
 
-export default class ReusableRequestNew extends BaseCommand<
+export default class ReusableRequestNew extends BranchScopedCommand<
   typeof ReusableRequestNew
 > {
   protected requiresAuth = false;
@@ -50,8 +49,6 @@ export default class ReusableRequestNew extends BaseCommand<
       summary: "The URL of the request.",
       default: "https://example.com",
     }),
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     force: Flags.boolean({
       summary:
         "Force the creation of the reusable request directory without confirmation.",

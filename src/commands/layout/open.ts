@@ -1,19 +1,13 @@
 import { Args, ux } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { browser } from "@/lib/helpers/browser";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { viewLayoutUrl } from "@/lib/urls";
 
-export default class LayoutOpen extends BaseCommand<typeof LayoutOpen> {
+export default class LayoutOpen extends BranchScopedCommand<typeof LayoutOpen> {
   static summary = "Open a layout in the Knock dashboard.";
-
-  static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
-  };
 
   static args = {
     layoutKey: Args.string({

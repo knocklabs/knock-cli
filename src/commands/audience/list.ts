@@ -1,11 +1,10 @@
 import { Audience } from "@knocklabs/mgmt/resources/audiences";
 import { Flags, ux } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDate } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import {
   maybePromptPageAction,
   pageFlags,
@@ -19,12 +18,12 @@ type ListAudienceData = {
   page_info: PageInfo;
 };
 
-export default class AudienceList extends BaseCommand<typeof AudienceList> {
+export default class AudienceList extends BranchScopedCommand<
+  typeof AudienceList
+> {
   static summary = "Display all audiences for an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
     }),

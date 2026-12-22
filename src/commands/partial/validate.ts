@@ -1,7 +1,8 @@
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand, { Props } from "@/lib/base-command";
+import { Props } from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -12,14 +13,12 @@ import * as Partial from "@/lib/marshal/partial";
 
 import PartialPush from "./push";
 
-export default class PartialValidate extends BaseCommand<
+export default class PartialValidate extends BranchScopedCommand<
   typeof PartialValidate
 > {
   static summary = "Validate one or more partials from a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to validate all partials from the target directory.",
     }),

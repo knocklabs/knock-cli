@@ -1,25 +1,19 @@
 import { ux } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDate } from "@/lib/helpers/date";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 import { countGuides, formatDisplayInterval } from "@/lib/marshal/guide-group";
 
-export default class GuideListGroups extends BaseCommand<
+export default class GuideListGroups extends BranchScopedCommand<
   typeof GuideListGroups
 > {
   static summary = "Display all guide groups for an environment.";
 
   static description =
     "Each environment has one guide group, with the key `default`. It sets the order guides are shown in and how long to wait between throttled guides.";
-
-  static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
-  };
 
   static enableJsonFlag = true;
 

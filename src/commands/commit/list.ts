@@ -2,10 +2,9 @@ import { Flags, ux } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDate } from "@/lib/helpers/date";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { merge } from "@/lib/helpers/object.isomorphic";
 import {
   maybePromptPageAction,
@@ -16,12 +15,10 @@ import { withSpinner } from "@/lib/helpers/request";
 import { formatCommitAuthor } from "@/lib/marshal/commit";
 import { COMMITTABLE_RESOURCE_TYPES } from "@/lib/resources";
 
-export default class CommitList extends BaseCommand<typeof CommitList> {
+export default class CommitList extends BranchScopedCommand<typeof CommitList> {
   static summary = "Display all commits in an environment";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     promoted: Flags.boolean({
       summary:
         "Show only promoted or unpromoted changes between the given environment and the subsequent environment.",

@@ -1,7 +1,7 @@
 import { Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
@@ -15,13 +15,11 @@ const ALLOW_EMPTY_RESOURCE_TYPE_SET = new Set<string>(
   ALLOW_EMPTY_RESOURCE_TYPES,
 );
 
-export default class Commit extends BaseCommand<typeof Commit> {
+export default class Commit extends BranchScopedCommand<typeof Commit> {
   static summary =
     "Commit all changes in an environment, or only changes for a specific resource type.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     "commit-message": Flags.string({
       summary: "Use the given value as the commit message.",
       char: "m",

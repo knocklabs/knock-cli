@@ -2,8 +2,7 @@ import { Args, Flags } from "@oclif/core";
 import { AxiosResponse } from "axios";
 import * as fs from "fs-extra";
 
-import BaseCommand from "@/lib/base-command";
-import * as CustomFlags from "@/lib/helpers/flag";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import {
   addQueryParam,
   buildFields,
@@ -76,7 +75,7 @@ export type MapiRequest = {
 const shellQuote = (value: string): string =>
   `'${value.replace(/'/g, "'\\''")}'`;
 
-export default class Mapi extends BaseCommand<typeof Mapi> {
+export default class Mapi extends BranchScopedCommand<typeof Mapi> {
   // The spec operation this request matched, when the spec could be loaded.
   private operation?: MapiOperation;
 
@@ -175,7 +174,6 @@ to endpoints that don't take one.
       summary:
         "Sent as the environment query param. When omitted, the account's default environment is used.",
     }),
-    branch: CustomFlags.branch,
     include: Flags.boolean({
       char: "i",
       summary: "Print the response status and headers before the body.",

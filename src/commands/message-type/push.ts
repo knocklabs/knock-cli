@@ -1,6 +1,6 @@
 import { Args, Flags } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatError, formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -13,15 +13,13 @@ import { WithAnnotation } from "@/lib/marshal/shared/types";
 
 import MessageTypeValidate from "./validate";
 
-export default class MessageTypePush extends BaseCommand<
+export default class MessageTypePush extends BranchScopedCommand<
   typeof MessageTypePush
 > {
   static summary =
     "Push one or more message types from a local file system to Knock.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to push all message types from the target directory.",
     }),

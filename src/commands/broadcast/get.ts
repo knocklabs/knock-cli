@@ -1,11 +1,10 @@
 import { Args, ux } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
 import { spinner } from "@/lib/helpers/ux";
@@ -14,13 +13,10 @@ import * as Conditions from "@/lib/marshal/conditions";
 import * as Workflow from "@/lib/marshal/workflow";
 import { viewBroadcastUrl } from "@/lib/urls";
 
-export default class BroadcastGet extends BaseCommand<typeof BroadcastGet> {
+export default class BroadcastGet extends BranchScopedCommand<
+  typeof BroadcastGet
+> {
   static summary = "Display a single broadcast from an environment.";
-
-  static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
-  };
 
   static args = {
     broadcastKey: Args.string({

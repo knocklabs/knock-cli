@@ -4,8 +4,7 @@ import { Channel } from "@knocklabs/mgmt/resources/channels";
 import { Flags } from "@oclif/core";
 import { prompt } from "enquirer";
 
-import BaseCommand from "@/lib/base-command";
-import * as CustomFlags from "@/lib/helpers/flag";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
@@ -27,7 +26,7 @@ import {
 
 import WorkflowPush from "./push";
 
-export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
+export default class WorkflowNew extends BranchScopedCommand<typeof WorkflowNew> {
   // Without a token, channel steps get placeholder channel keys.
   protected requiresAuth = false;
 
@@ -50,8 +49,6 @@ export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
       summary: "Comma-separated list of step types to include in the workflow",
       char: "s",
     }),
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     force: Flags.boolean({
       summary:
         "Force the creation of the workflow directory without confirmation.",
@@ -256,7 +253,7 @@ export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
     // Inside an existing resource dir, use it if valid for the target workflow.
     if (resourceDir) {
       const target: ResourceTarget = {
-        commandId: BaseCommand.id,
+        commandId: BranchScopedCommand.id,
         type: "workflow",
         key: workflowKey,
       };

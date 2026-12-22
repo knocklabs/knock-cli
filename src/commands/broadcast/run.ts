@@ -1,13 +1,14 @@
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
 
-export default class BroadcastRun extends BaseCommand<typeof BroadcastRun> {
+export default class BroadcastRun extends BranchScopedCommand<
+  typeof BroadcastRun
+> {
   static summary =
     "Test run a broadcast for one recipient without publishing it.";
 
@@ -18,8 +19,6 @@ generate messages without sending them to downstream providers.
 `.trim();
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     recipient: Flags.string({
       required: true,
       summary: "The user id to run this broadcast for.",
