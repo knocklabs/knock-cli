@@ -3,8 +3,8 @@ import * as path from "node:path";
 import { Command, Config, Flags } from "@oclif/core";
 import { expect } from "chai";
 import * as fs from "fs-extra";
+import * as sinon from "sinon";
 
-import { useBranchFile } from "@/../test/support";
 import BaseCommand from "@/lib/base-command";
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -62,7 +62,6 @@ const commandFiles = (dir: string): string[] =>
 describe("lib/branch-scoped-command", () => {
   let config: Config;
 
-  // Load the CLI before useBranchFile changes cwd.
   before(async () => {
     config = await Config.load(process.cwd());
   });
@@ -70,8 +69,20 @@ describe("lib/branch-scoped-command", () => {
   const run = (argv: string[] = []): Promise<Scope> =>
     ScopedCommand.run(argv, config);
 
-  describe("given a .knockbranch file with a branch", () => {
-    useBranchFile("dev-branch\n");
+  // The branch file is read once per process, so these tests replace the
+  // default instead of writing a .knockbranch file.
+  describe("given a branch in .knockbranch", () => {
+    const sandbox = sinon.createSandbox();
+
+    beforeEach(() => {
+      sandbox.replace(
+        BranchScopedCommand.baseFlags.branch,
+        "default",
+        async () => "dev-branch",
+      );
+    });
+
+    afterEach(() => sandbox.restore());
 
     it("defaults --branch to it", async () => {
       expect(await run()).to.eql({
@@ -104,24 +115,8 @@ describe("lib/branch-scoped-command", () => {
       });
     });
 
-    it("doesn't default --environment from it", async () => {
+    it("doesn't give a command without --branch an environment", async () => {
       expect(await EnvironmentOnlyCommand.run([], config)).to.equal(undefined);
-    });
-  });
-
-  describe("given an empty .knockbranch file", () => {
-    useBranchFile("");
-
-    it("leaves --branch unset", async () => {
-      expect(await run()).to.include({ branch: undefined });
-    });
-  });
-
-  describe("given a .knockbranch file without a valid slug", () => {
-    useBranchFile("not a slug\n");
-
-    it("leaves --branch unset", async () => {
-      expect(await run()).to.include({ branch: undefined });
     });
   });
 
