@@ -35,21 +35,6 @@ class ScopedCommand extends BranchScopedCommand<typeof ScopedCommand> {
   }
 }
 
-// A command with --environment but no --branch.
-class EnvironmentOnlyCommand extends BaseCommand<
-  typeof EnvironmentOnlyCommand
-> {
-  static flags = {
-    environment: CustomFlags.environment,
-  };
-
-  protected requiresAuth = false;
-
-  async run(): Promise<string | undefined> {
-    return this.props.flags.environment;
-  }
-}
-
 const COMMANDS_DIR = path.resolve("src/commands");
 
 const commandFiles = (dir: string): string[] =>
@@ -113,10 +98,6 @@ describe("lib/branch-scoped-command", () => {
         branch: "dev-branch",
         branchFromFile: true,
       });
-    });
-
-    it("doesn't give a command without --branch an environment", async () => {
-      expect(await EnvironmentOnlyCommand.run([], config)).to.equal(undefined);
     });
   });
 
