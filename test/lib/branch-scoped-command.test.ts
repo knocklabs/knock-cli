@@ -147,7 +147,7 @@ describe("lib/branch-scoped-command", () => {
 
         if (
           !(ctor.prototype instanceof BranchScopedCommand) ||
-          branch.default !== CustomFlags.branchFromFile
+          branch.default !== CustomFlags.branch.default
         ) {
           offenders.push(name);
         }
