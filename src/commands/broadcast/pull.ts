@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -24,13 +24,13 @@ import {
   ResourceTarget,
 } from "@/lib/run-context";
 
-export default class BroadcastPull extends BaseCommand<typeof BroadcastPull> {
+export default class BroadcastPull extends BranchScopedCommand<
+  typeof BroadcastPull
+> {
   static summary =
     "Pull one or more broadcasts from an environment into a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to pull all broadcasts from the specified environment.",
     }),

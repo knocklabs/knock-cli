@@ -1,19 +1,15 @@
 import { Args, ux } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { browser } from "@/lib/helpers/browser";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { viewPartialUrl } from "@/lib/urls";
 
-export default class PartialOpen extends BaseCommand<typeof PartialOpen> {
+export default class PartialOpen extends BranchScopedCommand<
+  typeof PartialOpen
+> {
   static summary = "Open a partial in the Knock dashboard.";
-
-  static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
-  };
 
   static args = {
     partialKey: Args.string({

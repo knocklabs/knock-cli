@@ -1,7 +1,7 @@
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -17,7 +17,7 @@ import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Translation from "@/lib/marshal/translation";
 import { TranslationDirContext } from "@/lib/run-context";
 
-export default class TranslationPull extends BaseCommand<
+export default class TranslationPull extends BranchScopedCommand<
   typeof TranslationPull
 > {
   static summary =
@@ -26,8 +26,6 @@ export default class TranslationPull extends BaseCommand<
   static verifyFeatureEnabled = "translations" as const;
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary:
         "Whether to pull all translations from the specified environment.",

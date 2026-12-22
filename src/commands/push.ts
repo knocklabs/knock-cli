@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { Flags } from "@oclif/core";
 import * as fs from "fs-extra";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { runBulkResourceCommand } from "@/lib/helpers/bulk-soft-fail";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { DirContext } from "@/lib/helpers/fs";
@@ -36,12 +36,10 @@ import TagPush from "./tag/push";
 import TranslationPush from "./translation/push";
 import WorkflowPush from "./workflow/push";
 
-export default class Push extends BaseCommand<typeof Push> {
+export default class Push extends BranchScopedCommand<typeof Push> {
   static summary = "Push all resources from a local file system to Knock.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     "knock-dir": CustomFlags.dirPath({
       summary: "The target directory path to find all resources to push.",
       required: false,

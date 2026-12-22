@@ -3,8 +3,7 @@ import * as path from "node:path";
 import { Flags } from "@oclif/core";
 import { prompt } from "enquirer";
 
-import BaseCommand from "@/lib/base-command";
-import * as CustomFlags from "@/lib/helpers/flag";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
@@ -23,7 +22,7 @@ const AUDIENCE_TYPE_CHOICES = [
   },
 ] as const;
 
-export default class AudienceNew extends BaseCommand<typeof AudienceNew> {
+export default class AudienceNew extends BranchScopedCommand<typeof AudienceNew> {
   protected requiresAuth = false;
 
   static summary = "Create a new audience with a minimal configuration.";
@@ -46,8 +45,6 @@ export default class AudienceNew extends BaseCommand<typeof AudienceNew> {
       summary: "The description of the audience",
       char: "d",
     }),
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     force: Flags.boolean({
       summary:
         "Force the creation of the audience directory without confirmation.",

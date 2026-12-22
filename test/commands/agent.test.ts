@@ -9,8 +9,8 @@ import * as sinon from "sinon";
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import auth from "@/lib/auth";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { AgentPromptReader, InterruptKey } from "@/lib/helpers/agent-prompt";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { UserConfig, UserConfigStore } from "@/lib/user-config";
 
 const API_ORIGIN = "https://control.knock.app";
@@ -621,7 +621,11 @@ describe("commands/agent", () => {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .do(() => {
-        sandbox.replace(CustomFlags.branch, "default", async () => "other");
+        sandbox.replace(
+          BranchScopedCommand.baseFlags.branch,
+          "default",
+          async () => "other",
+        );
         mockJournal();
         mockFollowUp();
         mockEvents(JOURNAL_END, allEvents);
@@ -639,7 +643,11 @@ describe("commands/agent", () => {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .do(() => {
-        sandbox.replace(CustomFlags.branch, "default", async () => "other");
+        sandbox.replace(
+          BranchScopedCommand.baseFlags.branch,
+          "default",
+          async () => "other",
+        );
         mockJournal();
         mockFollowUp();
         mockEvents(JOURNAL_END, allEvents);

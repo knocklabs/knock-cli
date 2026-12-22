@@ -2,7 +2,7 @@ import * as path from "node:path";
 
 import { Args, Flags, ux } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -19,13 +19,13 @@ import {
   ResourceTarget,
 } from "@/lib/run-context";
 
-export default class AudiencePull extends BaseCommand<typeof AudiencePull> {
+export default class AudiencePull extends BranchScopedCommand<
+  typeof AudiencePull
+> {
   static summary =
     "Pull one or more audiences from an environment into a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to pull all audiences from the specified environment.",
     }),
@@ -178,7 +178,7 @@ export default class AudiencePull extends BaseCommand<typeof AudiencePull> {
     // Inside an existing resource dir, use it if valid for the target audience.
     if (resourceDir) {
       const target: ResourceTarget = {
-        commandId: BaseCommand.id,
+        commandId: BranchScopedCommand.id,
         type: "audience",
         key: audienceKey,
       };

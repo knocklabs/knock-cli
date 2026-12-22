@@ -34,7 +34,10 @@ export type BFlags = Interfaces.InferredFlags<
   (typeof BaseCommand)["baseFlags"]
 >;
 
+// Includes the command's own base flags, which a subclass such as
+// BranchScopedCommand can extend.
 type TFlags<T extends typeof Command> = Interfaces.InferredFlags<T["flags"]> &
+  Interfaces.InferredFlags<T["baseFlags"]> &
   BFlags;
 
 type TArgs<T extends typeof Command> = Interfaces.InferredArgs<T["args"]>;

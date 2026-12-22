@@ -1,11 +1,10 @@
 import { Args, Flags, ux } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { spinner } from "@/lib/helpers/ux";
 import { formatConditions } from "@/lib/marshal/conditions";
@@ -16,12 +15,10 @@ import {
   formatTags,
 } from "@/lib/marshal/guide/helpers";
 
-export default class GuideGet extends BaseCommand<typeof GuideGet> {
+export default class GuideGet extends BranchScopedCommand<typeof GuideGet> {
   static summary = "Display a single guide from an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
     }),

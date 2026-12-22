@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -27,13 +27,13 @@ import {
   ResourceTarget,
 } from "@/lib/run-context";
 
-export default class PartialPull extends BaseCommand<typeof PartialPull> {
+export default class PartialPull extends BranchScopedCommand<
+  typeof PartialPull
+> {
   static summary =
     "Pull one or more partial from an environment into a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to pull all partials from the specified environment.",
     }),
@@ -172,7 +172,7 @@ export default class PartialPull extends BaseCommand<typeof PartialPull> {
     // Inside an existing resource dir, use it if valid for the target partial.
     if (resourceDir) {
       const target: ResourceTarget = {
-        commandId: BaseCommand.id,
+        commandId: BranchScopedCommand.id,
         type: "partial",
         key: partialKey,
       };
