@@ -3,17 +3,12 @@ import * as path from "node:path";
 import { Command, Config, Flags } from "@oclif/core";
 import { expect } from "chai";
 import * as fs from "fs-extra";
-import * as sinon from "sinon";
 
+import { useBranchFile } from "@/../test/support";
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import * as CustomFlags from "@/lib/helpers/flag";
 
-type Scope = {
-  environment?: string;
-  branch?: string;
-  force?: boolean;
-  branchFromFile: boolean;
-};
+type Scope = { environment?: string; branch?: string; fromFile: boolean[] };
 
 class ScopedCommand extends BranchScopedCommand<typeof ScopedCommand> {
   static flags = {
@@ -22,14 +17,18 @@ class ScopedCommand extends BranchScopedCommand<typeof ScopedCommand> {
 
   protected requiresAuth = false;
 
-  async run(): Promise<Scope> {
+  async run(): Promise<Scope & { force?: boolean }> {
     const { environment, branch, force } = this.props.flags;
+    const { flags } = this.parseMetadata;
 
     return {
       environment,
       branch,
       force,
-      branchFromFile: Boolean(this.parseMetadata.flags.branch?.setFromDefault),
+      fromFile: [
+        Boolean(flags.environment?.setFromDefault),
+        Boolean(flags.branch?.setFromDefault),
+      ],
     };
   }
 }
@@ -46,64 +45,108 @@ const commandFiles = (dir: string): string[] =>
 describe("lib/branch-scoped-command", () => {
   let config: Config;
 
+  // Load the CLI before useBranchFile changes cwd.
   before(async () => {
     config = await Config.load(process.cwd());
   });
 
-  const run = (argv: string[] = []): Promise<Scope> =>
-    ScopedCommand.run(argv, config);
+  const run = (argv: string[] = []) => ScopedCommand.run(argv, config);
 
-  // The branch file is read once per process, so these tests replace the
-  // default instead of writing a .knockbranch file.
-  describe("given a branch in .knockbranch", () => {
-    const sandbox = sinon.createSandbox();
+  describe("given a .knockbranch file with a branch and an environment", () => {
+    useBranchFile("prod-branch\nproduction\n");
 
-    beforeEach(() => {
-      sandbox.replace(
-        BranchScopedCommand.baseFlags.branch,
-        "default",
-        async () => "dev-branch",
-      );
-    });
-
-    afterEach(() => sandbox.restore());
-
-    it("defaults --branch to it", async () => {
+    it("uses both when neither flag is typed", async () => {
       expect(await run()).to.eql({
-        environment: undefined,
-        branch: "dev-branch",
+        environment: "production",
+        branch: "prod-branch",
         force: undefined,
-        branchFromFile: true,
+        fromFile: [true, true],
       });
     });
 
     it("keeps the command's own flags", async () => {
       expect(await run(["--force"])).to.include({
-        branch: "dev-branch",
+        environment: "production",
+        branch: "prod-branch",
         force: true,
       });
     });
 
-    it("uses a typed --branch instead", async () => {
-      expect(await run(["--branch", "other-branch"])).to.include({
-        branch: "other-branch",
-        branchFromFile: false,
+    it("ignores the file given --environment", async () => {
+      expect(await run(["--environment", "development"])).to.deep.include({
+        environment: "development",
+        branch: undefined,
+        fromFile: [false, true],
       });
     });
 
-    it("still defaults --branch given --environment", async () => {
-      expect(await run(["--environment", "staging"])).to.include({
+    it("ignores the file given --branch", async () => {
+      expect(await run(["--branch", "dev-branch"])).to.deep.include({
+        environment: undefined,
+        branch: "dev-branch",
+        fromFile: [true, false],
+      });
+    });
+
+    it("ignores the file given both flags", async () => {
+      expect(
+        await run(["--environment", "staging", "--branch", "dev-branch"]),
+      ).to.deep.include({
         environment: "staging",
         branch: "dev-branch",
-        branchFromFile: true,
+        fromFile: [false, false],
       });
     });
   });
 
-  // A command that declares --branch itself loses this default, because a
-  // command's own flags replace its base flags.
+  describe("given a .knockbranch file with only a branch", () => {
+    useBranchFile("dev-branch\n");
+
+    it("uses the branch, and no environment", async () => {
+      expect(await run()).to.include({
+        environment: undefined,
+        branch: "dev-branch",
+      });
+    });
+  });
+
+  describe("given an empty .knockbranch file", () => {
+    useBranchFile("");
+
+    it("uses neither", async () => {
+      expect(await run()).to.include({
+        environment: undefined,
+        branch: undefined,
+      });
+    });
+  });
+
+  describe("given a malformed .knockbranch file", () => {
+    useBranchFile("not a slug\n");
+
+    it("throws an error rather than guess", async () => {
+      let message = "";
+      try {
+        await run();
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message).to.match(/is not a valid \.knockbranch file/);
+    });
+
+    it("isn't read when a flag is typed", async () => {
+      expect(await run(["--environment", "development"])).to.include({
+        environment: "development",
+      });
+    });
+  });
+
+  // A command that declares these flags itself would never read .knockbranch:
+  // a BaseCommand because it has no defaults, and a BranchScopedCommand because
+  // its own flags replace the base flags.
   describe("every command with an optional --environment and --branch", () => {
-    it("extends BranchScopedCommand and keeps its --branch default", () => {
+    it("extends BranchScopedCommand and keeps its defaults", () => {
       const offenders: string[] = [];
 
       for (const file of commandFiles(COMMANDS_DIR)) {
@@ -123,7 +166,8 @@ describe("lib/branch-scoped-command", () => {
 
         if (
           !(ctor.prototype instanceof BranchScopedCommand) ||
-          branch.default !== CustomFlags.branch.default
+          environment.default !== CustomFlags.environmentFromFile ||
+          branch.default !== CustomFlags.branchFromFile
         ) {
           offenders.push(path.relative(COMMANDS_DIR, file));
         }

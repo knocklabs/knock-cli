@@ -556,24 +556,23 @@ Pass - as the prompt to read it from stdin. Put -- first if the prompt itself st
 
   // An agent that can change resources shouldn't guess what it's pointed at.
   private resolveTarget(isFollowUp: boolean): AgentTarget {
-    const { environment } = this.props.flags;
-
-    // A follow-up stays where its session is unless told otherwise, so a branch
-    // that only comes from .knockbranch doesn't move it.
-    const isBranchFromFile = this.parseMetadata.flags.branch?.setFromDefault;
-    const branch =
-      isFollowUp && isBranchFromFile ? undefined : this.props.flags.branch;
+    const { environment, branch } = this.props.flags;
 
     // For example, `--environment "$KNOCK_ENV"` with the variable unset.
     if (environment === "") {
       this.error("--environment can't be empty.");
     }
 
-    // Matches the API, which rejects a branch with any other environment.
-    if (branch && environment && environment !== "development") {
-      this.error(
-        "A branch can only be used with the development environment. Remove --environment, or run `knock branch exit` if the branch comes from .knockbranch.",
-      );
+    // A follow-up stays where its session is unless told otherwise, so a scope
+    // that only comes from .knockbranch doesn't move it.
+    if (isFollowUp) {
+      const { flags } = this.parseMetadata;
+      return {
+        environment: flags.environment?.setFromDefault
+          ? undefined
+          : environment,
+        branch: flags.branch?.setFromDefault ? undefined : branch,
+      };
     }
 
     return { environment, branch };

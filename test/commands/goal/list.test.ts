@@ -2,6 +2,8 @@ import KnockMgmt from "@knocklabs/mgmt";
 import { expect, test } from "@oclif/test";
 import * as sinon from "sinon";
 
+import { useBranchFile } from "@/../test/support";
+
 const mockGoal = {
   key: "trial-conversion",
   name: "Trial Conversion",
@@ -46,6 +48,24 @@ describe("commands/goal/list", () => {
         expect(ctx.stdout).to.contain("order.completed");
         expect(ctx.stdout).to.not.contain("Target");
         expect(ctx.stdout).to.not.contain("Window");
+      });
+  });
+
+  describe("given a .knockbranch file", () => {
+    useBranchFile("prod-branch\nproduction\n");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Goals.prototype, "list", (stub) =>
+        stub.resolves({ entries: [], page_info: { after: undefined } }),
+      )
+      .stdout()
+      .command(["goal list"])
+      .it("ignores its environment, as goals aren't branched", () => {
+        sinon.assert.calledWith(
+          KnockMgmt.Goals.prototype.list as sinon.SinonStub,
+          sinon.match({ environment: undefined }),
+        );
       });
   });
 });

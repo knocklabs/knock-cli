@@ -11,18 +11,28 @@ import {
   appendBranchFileToGitIgnore,
   BRANCH_FILE_NAME,
   findProjectRoot,
-  writeSlugToBranchFile,
+  writeBranchFile,
 } from "@/lib/helpers/branch";
-import { KnockEnv } from "@/lib/helpers/const";
 import { ApiError } from "@/lib/helpers/error";
+import * as CustomFlags from "@/lib/helpers/flag";
 import { isFileIgnoredByGit } from "@/lib/helpers/git";
+import { prune } from "@/lib/helpers/object.isomorphic";
 import { withSpinnerV2 } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
 
 export default class BranchSwitch extends BaseCommand<typeof BranchSwitch> {
-  static summary = "Switches to an existing branch with the given slug.";
+  static summary =
+    "Switches to an existing branch off of an environment with the given slug.";
+
+  static description =
+    "Later commands act on this branch, unless you pass them --environment or --branch.";
 
   static flags = {
+    environment: {
+      ...CustomFlags.environment,
+      summary:
+        "The environment the branch was created from. When omitted, the account's default environment is used.",
+    },
     create: Flags.boolean({
       summary: "Create the branch if it doesn't yet exist.",
     }),
@@ -99,13 +109,19 @@ export default class BranchSwitch extends BaseCommand<typeof BranchSwitch> {
     branchFilePath: string,
     slug: string,
   ): Promise<void> {
-    this.log(`‣ Switching to branch \`${slug}\``);
+    const { environment } = this.props.flags;
+    const parent = environment ? ` (${environment})` : "";
+
+    this.log(`‣ Switching to branch \`${slug}\`${parent}`);
 
     const branch = await this.resolveBranch(slug);
 
-    await writeSlugToBranchFile(branchFilePath, branch.slug);
+    await writeBranchFile(branchFilePath, {
+      branch: branch.slug,
+      environment,
+    });
 
-    this.log(`‣ Successfully switched to branch \`${branch.slug}\``);
+    this.log(`‣ Successfully switched to branch \`${branch.slug}\`${parent}`);
   }
 
   private async resolveBranch(slug: string): Promise<Branch> {
@@ -131,9 +147,10 @@ export default class BranchSwitch extends BaseCommand<typeof BranchSwitch> {
   private async fetchBranch(slug: string): Promise<Branch> {
     return withSpinnerV2(
       () =>
-        this.apiV1.mgmtClient.branches.retrieve(slug, {
-          environment: KnockEnv.Development,
-        }),
+        this.apiV1.mgmtClient.branches.retrieve(
+          slug,
+          prune({ environment: this.props.flags.environment }),
+        ),
       { action: "‣ Fetching branch" },
     );
   }
@@ -141,9 +158,10 @@ export default class BranchSwitch extends BaseCommand<typeof BranchSwitch> {
   private async createBranch(slug: string): Promise<Branch> {
     return withSpinnerV2(
       () =>
-        this.apiV1.mgmtClient.branches.create(slug, {
-          environment: KnockEnv.Development,
-        }),
+        this.apiV1.mgmtClient.branches.create(
+          slug,
+          prune({ environment: this.props.flags.environment }),
+        ),
       { action: "‣ Creating branch" },
     );
   }

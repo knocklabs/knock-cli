@@ -2,11 +2,11 @@ import * as path from "node:path";
 
 import { Flags } from "@oclif/core";
 import * as fs from "fs-extra";
-import { once } from "lodash";
+import { memoize } from "lodash";
 
 import { DirContext } from "@/lib/helpers/fs";
 
-import { readSlugFromBranchFile } from "./branch";
+import { readBranchFile } from "./branch";
 import { tryJsonParse } from "./json";
 import { AnyObj } from "./object.isomorphic";
 import { slugify } from "./string";
@@ -154,11 +154,47 @@ const slug = Flags.custom<string>({
   },
 });
 
+// BranchScopedCommand gives both flags below a default that reads the branch
+// file, and oclif runs both for every such command. Memoizing avoids reading the
+// file multiple times. Which file is found depends on the current directory, so
+// that is the key.
+const readBranchFileOnce = memoize(readBranchFile, () => process.cwd());
+
+/*
+ * The rule for when .knockbranch applies: only when the user typed neither
+ * --environment nor --branch. The stored branch and environment are a pair, so
+ * a typed flag is never combined with a stored one.
+ *
+ * Takes the flags oclif passes to a `default` function, which hold only the
+ * flags the user set, and not those that came from a default.
+ */
+export const shouldReadBranchFile = (flags: AnyObj): boolean =>
+  flags.environment === undefined && flags.branch === undefined;
+
+type DefaultContext = { flags: AnyObj };
+
+// The defaults that BranchScopedCommand gives --branch and --environment.
+export const branchFromFile = async ({
+  flags,
+}: DefaultContext): Promise<string | undefined> =>
+  shouldReadBranchFile(flags)
+    ? (await readBranchFileOnce())?.branch
+    : undefined;
+
+export const environmentFromFile = async ({
+  flags,
+}: DefaultContext): Promise<string | undefined> =>
+  shouldReadBranchFile(flags)
+    ? (await readBranchFileOnce())?.environment
+    : undefined;
+
+/*
+ * Neither flag reads .knockbranch. Commands that should extend
+ * BranchScopedCommand, which declares both with that default, instead of
+ * declaring them here.
+ */
 export const branch = slug({
   summary: "The slug of the branch to use.",
-  // Memoize this flag's default. oclif runs this default function even when the flag is unused.
-  // Using lodash's once avoids unnecessarily reading the branch file multiple times.
-  default: once(readSlugFromBranchFile),
 });
 
 export const environment = Flags.string({

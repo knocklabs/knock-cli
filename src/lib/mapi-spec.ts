@@ -226,7 +226,8 @@ export const isEnvironmentScoped = (op: MapiOperation): boolean =>
 /*
  * What to do with a branch param on an endpoint. A branch the user typed is
  * sent (with a warning if the spec doesn't list one). A branch that only
- * came from .knockbranch is dropped where the endpoint takes none, so the
+ * came from .knockbranch is dropped where the endpoint takes none, along with
+ * the environment stored next to it (see matchSpec in commands/mapi), so the
  * file can't change what a request like GET /tags does.
  */
 export const branchHandling = (

@@ -3,8 +3,28 @@ import enquirer from "enquirer";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
 
-import { factory } from "@/../test/support";
+import { factory, useBranchFile } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
+
+const commitWith = (...args: string[]) =>
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "commitAllChanges", (stub) =>
+      stub.resolves(factory.resp({ data: "success" })),
+    )
+    .stdout()
+    .command(["commit", "-m", "wip", "--force", ...args]);
+
+const expectScope = (scope: { environment?: string; branch?: string }) => {
+  const stub = KnockApiV1.prototype.commitAllChanges as sinon.SinonStub;
+  sinon.assert.calledOnce(stub);
+  const { environment, branch } = stub.firstCall.args[0].flags;
+  expect({ environment, branch }).to.eql({
+    environment: undefined,
+    branch: undefined,
+    ...scope,
+  });
+};
 
 describe("commands/commit/index", () => {
   test
@@ -270,5 +290,66 @@ describe("commands/commit/index", () => {
           ),
         );
       });
+  });
+
+  describe("given a .knockbranch file", () => {
+    describe("with a branch and an environment", () => {
+      useBranchFile("prod-branch\nproduction\n");
+
+      commitWith().it("uses both when neither flag is typed", () => {
+        expectScope({ environment: "production", branch: "prod-branch" });
+      });
+
+      commitWith("--environment=development").it(
+        "ignores the file given another environment",
+        () => expectScope({ environment: "development" }),
+      );
+
+      commitWith("--environment=production").it(
+        "ignores the file given the same environment",
+        () => expectScope({ environment: "production" }),
+      );
+
+      commitWith("--environment=development", "--branch=dev-branch").it(
+        "ignores the file given both flags",
+        () => expectScope({ environment: "development", branch: "dev-branch" }),
+      );
+
+      commitWith("--branch=dev-branch").it(
+        "ignores the file's environment given a branch",
+        () => expectScope({ branch: "dev-branch" }),
+      );
+    });
+
+    describe("with only a branch", () => {
+      useBranchFile("dev-branch\n");
+
+      commitWith().it("uses the branch, and no environment", () => {
+        expectScope({ branch: "dev-branch" });
+      });
+    });
+
+    describe("with no active branch", () => {
+      useBranchFile("");
+
+      commitWith().it("uses neither", () => expectScope({}));
+    });
+
+    describe("with malformed content", () => {
+      useBranchFile("not a slug\n");
+
+      commitWith()
+        .catch(/is not a valid \.knockbranch file/)
+        .it("refuses to guess the branch", () => {
+          sinon.assert.notCalled(
+            KnockApiV1.prototype.commitAllChanges as sinon.SinonStub,
+          );
+        });
+
+      commitWith("--environment=development").it(
+        "doesn't read the file when a flag is typed",
+        () => expectScope({ environment: "development" }),
+      );
+    });
   });
 });
