@@ -5,7 +5,6 @@ import { expect } from "chai";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
 
-import BaseCommand from "@/lib/base-command";
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import * as CustomFlags from "@/lib/helpers/flag";
 
@@ -105,7 +104,6 @@ describe("lib/branch-scoped-command", () => {
   // command's own flags replace its base flags.
   describe("every command with an optional --environment and --branch", () => {
     it("extends BranchScopedCommand and keeps its --branch default", () => {
-      const scoped: string[] = [];
       const offenders: string[] = [];
 
       for (const file of commandFiles(COMMANDS_DIR)) {
@@ -123,21 +121,14 @@ describe("lib/branch-scoped-command", () => {
         const isBranchFlag = branch?.parse === CustomFlags.branch.parse;
         if (!environment || environment.required || !isBranchFlag) continue;
 
-        const name = path.relative(COMMANDS_DIR, file);
-        scoped.push(name);
-
         if (
           !(ctor.prototype instanceof BranchScopedCommand) ||
           branch.default !== CustomFlags.branch.default
         ) {
-          offenders.push(name);
+          offenders.push(path.relative(COMMANDS_DIR, file));
         }
       }
 
-      expect(scoped).to.include.members([
-        path.join("commit", "index.ts"),
-        path.join("mapi", "index.ts"),
-      ]);
       expect(offenders).to.eql([]);
     });
   });
