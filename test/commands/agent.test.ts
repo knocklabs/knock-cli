@@ -523,7 +523,7 @@ describe("commands/agent", () => {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .command(["agent", "Hi", "--environment", "", "--response-only"])
-      .catch(/--environment can't be empty/)
+      .catch(/--environment[\S\s]*Value must not be empty/)
       .it("refuses an empty environment", () => {
         expect(createBody).to.eql({});
       });

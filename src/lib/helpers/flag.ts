@@ -156,7 +156,7 @@ export const branch = slug({
   summary: "The slug of the branch to use.",
 });
 
-export const environment = Flags.string({
+export const environment = nonEmptyStr({
   summary:
     "The environment to use. When omitted, the account's default environment is used.",
 });
