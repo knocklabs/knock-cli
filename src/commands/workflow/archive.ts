@@ -26,9 +26,6 @@ WARNING: Archiving a workflow affects ALL environments, not only the one you
 pass. The workflow is archived in every environment and its key is freed, so a
 new workflow can use it. Restore it with \`knock workflow unarchive\`.
 
-Archiving can't target a branch. Run \`knock branch exit\` first if you are on
-one.
-
 If a local copy exists in <knock dir>/workflows/<key> (or in --workflows-dir),
 that directory is removed so a later push does not create the workflow again.
 Any changes in it that you haven't pushed are lost.
@@ -39,7 +36,6 @@ Any changes in it that you haven't pushed are lost.
       required: true,
       summary: "The environment to use.",
     }),
-    branch: CustomFlags.branch,
     "workflows-dir": CustomFlags.dirPath({
       summary:
         "The directory to look in for a local copy of the workflow. Defaults to the workflows directory in your knock dir.",
@@ -62,14 +58,7 @@ Any changes in it that you haven't pushed are lost.
   async run(): Promise<ArchiveWorkflowResult | void> {
     const { args, flags } = this.props;
     const { workflowKey } = args;
-    const { branch, force, json } = flags;
-
-    if (branch) {
-      this.error(
-        `Archiving a workflow affects every environment, so it can't run from the \`${branch}\` branch. ` +
-          "Run `knock branch exit` and try again.",
-      );
-    }
+    const { force, json } = flags;
 
     if (json && !force) {
       this.error("Pass --force to archive a workflow when using --json.");
