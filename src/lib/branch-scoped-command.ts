@@ -6,12 +6,6 @@ import { readBranchFile } from "./helpers/branch";
 import * as CustomFlags from "./helpers/flag";
 import { AnyObj } from "./helpers/object.isomorphic";
 
-// BranchScopedCommand gives both flags a default that reads the branch file, and
-// oclif runs both for every such command. Memoizing avoids reading the file
-// multiple times. Which file is found depends on the current directory, so
-// that is the key.
-const readBranchFileOnce = memoize(readBranchFile, () => process.cwd());
-
 /*
  * The rule for when .knockbranch applies: only when the user typed neither
  * --environment nor --branch. The stored branch and environment are a pair, so
@@ -20,8 +14,14 @@ const readBranchFileOnce = memoize(readBranchFile, () => process.cwd());
  * Takes the flags oclif passes to a `default` function, which hold only the
  * flags the user set, and not those that came from a default.
  */
-export const shouldReadBranchFile = (flags: AnyObj): boolean =>
+const shouldReadBranchFile = (flags: AnyObj): boolean =>
   flags.environment === undefined && flags.branch === undefined;
+
+// BranchScopedCommand gives both flags a default that reads the branch file, and
+// oclif runs both for every such command. Memoizing avoids reading the file
+// multiple times. Which file is found depends on the current directory, so
+// that is the key.
+const readBranchFileOnce = memoize(readBranchFile, () => process.cwd());
 
 type DefaultContext = { flags: AnyObj };
 

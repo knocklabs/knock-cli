@@ -5,9 +5,7 @@ import { expect } from "chai";
 import * as fs from "fs-extra";
 
 import { useBranchFile } from "@/../test/support";
-import BranchScopedCommand, {
-  shouldReadBranchFile,
-} from "@/lib/branch-scoped-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import * as CustomFlags from "@/lib/helpers/flag";
 
 type Scope = { environment?: string; branch?: string; fromFile: boolean[] };
@@ -54,27 +52,6 @@ describe("lib/branch-scoped-command", () => {
 
   const run = (argv: string[] = []) => ScopedCommand.run(argv, config);
 
-  describe("shouldReadBranchFile", () => {
-    it("is true when neither --environment nor --branch is set", () => {
-      expect(shouldReadBranchFile({ force: true })).to.equal(true);
-    });
-
-    it("is false when either or both are set", () => {
-      const environment = "production";
-      const branch = "my-branch";
-
-      for (const flags of [
-        { environment },
-        { branch },
-        { environment, branch },
-        // For example, `--environment "$KNOCK_ENV"` with the variable unset.
-        { environment: "" },
-      ]) {
-        expect(shouldReadBranchFile(flags)).to.equal(false);
-      }
-    });
-  });
-
   describe("given a .knockbranch file with a branch and an environment", () => {
     useBranchFile("prod-branch\nproduction\n");
 
@@ -98,6 +75,15 @@ describe("lib/branch-scoped-command", () => {
     it("ignores the file given --environment", async () => {
       expect(await run(["--environment", "development"])).to.deep.include({
         environment: "development",
+        branch: undefined,
+        fromFile: [false, true],
+      });
+    });
+
+    it("ignores the file given an empty --environment", async () => {
+      // For example, `--environment "$KNOCK_ENV"` with the variable unset.
+      expect(await run(["--environment", ""])).to.deep.include({
+        environment: "",
         branch: undefined,
         fromFile: [false, true],
       });
