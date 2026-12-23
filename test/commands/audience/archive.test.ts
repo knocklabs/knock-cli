@@ -45,6 +45,30 @@ describe("commands/audience/archive", () => {
       });
   });
 
+  describe("given a branch flag", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Audiences.prototype, "archive", (stub) =>
+        stub.resolves({ result: "success" }),
+      )
+      .stdout()
+      .command([
+        "audience archive",
+        "vip-users",
+        "--environment",
+        "development",
+        "--branch",
+        "my-feature-branch-123",
+        "--force",
+      ])
+      .catch(/Nonexistent flag: --branch/)
+      .it("does not make the request", () => {
+        sinon.assert.notCalled(
+          KnockMgmt.Audiences.prototype.archive as sinon.SinonStub,
+        );
+      });
+  });
+
   describe("given confirmation prompt is declined", () => {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })

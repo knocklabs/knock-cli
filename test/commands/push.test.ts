@@ -25,7 +25,7 @@ import { PARTIAL_JSON, PartialData, PartialType } from "@/lib/marshal/partial";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
 import { WORKFLOW_JSON, WorkflowData } from "@/lib/marshal/workflow";
 
-import { factory } from "../support";
+import { factory, useBranchFile } from "../support";
 
 const KNOCK_SERVICE_TOKEN = "valid-token";
 
@@ -925,6 +925,49 @@ describe("commands/push", () => {
               );
             },
           );
+
+        describe("with a .knockbranch file", () => {
+          useBranchFile("prod-branch\nproduction\n");
+
+          test
+            .stdout()
+            .command(["push", "--knock-dir", sandboxDir])
+            .it("pushes to its branch and environment, without config", () => {
+              sinon.assert.notCalled(upsertTagStub);
+              sinon.assert.notCalled(upsertCategoryStub);
+              sinon.assert.calledOnce(upsertWorkflowStub);
+              expect(upsertWorkflowStub.firstCall.args[0].flags).to.include({
+                environment: "production",
+                branch: "prod-branch",
+              });
+            });
+
+          test
+            .stdout()
+            .command([
+              "push",
+              "--knock-dir",
+              sandboxDir,
+              "--environment",
+              "development",
+            ])
+            .it("pushes only to a typed environment, with config", () => {
+              sinon.assert.calledOnce(upsertTagStub);
+              sinon.assert.calledOnce(upsertWorkflowStub);
+              const { flags } = upsertWorkflowStub.firstCall.args[0];
+              expect(flags.environment).to.equal("development");
+              expect(flags.branch).to.equal(undefined);
+            });
+
+          test
+            .stdout()
+            .command(["push", "--knock-dir", sandboxDir, "--environment", ""])
+            .catch(/--environment[\S\s]*Value must not be empty/)
+            .it("pushes nothing given an empty environment", () => {
+              sinon.assert.notCalled(upsertTagStub);
+              sinon.assert.notCalled(upsertWorkflowStub);
+            });
+        });
 
         test
           .stdout()

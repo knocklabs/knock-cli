@@ -8,6 +8,7 @@ import * as fs from "fs-extra";
 import nock from "nock";
 import * as sinon from "sinon";
 
+import { useBranchFile } from "@/../test/support";
 import { mapiSpec } from "@/../test/support/mapi-spec";
 import { sandboxDir } from "@/lib/helpers/const";
 import { terminal } from "@/lib/helpers/ux";
@@ -1025,6 +1026,113 @@ describe("commands/mapi", () => {
       ])
       .it("sends it quietly where the endpoint takes one", (ctx) => {
         expect(ctx.stderr).not.to.contain("branch");
+      });
+  });
+
+  describe("given a .knockbranch file with a branch and an environment", () => {
+    useBranchFile("prod-branch\nproduction\n");
+
+    // The spec isn't mocked, so it can't load and nothing is dropped for it.
+    const dryRun = (...args: string[]) =>
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .stdout()
+        .stderr()
+        .command(["mapi", ...args, "--dry-run"]);
+
+    dryRun("/workflows").it("sends both", (ctx) => {
+      expect(ctx.stdout).to.contain(
+        `GET ${API}/v1/workflows?environment=production&branch=prod-branch\n`,
+      );
+    });
+
+    dryRun("/workflows", "--environment", "development").it(
+      "sends only a typed environment",
+      (ctx) => {
+        expect(ctx.stdout).to.contain(
+          `GET ${API}/v1/workflows?environment=development\n`,
+        );
+      },
+    );
+
+    dryRun("/workflows", "--branch", "dev-branch").it(
+      "sends only a typed branch",
+      (ctx) => {
+        expect(ctx.stdout).to.contain(
+          `GET ${API}/v1/workflows?branch=dev-branch\n`,
+        );
+      },
+    );
+
+    dryRun("/workflows", "-p", "environment=development").it(
+      "sends neither given an environment param",
+      (ctx) => {
+        expect(ctx.stdout).to.contain(
+          `GET ${API}/v1/workflows?environment=development\n`,
+        );
+      },
+    );
+
+    dryRun("/workflows?branch=dev-branch").it(
+      "sends neither given a branch in the path",
+      (ctx) => {
+        expect(ctx.stdout).to.contain(
+          `GET ${API}/v1/workflows?branch=dev-branch\n`,
+        );
+      },
+    );
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/openapi")
+          .reply(200, mapiSpec)
+          .get("/v1/tags")
+          .query({})
+          .reply(200, {}),
+      )
+      .stdout()
+      .stderr()
+      .command(["mapi", "/tags"])
+      .it("sends neither to an endpoint that takes no branch", (ctx) => {
+        expect(ctx.stderr).to.contain(
+          "Not sending the branch and environment from .knockbranch: GET /v1/tags doesn't take a branch.",
+        );
+      });
+  });
+
+  describe("given a .knockbranch file with only a branch", () => {
+    useBranchFile("dev-branch\n");
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stdout()
+      .stderr()
+      .command(["mapi", "/workflows", "--dry-run"])
+      .it("sends the branch, and no environment", (ctx) => {
+        expect(ctx.stdout).to.contain(
+          `GET ${API}/v1/workflows?branch=dev-branch\n`,
+        );
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .nock(API, (api) =>
+        api
+          .get("/v1/openapi")
+          .reply(200, mapiSpec)
+          .get("/v1/tags")
+          .query({})
+          .reply(200, {}),
+      )
+      .stdout()
+      .stderr()
+      .command(["mapi", "/tags"])
+      .it("doesn't send it to an endpoint that takes no branch", (ctx) => {
+        expect(ctx.stderr).to.contain(
+          "Not sending the branch from .knockbranch: GET /v1/tags doesn't take a branch.",
+        );
       });
   });
 

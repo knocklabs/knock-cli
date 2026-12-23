@@ -3,7 +3,6 @@ import { Args, Flags } from "@oclif/core";
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
 import { formatScopeFlags } from "@/lib/helpers/command";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 
 export default class WorkflowUnarchive extends BaseCommand<
@@ -18,9 +17,6 @@ once, the most recent archive is restored.
 
 The workflow comes back inactive in every environment. Run \`knock workflow
 activate\` in each environment to turn it on again.
-
-Unarchiving can't target a branch. Run \`knock branch exit\` first if you are on
-one.
 `;
 
   static flags = {
@@ -28,7 +24,6 @@ one.
       required: true,
       summary: "The environment to use.",
     }),
-    branch: CustomFlags.branch,
   };
 
   static args = {
@@ -43,14 +38,7 @@ one.
   async run(): Promise<ApiV1.UnarchiveWorkflowResp | void> {
     const { args, flags } = this.props;
     const { workflowKey } = args;
-    const { branch, json } = flags;
-
-    if (branch) {
-      this.error(
-        `Unarchiving a workflow affects every environment, so it can't run from the \`${branch}\` branch. ` +
-          "Run `knock branch exit` and try again.",
-      );
-    }
+    const { json } = flags;
 
     const resp = await withSpinner<ApiV1.UnarchiveWorkflowResp>(
       () => this.apiV1.unarchiveWorkflow(this.props),

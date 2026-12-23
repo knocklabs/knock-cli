@@ -94,7 +94,7 @@ describe("commands/audience/discard", () => {
         "my-feature-branch-123",
         "--force",
       ])
-      .catch(/Audiences aren't branched/)
+      .catch(/Nonexistent flag: --branch/)
       .it("refuses to run since audiences are not branched");
   });
 

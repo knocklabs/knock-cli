@@ -8,14 +8,19 @@ import {
   BRANCH_FILE_NAME,
   clearBranchFile,
   findProjectRoot,
-  parseSlugFromBranchFile,
-  readSlugFromBranchFile,
-  writeSlugToBranchFile,
+  parseBranchFile,
+  readBranchFile,
+  writeBranchFile,
 } from "@/lib/helpers/branch";
 import { sandboxDir } from "@/lib/helpers/const";
 
 const currCwd = process.cwd();
 const branchFilePath = path.resolve(sandboxDir, BRANCH_FILE_NAME);
+
+const parse = async (content: string) => {
+  fs.writeFileSync(branchFilePath, content);
+  return parseBranchFile(branchFilePath);
+};
 
 describe("lib/helpers/branch", () => {
   beforeEach(() => {
@@ -29,92 +34,103 @@ describe("lib/helpers/branch", () => {
     fs.removeSync(sandboxDir);
   });
 
-  describe("readSlugFromBranchFile", () => {
-    it("returns slug when correctly formatted branch file is found in current directory", async () => {
+  describe("readBranchFile", () => {
+    it("reads a branch file in the current directory containing only a branch slug", async () => {
       fs.writeFileSync(branchFilePath, "my-feature-branch-123\n");
-      const actualSlug = await readSlugFromBranchFile();
-      expect(actualSlug).to.equal("my-feature-branch-123");
+
+      expect(await readBranchFile()).to.eql({
+        branch: "my-feature-branch-123",
+      });
     });
 
-    it("returns slug when correctly formatted branch file is found in ancestor directory", async () => {
-      fs.writeFileSync(branchFilePath, "my-feature-branch-123\n");
+    it("reads a branch file in the current directory containing branch and parent environment slugs", async () => {
+      fs.writeFileSync(branchFilePath, "my-feature-branch-123\nproduction\n");
+
+      expect(await readBranchFile()).to.eql({
+        branch: "my-feature-branch-123",
+        environment: "production",
+      });
+    });
+
+    it("reads a branch file in an ancestor directory", async () => {
+      fs.writeFileSync(branchFilePath, "prod-branch\nproduction\n");
       const descendantDir = path.resolve(sandboxDir, "a", "b");
       fs.ensureDirSync(descendantDir);
       process.chdir(descendantDir);
 
-      const actualSlug = await readSlugFromBranchFile();
-
-      expect(actualSlug).to.equal("my-feature-branch-123");
+      expect(await readBranchFile()).to.eql({
+        branch: "prod-branch",
+        environment: "production",
+      });
     });
 
     it("returns undefined when empty branch file is found", async () => {
       fs.writeFileSync(branchFilePath, "");
-      const actualSlug = await readSlugFromBranchFile();
-      expect(actualSlug).to.equal(undefined);
-    });
-
-    it("returns undefined when branch file is found but is formatted incorrectly", async () => {
-      // Write nothing but whitespace
-      fs.writeFileSync(branchFilePath, "   \t\n");
-      const actualSlug = await readSlugFromBranchFile();
-      expect(actualSlug).to.equal(undefined);
+      const branchFileScope = await readBranchFile();
+      expect(branchFileScope).to.equal(undefined);
     });
 
     it("returns undefined when branch file is not found", async () => {
-      const actualSlug = await readSlugFromBranchFile();
-      expect(actualSlug).to.equal(undefined);
+      const branchFileScope = await readBranchFile();
+      expect(branchFileScope).to.equal(undefined);
+    });
+
+    it("throws an error when branch file is malformed", async () => {
+      fs.writeFileSync(branchFilePath, "not a slug\n");
+
+      let message = "";
+      try {
+        await readBranchFile();
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message).to.contain(
+        `${branchFilePath} is not a valid ${BRANCH_FILE_NAME} file`,
+      );
     });
   });
 
-  describe("parseSlugFromBranchFile", () => {
-    beforeEach(() => {
-      fs.ensureFileSync(branchFilePath);
+  describe("parseBranchFile", () => {
+    it("reads one line as a branch with no environment", async () => {
+      const expected = { branch: "my-feature-branch-123" };
+
+      expect(await parse("my-feature-branch-123\n")).to.eql(expected);
+      expect(await parse("my-feature-branch-123")).to.eql(expected);
     });
 
-    describe("when the branch file exists and is formatted correctly (with a newline)", () => {
-      beforeEach(async () => {
-        fs.writeFileSync(branchFilePath, "my-feature-branch-123\n");
-      });
+    it("reads two lines as a branch and its environment", async () => {
+      const expected = { branch: "prod-branch", environment: "production" };
 
-      it("returns the slug", async () => {
-        const result = await parseSlugFromBranchFile(branchFilePath);
-        expect(result).to.equal("my-feature-branch-123");
-      });
+      expect(await parse("prod-branch\nproduction\n")).to.eql(expected);
+      expect(await parse("prod-branch\nproduction")).to.eql(expected);
+      expect(await parse("prod-branch\r\nproduction\r\n")).to.eql(expected);
     });
 
-    describe("when the branch file exists and is formatted correctly (no newline)", () => {
-      beforeEach(async () => {
-        fs.writeFileSync(branchFilePath, "my-feature-branch-123");
-      });
-
-      it("returns the slug", async () => {
-        const result = await parseSlugFromBranchFile(branchFilePath);
-        expect(result).to.equal("my-feature-branch-123");
-      });
+    it("returns undefined for an empty or whitespace-only file", async () => {
+      expect(await parse("")).to.equal(undefined);
+      expect(await parse("   \t\n")).to.equal(undefined);
     });
 
-    describe("when the branch file exists but is empty", () => {
-      beforeEach(async () => {
-        fs.writeFileSync(branchFilePath, "");
-      });
+    for (const [description, content] of [
+      ["a line that isn't a slug", "not a slug\n"],
+      ["an environment that isn't a slug", "prod-branch\nnot a slug\n"],
+      ["a blank line between the two", "prod-branch\n\nproduction\n"],
+      ["more than two lines", "prod-branch\nproduction\nextra\n"],
+    ]) {
+      it(`throws an error that names the file, given ${description}`, async () => {
+        let message = "";
+        try {
+          await parse(content);
+        } catch (error) {
+          message = (error as Error).message;
+        }
 
-      it("returns undefined", async () => {
-        const result = await parseSlugFromBranchFile(branchFilePath);
-        expect(result).to.be.undefined;
+        expect(message).to.contain(branchFilePath);
+        expect(message).to.contain("knock branch switch");
+        expect(message).to.contain("knock branch exit");
       });
-    });
-
-    describe("when the branch file exists but is formatted incorrectly", () => {
-      beforeEach(async () => {
-        // Write nothing but whitespace
-        fs.writeFileSync(branchFilePath, "   \t\n");
-      });
-
-      it("returns undefined", async () => {
-        const result = await parseSlugFromBranchFile(branchFilePath);
-        expect(result).to.be.undefined;
-      });
-    });
+    }
   });
 
   describe("clearBranchFile", () => {
@@ -126,25 +142,40 @@ describe("lib/helpers/branch", () => {
     });
   });
 
-  describe("writeSlugToBranchFile", () => {
-    it("writes the branch slug to a new file", async () => {
-      const branchSlug = "my-feature-branch-123";
+  describe("writeBranchFile", () => {
+    it("writes only the branch when there is no environment", async () => {
+      await writeBranchFile(branchFilePath, {
+        branch: "my-feature-branch-123",
+        environment: undefined,
+      });
 
-      await writeSlugToBranchFile(branchFilePath, branchSlug);
-
-      const content = fs.readFileSync(branchFilePath, "utf-8");
-      expect(content).to.equal(`${branchSlug}\n`);
+      expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal(
+        "my-feature-branch-123\n",
+      );
     });
 
-    it("writes the branch slug to an existing file", async () => {
-      await fs.writeFile(branchFilePath, "lorem-ipsum-dolor-sit\n");
-      const branchSlug = "my-feature-branch-123";
+    it("writes both branch and environment when environment is set", async () => {
+      await writeBranchFile(branchFilePath, {
+        branch: "my-feature-branch-123",
+        environment: "production",
+      });
 
-      await writeSlugToBranchFile(branchFilePath, branchSlug);
+      expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal(
+        "my-feature-branch-123\nproduction\n",
+      );
+    });
 
-      const content = fs.readFileSync(branchFilePath, "utf-8");
-      expect(content).to.equal(`${branchSlug}\n`);
-      expect(content).to.not.equal("lorem-ipsum-dolor-sit\n");
+    it("overwrites existing file content", async () => {
+      fs.writeFileSync(branchFilePath, "lorem-ipsum-dolor-sit\n");
+
+      await writeBranchFile(branchFilePath, {
+        branch: "prod-branch",
+        environment: "production",
+      });
+
+      expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal(
+        "prod-branch\nproduction\n",
+      );
     });
   });
 
