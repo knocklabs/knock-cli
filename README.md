@@ -2,7 +2,7 @@
 
 A command-line interface for interacting with [Knock](https://knock.app).
 
-Requires Node.js >= 24.
+Requires Node.js >= 22.
 
 <!-- toc -->
 * [@knocklabs/cli](#knocklabscli)
