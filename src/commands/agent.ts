@@ -558,11 +558,6 @@ Pass - as the prompt to read it from stdin. Put -- first if the prompt itself st
   private resolveTarget(isFollowUp: boolean): AgentTarget {
     const { environment, branch } = this.props.flags;
 
-    // For example, `--environment "$KNOCK_ENV"` with the variable unset.
-    if (environment === "") {
-      this.error("--environment can't be empty.");
-    }
-
     // A follow-up stays where its session is unless told otherwise, so a scope
     // that only comes from .knockbranch doesn't move it.
     if (isFollowUp) {

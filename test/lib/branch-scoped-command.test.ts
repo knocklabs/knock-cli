@@ -85,13 +85,16 @@ describe("lib/branch-scoped-command", () => {
       });
     });
 
-    it("ignores the file given an empty --environment", async () => {
+    it("rejects an empty --environment", async () => {
       // For example, `--environment "$KNOCK_ENV"` with the variable unset.
-      expect(await run(["--environment", ""])).to.deep.include({
-        environment: "",
-        branch: undefined,
-        fromFile: { environment: false, branch: true },
-      });
+      let message = "";
+      try {
+        await run(["--environment", ""]);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message).to.match(/--environment[\S\s]*Value must not be empty/);
     });
 
     it("ignores the file given --branch", async () => {

@@ -958,6 +958,15 @@ describe("commands/push", () => {
               expect(flags.environment).to.equal("development");
               expect(flags.branch).to.equal(undefined);
             });
+
+          test
+            .stdout()
+            .command(["push", "--knock-dir", sandboxDir, "--environment", ""])
+            .catch(/--environment[\S\s]*Value must not be empty/)
+            .it("pushes nothing given an empty environment", () => {
+              sinon.assert.notCalled(upsertTagStub);
+              sinon.assert.notCalled(upsertWorkflowStub);
+            });
         });
 
         test
