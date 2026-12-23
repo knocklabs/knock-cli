@@ -48,7 +48,7 @@ describe("lib/helpers/branch", () => {
 
       expect(await readBranchFile()).to.eql({
         branch: "my-feature-branch-123",
-        environment: "production"
+        environment: "production",
       });
     });
 
@@ -66,13 +66,28 @@ describe("lib/helpers/branch", () => {
 
     it("returns undefined when empty branch file is found", async () => {
       fs.writeFileSync(branchFilePath, "");
-      const actualSlug = await readBranchFile();
-      expect(actualSlug).to.equal(undefined);
+      const branchFileScope = await readBranchFile();
+      expect(branchFileScope).to.equal(undefined);
     });
 
     it("returns undefined when branch file is not found", async () => {
       const branchFileScope = await readBranchFile();
       expect(branchFileScope).to.equal(undefined);
+    });
+
+    it("throws an error when branch file is malformed", async () => {
+      fs.writeFileSync(branchFilePath, "not a slug\n");
+
+      let message = "";
+      try {
+        await readBranchFile();
+      } catch (error) {
+        message = (error as Error).message;
+      }
+
+      expect(message).to.contain(
+        `${branchFilePath} is not a valid ${BRANCH_FILE_NAME} file`,
+      );
     });
   });
 
