@@ -25,11 +25,7 @@ export default class BranchSwitch extends BaseCommand<typeof BranchSwitch> {
     "Switches to an existing branch off of an environment with the given slug.";
 
   static flags = {
-    environment: {
-      ...CustomFlags.environment,
-      summary:
-        "The environment the branch was created from. When omitted, the account's default environment is used.",
-    },
+    environment: CustomFlags.environment,
     create: Flags.boolean({
       summary: "Create the branch if it doesn't yet exist.",
     }),
