@@ -165,7 +165,7 @@ describe("lib/helpers/branch", () => {
       );
     });
 
-    it("writes the branch, then the environment, over existing content", async () => {
+    it("overwrites existing file content", async () => {
       fs.writeFileSync(branchFilePath, "lorem-ipsum-dolor-sit\n");
 
       await writeBranchFile(branchFilePath, {
