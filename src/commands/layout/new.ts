@@ -17,7 +17,9 @@ import {
 
 import EmailLayoutPush from "./push";
 
-export default class EmailLayoutNew extends BranchScopedCommand<typeof EmailLayoutNew> {
+export default class EmailLayoutNew extends BranchScopedCommand<
+  typeof EmailLayoutNew
+> {
   protected requiresAuth = false;
 
   static summary = "Create a new email layout with a minimal configuration.";

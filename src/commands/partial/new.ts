@@ -140,10 +140,10 @@ export default class PartialNew extends BranchScopedCommand<typeof PartialNew> {
     await (flags.template
       ? this.fromTemplate(partialDirCtx, name, flags.template)
       : this.fromType(
-        partialDirCtx,
-        name,
-        flags.type as PartialType | undefined,
-      ));
+          partialDirCtx,
+          name,
+          flags.type as PartialType | undefined,
+        ));
 
     if (flags.push) {
       spinner.start("‣ Pushing partial to Knock");
