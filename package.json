@@ -162,7 +162,7 @@
     "check": "yarn run lint && yarn run format.check && yarn run type.check"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=22"
   },
   "bugs": "https://github.com/knocklabs/knock-cli/issues",
   "keywords": [
