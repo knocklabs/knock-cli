@@ -17,7 +17,9 @@ import {
 
 import MessageTypePush from "./push";
 
-export default class MessageTypeNew extends BranchScopedCommand<typeof MessageTypeNew> {
+export default class MessageTypeNew extends BranchScopedCommand<
+  typeof MessageTypeNew
+> {
   protected requiresAuth = false;
 
   static summary = "Create a new message type with a minimal configuration.";

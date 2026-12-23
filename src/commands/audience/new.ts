@@ -22,7 +22,9 @@ const AUDIENCE_TYPE_CHOICES = [
   },
 ] as const;
 
-export default class AudienceNew extends BranchScopedCommand<typeof AudienceNew> {
+export default class AudienceNew extends BranchScopedCommand<
+  typeof AudienceNew
+> {
   protected requiresAuth = false;
 
   static summary = "Create a new audience with a minimal configuration.";

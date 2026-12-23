@@ -26,7 +26,9 @@ import {
 
 import WorkflowPush from "./push";
 
-export default class WorkflowNew extends BranchScopedCommand<typeof WorkflowNew> {
+export default class WorkflowNew extends BranchScopedCommand<
+  typeof WorkflowNew
+> {
   // Without a token, channel steps get placeholder channel keys.
   protected requiresAuth = false;
 
