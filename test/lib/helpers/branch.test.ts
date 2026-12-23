@@ -70,8 +70,9 @@ describe("lib/helpers/branch", () => {
       expect(actualSlug).to.equal(undefined);
     });
 
-    it("returns undefined when there is no branch file", async () => {
-      expect(await readBranchFile()).to.equal(undefined);
+    it("returns undefined when branch file is not found", async () => {
+      const branchFileScope = await readBranchFile();
+      expect(branchFileScope).to.equal(undefined);
     });
   });
 
