@@ -79,6 +79,35 @@ const keepSessionDetails = (
   ...(previous?.resource ? { resource: previous.resource } : {}),
 });
 
+/*
+ * What to do when a command needs a token and has none, using the command that
+ * was run as the example. Signing up comes first, so that an agent without an
+ * account sees it can make one itself: `knock signup` saves the new token, so
+ * the same command works when run again.
+ */
+export const authRequiredMessage = (commandId = "workflow:push"): string => {
+  const command = `knock ${commandId.replaceAll(":", " ")}`;
+
+  return [
+    "Authentication required.",
+    "",
+    "No Knock account? Sign up for one now, no browser needed:",
+    "  knock signup --force",
+    "  Then run your command again.",
+    "  The account is deleted after 24 hours unless a person claims it.",
+    "",
+    "Have a service token:",
+    "  export KNOCK_SERVICE_TOKEN=...",
+    `  ${command}`,
+    "",
+    "Interactive environment:",
+    "  knock login",
+    "",
+    "Provisioning guide:",
+    "  https://knock.app/auth.md",
+  ].join("\n");
+};
+
 abstract class BaseCommand<T extends typeof Command> extends Command {
   protected props!: TProps<T>;
   protected apiV1!: KnockApiV1;
@@ -210,7 +239,7 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
       (this.sessionContext.type === "service" && !this.sessionContext.token) ||
       (this.sessionContext.type === "oauth" && !this.sessionContext.session)
     ) {
-      this.error("No token found. Refusing to run command.");
+      this.error(authRequiredMessage(this.id));
     }
   }
 
