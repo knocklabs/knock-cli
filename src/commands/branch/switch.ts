@@ -24,9 +24,6 @@ export default class BranchSwitch extends BaseCommand<typeof BranchSwitch> {
   static summary =
     "Switches to an existing branch off of an environment with the given slug.";
 
-  static description =
-    "Later commands act on this branch, unless you pass them --environment or --branch.";
-
   static flags = {
     environment: {
       ...CustomFlags.environment,
