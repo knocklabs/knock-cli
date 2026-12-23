@@ -8,6 +8,7 @@ import { factory } from "@/../test/support";
 import WorkflowValidate from "@/commands/workflow/validate";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
+import { UserConfigStore } from "@/lib/user-config";
 
 const files = ["a/b/workflow.json", "a/b/c/foo.txt"];
 const currCwd = process.cwd();
@@ -30,6 +31,26 @@ const setupWithStub = (workflow?: any) =>
           : factory.resp({ status: 404 }),
       ),
     );
+
+const withoutToken = () =>
+  test
+    .env({ KNOCK_SERVICE_TOKEN: undefined })
+    .stub(UserConfigStore.prototype, "load", (stub) => stub.resolves({}))
+    .stub(UserConfigStore.prototype, "get", (stub) => stub.returns({}))
+    .stub(KnockApiV1.prototype, "listAllChannels", (stub) =>
+      stub.rejects(new Error("should not call the api")),
+    )
+    .do(() => process.chdir(path.resolve(sandboxDir, "a")))
+    .stdout();
+
+const newWorkflowArgs = (key: string) => [
+  "workflow new",
+  "--key",
+  key,
+  "--name",
+  "My New Workflow",
+  "--force",
+];
 
 describe("commands/workflow/new", () => {
   before(() => {
@@ -347,5 +368,42 @@ describe("commands/workflow/new", () => {
           expect(exists).to.equal(true);
         },
       );
+  });
+
+  describe("without a token", () => {
+    withoutToken()
+      .command([
+        ...newWorkflowArgs("no-token"),
+        "--steps",
+        "email,in_app_feed,delay",
+      ])
+      .it("scaffolds channel steps with placeholder keys", (ctx) => {
+        const workflow = fs.readJsonSync(
+          path.resolve(sandboxDir, "a", "no-token", "workflow.json"),
+        );
+
+        expect(workflow.steps.map((step: any) => step.channel_key)).to.eql([
+          "<EMAIL CHANNEL KEY>",
+          "<IN_APP_FEED CHANNEL KEY>",
+          undefined,
+        ]);
+        expect(ctx.stdout).to.contain("Replace any placeholder channel keys");
+      });
+
+    withoutToken()
+      .command([
+        ...newWorkflowArgs("no-token-push"),
+        "--steps",
+        "delay",
+        "--push",
+      ])
+      .catch((error) =>
+        expect(error.message).to.contain("Authentication required."),
+      )
+      .it("asks for a token with --push, before writing any files", () => {
+        expect(
+          fs.pathExistsSync(path.resolve(sandboxDir, "a", "no-token-push")),
+        ).to.equal(false);
+      });
   });
 });

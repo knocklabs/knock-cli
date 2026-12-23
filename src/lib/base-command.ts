@@ -234,11 +234,14 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     }) as ServiceTokenContext;
   }
 
+  protected isAuthenticated(): boolean {
+    return this.sessionContext.type === "service"
+      ? Boolean(this.sessionContext.token)
+      : Boolean(this.sessionContext.session);
+  }
+
   ensureAuthenticated(): void {
-    if (
-      (this.sessionContext.type === "service" && !this.sessionContext.token) ||
-      (this.sessionContext.type === "oauth" && !this.sessionContext.session)
-    ) {
+    if (!this.isAuthenticated()) {
       this.error(authRequiredMessage(this.id));
     }
   }

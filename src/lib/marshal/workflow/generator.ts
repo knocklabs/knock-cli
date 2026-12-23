@@ -25,6 +25,15 @@ const newTemplateFilePath = (
 ): string => path.join(stepRef, `${fileName}.${fileExt}`).toLowerCase();
 
 /*
+ * The key of the first channel, or a placeholder to replace by hand when the
+ * account has no channel of the type, or its channels weren't looked up.
+ */
+const channelKeyOrPlaceholder = (
+  channelType: Channel["type"],
+  channels: Channel[] = [],
+): string => channels[0]?.key ?? `<${channelType.toUpperCase()} CHANNEL KEY>`;
+
+/*
  * Step scaffold functions for each step and channel type.
  *
  * Channel steps can have a second item in the return tuple for a workflow
@@ -83,12 +92,11 @@ const scaffoldEmailChannelStep = (
 ): StepScaffoldFuncRet => {
   const stepRef = `email_${refSuffix}`;
   const templateFilePath = newTemplateFilePath(stepRef, "html_body", "html");
-  const firstChannel = channels[0];
 
   const scaffoldedStep: WorkflowStepData = {
     ref: stepRef,
     type: StepType.Channel,
-    channel_key: firstChannel ? firstChannel.key : "<EMAIL CHANNEL KEY>",
+    channel_key: channelKeyOrPlaceholder("email", channels),
     template: {
       settings: {
         layout_key: "default",
@@ -111,12 +119,11 @@ const scaffoldInAppFeedChannelStep = (
 ): StepScaffoldFuncRet => {
   const stepRef = `in_app_feed_${refSuffix}`;
   const templateFilePath = newTemplateFilePath(stepRef, "markdown_body", "md");
-  const firstChannel = channels[0];
 
   const scaffoldedStep: WorkflowStepData = {
     ref: stepRef,
     type: StepType.Channel,
-    channel_key: firstChannel ? firstChannel.key : "<IN_APP_FEED CHANNEL KEY>",
+    channel_key: channelKeyOrPlaceholder("in_app_feed", channels),
     template: {
       action_url: "{{ vars.app_url }}",
       ["markdown_body" + FILEPATH_MARKER]: templateFilePath,
@@ -136,12 +143,11 @@ const scaffoldSmsChannelStep = (
 ): StepScaffoldFuncRet => {
   const stepRef = `sms_${refSuffix}`;
   const templateFilePath = newTemplateFilePath(stepRef, "text_body", "txt");
-  const firstChannel = channels[0];
 
   const scaffoldedStep: WorkflowStepData = {
     ref: stepRef,
     type: StepType.Channel,
-    channel_key: firstChannel ? firstChannel.key : "<SMS CHANNEL KEY>",
+    channel_key: channelKeyOrPlaceholder("sms", channels),
     template: {
       ["text_body" + FILEPATH_MARKER]: templateFilePath,
     },
@@ -160,12 +166,11 @@ const scaffoldPushChannelStep = (
 ): StepScaffoldFuncRet => {
   const stepRef = `push_${refSuffix}`;
   const templateFilePath = newTemplateFilePath(stepRef, "text_body", "txt");
-  const firstChannel = channels[0];
 
   const scaffoldedStep: WorkflowStepData = {
     ref: stepRef,
     type: StepType.Channel,
-    channel_key: firstChannel ? firstChannel.key : "<PUSH CHANNEL KEY>",
+    channel_key: channelKeyOrPlaceholder("push", channels),
     template: {
       settings: {
         delivery_type: "content",
@@ -200,12 +205,11 @@ const scaffoldChatChannelStep = (
 ): StepScaffoldFuncRet => {
   const stepRef = `chat_${refSuffix}`;
   const templateFilePath = newTemplateFilePath(stepRef, "markdown_body", "md");
-  const firstChannel = channels[0];
 
   const scaffoldedStep: WorkflowStepData = {
     ref: stepRef,
     type: StepType.Channel,
-    channel_key: firstChannel ? firstChannel.key : "<CHAT CHANNEL KEY>",
+    channel_key: channelKeyOrPlaceholder("chat", channels),
     template: {
       ["markdown_body" + FILEPATH_MARKER]: templateFilePath,
     },
@@ -218,7 +222,7 @@ const scaffoldChatChannelStep = (
   return [scaffoldedStep, bundleFragment];
 };
 
-const STEP_TAGS = [
+export const STEP_TAGS = [
   "delay",
   "batch",
   "fetch",
@@ -425,6 +429,14 @@ function swapChannelReferences(
     return step;
   }
 
+  const withChannelKey = (channelType: Channel["type"]): WorkflowStepData => ({
+    ...step,
+    channel_key: channelKeyOrPlaceholder(
+      channelType,
+      channelsByType[channelType],
+    ),
+  });
+
   // Temporary until we start shipping the `channel_type` field on channel steps
   // so that we can then branch by that value.
   switch (step.channel_key) {
@@ -433,22 +445,22 @@ function swapChannelReferences(
     case "resend":
     case "email":
     case "knock-email":
-      return { ...step, channel_key: channelsByType.email[0]?.key };
+      return withChannelKey("email");
     case "in_app_feed":
     case "in-app-feed":
     case "knock-in-app-feed":
     case "knock-feed":
-      return { ...step, channel_key: channelsByType.in_app_feed[0]?.key };
+      return withChannelKey("in_app_feed");
     case "sms":
     case "knock-sms":
     case "twilio":
-      return { ...step, channel_key: channelsByType.sms[0]?.key };
+      return withChannelKey("sms");
     case "push":
     case "apns":
     case "fcm":
-      return { ...step, channel_key: channelsByType.push[0]?.key };
+      return withChannelKey("push");
     case "chat":
-      return { ...step, channel_key: channelsByType.chat[0]?.key };
+      return withChannelKey("chat");
     default:
       throw new Error(`Unknown channel type: ${step.channel_key}`);
   }
