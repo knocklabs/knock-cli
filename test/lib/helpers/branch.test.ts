@@ -35,11 +35,20 @@ describe("lib/helpers/branch", () => {
   });
 
   describe("readBranchFile", () => {
-    it("reads a branch file in the current directory", async () => {
+    it("reads a branch file in the current directory containing only a branch slug", async () => {
       fs.writeFileSync(branchFilePath, "my-feature-branch-123\n");
 
       expect(await readBranchFile()).to.eql({
         branch: "my-feature-branch-123",
+      });
+    });
+
+    it("reads a branch file in the current directory containing branch and parent environment slugs", async () => {
+      fs.writeFileSync(branchFilePath, "my-feature-branch-123\nproduction\n");
+
+      expect(await readBranchFile()).to.eql({
+        branch: "my-feature-branch-123",
+        environment: "production"
       });
     });
 
@@ -53,6 +62,12 @@ describe("lib/helpers/branch", () => {
         branch: "prod-branch",
         environment: "production",
       });
+    });
+
+    it("returns undefined when empty branch file is found", async () => {
+      fs.writeFileSync(branchFilePath, "");
+      const actualSlug = await readBranchFile();
+      expect(actualSlug).to.equal(undefined);
     });
 
     it("returns undefined when there is no branch file", async () => {
