@@ -4,7 +4,6 @@ import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
-import { KnockEnv } from "@/lib/helpers/const";
 
 const TEST_SLUG = "test-branch";
 
@@ -28,8 +27,10 @@ describe("commands/branch/rebase", () => {
           sinon.assert.calledWith(
             KnockApiV1.prototype.rebaseBranch as any,
             TEST_SLUG,
-            KnockEnv.Development,
           );
+          expect(
+            (KnockApiV1.prototype.rebaseBranch as any).firstCall.args[1],
+          ).to.equal(undefined);
           expect(ctx.stdout).to.contain(
             `‣ Successfully rebased branch \`${TEST_SLUG}\``,
           );
@@ -52,13 +53,38 @@ describe("commands/branch/rebase", () => {
           sinon.assert.calledWith(
             KnockApiV1.prototype.rebaseBranch as any,
             TEST_SLUG,
-            KnockEnv.Development,
           );
+          expect(
+            (KnockApiV1.prototype.rebaseBranch as any).firstCall.args[1],
+          ).to.equal(undefined);
           expect(ctx.stdout).to.contain(
             `‣ Successfully rebased branch \`${TEST_SLUG}\``,
           );
         },
       );
+  });
+
+  describe("given --environment flag", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "rebaseBranch", (stub) =>
+        stub.resolves(factory.resp({ data: branchData })),
+      )
+      .stdout()
+      .command([
+        "branch rebase",
+        TEST_SLUG,
+        "--force",
+        "--environment",
+        "staging",
+      ])
+      .it("passes the environment to apiV1.rebaseBranch", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.rebaseBranch as any,
+          TEST_SLUG,
+          "staging",
+        );
+      });
   });
 
   describe("given confirmation declined", () => {
@@ -92,8 +118,10 @@ describe("commands/branch/rebase", () => {
         sinon.assert.calledWith(
           KnockApiV1.prototype.rebaseBranch as any,
           "mixed-case-with-whitespace",
-          KnockEnv.Development,
         );
+        expect(
+          (KnockApiV1.prototype.rebaseBranch as any).firstCall.args[1],
+        ).to.equal(undefined);
       });
   });
 

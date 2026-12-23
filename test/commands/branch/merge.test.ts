@@ -29,7 +29,7 @@ describe("commands/branch/merge", () => {
           { environment: KnockEnv.Development },
         );
         expect(ctx.stdout).to.contain(
-          "Successfully merged all changes into the development environment",
+          "Successfully merged all changes into the `development` environment",
         );
         expect(ctx.stdout).to.contain(
           "Successfully deleted branch `test-branch`",
@@ -62,13 +62,44 @@ describe("commands/branch/merge", () => {
             { environment: KnockEnv.Development },
           );
           expect(ctx.stdout).to.contain(
-            "Successfully merged all changes into the development environment",
+            "Successfully merged all changes into the `development` environment",
           );
           expect(ctx.stdout).to.contain(
             "Successfully deleted branch `test-branch`",
           );
         },
       );
+  });
+
+  describe("given --environment flag", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Commits.prototype, "promoteAll", (stub) =>
+        stub.resolves({ result: "success" }),
+      )
+      .stub(KnockMgmt.Branches.prototype, "delete", (stub) => stub.resolves())
+      .stdout()
+      .command([
+        "branch merge",
+        "test-branch",
+        "--force",
+        "--environment",
+        "staging",
+      ])
+      .it("merges into and deletes from the given environment", (ctx) => {
+        sinon.assert.calledWith(KnockMgmt.Commits.prototype.promoteAll as any, {
+          branch: "test-branch",
+          to_environment: "staging",
+        });
+        sinon.assert.calledWith(
+          KnockMgmt.Branches.prototype.delete as any,
+          "test-branch",
+          { environment: "staging" },
+        );
+        expect(ctx.stdout).to.contain(
+          "Successfully merged all changes into the `staging` environment",
+        );
+      });
   });
 
   describe("given --no-delete flag", () => {
@@ -90,7 +121,7 @@ describe("commands/branch/merge", () => {
         });
         sinon.assert.notCalled(KnockMgmt.Branches.prototype.delete as any);
         expect(ctx.stdout).to.contain(
-          "Successfully merged all changes into the development environment",
+          "Successfully merged all changes into the `development` environment",
         );
         expect(ctx.stdout).to.not.contain("Successfully deleted branch");
       });
@@ -139,7 +170,7 @@ describe("commands/branch/merge", () => {
         });
         sinon.assert.notCalled(KnockMgmt.Branches.prototype.delete as any);
         expect(ctx.stdout).to.contain(
-          "Successfully merged all changes into the development environment",
+          "Successfully merged all changes into the `development` environment",
         );
         expect(ctx.stdout).to.not.contain("Successfully deleted branch");
       });

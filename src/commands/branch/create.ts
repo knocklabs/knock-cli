@@ -3,13 +3,18 @@ import { prompt } from "enquirer";
 
 import BaseCommand from "@/lib/base-command";
 import { CustomArgs } from "@/lib/helpers/arg";
-import { KnockEnv } from "@/lib/helpers/const";
+import * as CustomFlags from "@/lib/helpers/flag";
 import { getCurrentGitBranch } from "@/lib/helpers/git";
+import { prune } from "@/lib/helpers/object.isomorphic";
 import { withSpinnerV2 } from "@/lib/helpers/request";
 import { slugify } from "@/lib/helpers/string";
 
 export default class BranchCreate extends BaseCommand<typeof BranchCreate> {
-  static summary = "Creates a new branch off of the development environment.";
+  static summary = "Creates a new branch off of an environment.";
+
+  static flags = {
+    environment: CustomFlags.environment,
+  };
 
   static enableJsonFlag = true;
 
@@ -70,9 +75,10 @@ export default class BranchCreate extends BaseCommand<typeof BranchCreate> {
 
   async request(slug: string): Promise<Branch> {
     return withSpinnerV2(() =>
-      this.apiV1.mgmtClient.branches.create(slug, {
-        environment: KnockEnv.Development,
-      }),
+      this.apiV1.mgmtClient.branches.create(
+        slug,
+        prune({ environment: this.props.flags.environment }),
+      ),
     );
   }
 
