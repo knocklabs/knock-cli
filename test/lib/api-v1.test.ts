@@ -335,7 +335,7 @@ describe("lib/api-v1", () => {
         params: {
           environment: "development",
           branch: "my-branch",
-          item_id: "accounts",
+          collection: "accounts",
         },
       });
 
@@ -377,7 +377,7 @@ describe("lib/api-v1", () => {
           params: {
             environment: "development",
             branch: "my-branch",
-            item_id: "accounts",
+            collection: "accounts",
           },
         },
       );
