@@ -120,6 +120,8 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     flags: Record<string, { setFromDefault?: boolean } | undefined>;
   };
 
+  // Set to false for commands that work without a token. With --push, they
+  // still need one.
   protected requiresAuth = true;
   protected static verifyFeatureEnabled?: "translations";
 
@@ -143,7 +145,9 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     this.sessionContext = this.buildSessionContext();
 
     // 5. If the command requires authentication, ensure the session is authenticated.
-    if (this.requiresAuth) {
+    //    A command that only needs a token to push checks before it writes any files.
+    const { push } = this.props.flags as AnyObj;
+    if (this.requiresAuth || push === true) {
       this.ensureAuthenticated();
     }
 
@@ -234,11 +238,14 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     }) as ServiceTokenContext;
   }
 
+  protected isAuthenticated(): boolean {
+    return this.sessionContext.type === "service"
+      ? Boolean(this.sessionContext.token)
+      : Boolean(this.sessionContext.session);
+  }
+
   ensureAuthenticated(): void {
-    if (
-      (this.sessionContext.type === "service" && !this.sessionContext.token) ||
-      (this.sessionContext.type === "oauth" && !this.sessionContext.session)
-    ) {
+    if (!this.isAuthenticated()) {
       this.error(authRequiredMessage(this.id));
     }
   }

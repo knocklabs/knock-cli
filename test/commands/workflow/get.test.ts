@@ -1,4 +1,4 @@
-import { test } from "@oclif/test";
+import { expect, test } from "@oclif/test";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
 
@@ -120,6 +120,38 @@ describe("commands/workflow/get", () => {
               }),
           ),
         );
+      });
+  });
+
+  describe("given a workflow with steps, and no environment", () => {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "whoami", (stub) =>
+        stub.resolves(factory.resp({ data: whoami })),
+      )
+      .stub(KnockApiV1.prototype, "getDefaultEnvironmentSlug", (stub) =>
+        stub.resolves("production"),
+      )
+      .stub(KnockApiV1.prototype, "getWorkflow", (stub) =>
+        stub.resolves(
+          factory.resp({
+            data: factory.workflow({
+              key: "foo",
+              steps: [
+                {
+                  ref: "delay_1",
+                  type: "delay",
+                  settings: { delay_for: { unit: "seconds", value: 30 } },
+                },
+              ],
+            } as any),
+          }),
+        ),
+      )
+      .stdout()
+      .command(["workflow get", "foo"])
+      .it("links to the workflow in the default environment", (ctx) => {
+        expect(ctx.stdout).to.contain("/collab-io/production/workflows/foo");
       });
   });
 

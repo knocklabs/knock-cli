@@ -39,6 +39,44 @@ export default class KnockHelp extends Help {
     this.log(`» Knock CLI\n`);
     this.logSection("Get started:", GET_STARTED);
     this.logSection("Common commands:", COMMON);
+    this.logSection("All commands:", this.allCommands());
+  }
+
+  /*
+   * Every command, with the commands under a topic named on the topic's line,
+   * so that one `knock --help` is enough to find any of them.
+   */
+  private allCommands(): Entry[] {
+    const entries = new Map<string, string>();
+    const subcommands = new Map<string, string[]>();
+
+    for (const { id, summary, description } of this.sortedVisibleCommands()) {
+      const [topic, ...rest] = id.split(":");
+
+      if (rest.length === 0) {
+        entries.set(topic, this.render(summary ?? description ?? ""));
+      } else {
+        const names = subcommands.get(topic) ?? [];
+        subcommands.set(topic, [...names, rest.join(" ")]);
+      }
+    }
+
+    for (const [topic, names] of subcommands) {
+      const list = names.join(", ");
+      const summary = entries.get(topic);
+      entries.set(topic, summary ? `${summary} Also: ${list}` : list);
+    }
+
+    return [...entries]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, summary]) => [`knock ${name}`, summary]);
+  }
+
+  // Leaves out aliases, hidden commands and the `knock knock` joke.
+  private sortedVisibleCommands() {
+    return this.config.commands
+      .filter(({ id, hidden }) => !hidden && id !== "knock")
+      .sort((a, b) => a.id.localeCompare(b.id));
   }
 
   private logSection(title: string, entries: Entry[]): void {

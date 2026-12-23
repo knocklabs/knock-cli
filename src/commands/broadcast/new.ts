@@ -10,15 +10,24 @@ import { slugify } from "@/lib/helpers/string";
 import { promptToConfirm } from "@/lib/helpers/ux";
 import * as Broadcast from "@/lib/marshal/broadcast";
 import {
+  CHANNEL_TYPES,
   groupChannelsByType,
   parseStepsInput,
+  placeholderChannelKeysNotice,
   StepTag,
   StepTagChoices,
 } from "@/lib/marshal/workflow/generator";
 import { BroadcastDirContext } from "@/lib/run-context";
 
 export default class BroadcastNew extends BaseCommand<typeof BroadcastNew> {
+  // Without a token, channel steps get placeholder channel keys.
+  protected requiresAuth = false;
+
   static summary = "Create a new broadcast with a minimal configuration.";
+
+  static description =
+    "Without a Knock login or service token, channel steps get placeholder " +
+    "channel keys for you to replace before you push the broadcast.";
 
   static flags = {
     name: Flags.string({
@@ -101,7 +110,7 @@ export default class BroadcastNew extends BaseCommand<typeof BroadcastNew> {
     }
 
     const channelsByType = groupChannelsByType(
-      await this.apiV1.listAllChannels(),
+      this.isAuthenticated() ? await this.apiV1.listAllChannels() : [],
     );
     const steps = await this.getSteps(flags.steps, channelsByType);
 
@@ -121,13 +130,19 @@ export default class BroadcastNew extends BaseCommand<typeof BroadcastNew> {
     );
 
     this.log(`‣ Successfully created broadcast \`${key}\``);
+
+    if (!this.isAuthenticated()) {
+      this.log(placeholderChannelKeysNotice("broadcast.json"));
+    }
   }
 
   async getSteps(
     stepStr: string | undefined,
     channelsByType: Record<Channel["type"], Channel[]>,
   ): Promise<StepTag[]> {
-    const channelTypes = Object.keys(channelsByType) as Channel["type"][];
+    const channelTypes = this.isAuthenticated()
+      ? (Object.keys(channelsByType) as Channel["type"][])
+      : CHANNEL_TYPES;
     const availableStepTypes =
       Broadcast.getAvailableBroadcastStepTypes(channelTypes);
 

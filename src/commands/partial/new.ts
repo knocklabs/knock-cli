@@ -27,6 +27,8 @@ const PARTIAL_TYPE_CHOICES = [
 ] as const;
 
 export default class PartialNew extends BaseCommand<typeof PartialNew> {
+  protected requiresAuth = false;
+
   static summary = "Create a new partial with a minimal configuration.";
 
   static flags = {

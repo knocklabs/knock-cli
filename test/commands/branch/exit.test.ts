@@ -49,6 +49,16 @@ describe("commands/branch/exit", () => {
   });
 
   describe("given no service token", () => {
-    test.command(["branch exit"]).exit(2).it("exits with status 2");
+    beforeEach(() => {
+      fs.writeFileSync(branchFilePath, "my-feature-branch-123\n");
+    });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: undefined })
+      .stdout()
+      .command(["branch exit"])
+      .it("still clears the branch file", () => {
+        expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal("");
+      });
   });
 });

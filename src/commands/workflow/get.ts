@@ -42,7 +42,7 @@ export default class WorkflowGet extends BaseCommand<typeof WorkflowGet> {
     const { flags } = this.props;
     if (flags.json) return workflow;
 
-    this.render(workflow, whoami);
+    await this.render(workflow, whoami);
   }
 
   private async loadWorkflow(): Promise<{
@@ -69,7 +69,10 @@ export default class WorkflowGet extends BaseCommand<typeof WorkflowGet> {
     };
   }
 
-  render(workflow: ApiV1.GetWorkflowResp, whoami: ApiV1.WhoamiResp): void {
+  async render(
+    workflow: ApiV1.GetWorkflowResp,
+    whoami: ApiV1.WhoamiResp,
+  ): Promise<void> {
     const { workflowKey } = this.props.args;
     const {
       environment: env,
@@ -186,10 +189,13 @@ export default class WorkflowGet extends BaseCommand<typeof WorkflowGet> {
       ? `\n‣ This workflow has branches with nested steps, view the full workflow tree in the Knock Dashboard:`
       : `\n‣ View the full workflow in the Knock Dashboard:`;
 
+    const envOrBranch =
+      branch ?? env ?? (await this.apiV1.getDefaultEnvironmentSlug());
+
     const url = viewWorkflowUrl(
       this.sessionContext.dashboardOrigin,
       whoami.account_slug,
-      branch ?? env,
+      envOrBranch,
       workflow.key,
     );
 

@@ -19,6 +19,8 @@ import {
 import MessageTypePush from "./push";
 
 export default class MessageTypeNew extends BaseCommand<typeof MessageTypeNew> {
+  protected requiresAuth = false;
+
   static summary = "Create a new message type with a minimal configuration.";
 
   static flags = {

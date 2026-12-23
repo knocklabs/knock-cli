@@ -12,8 +12,10 @@ import { slugify } from "@/lib/helpers/string";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Workflow from "@/lib/marshal/workflow";
 import {
+  CHANNEL_TYPES,
   groupChannelsByType,
   parseStepsInput,
+  placeholderChannelKeysNotice,
   StepTag,
   StepTagChoices,
 } from "@/lib/marshal/workflow/generator";
@@ -26,7 +28,14 @@ import {
 import WorkflowPush from "./push";
 
 export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
+  // Without a token, channel steps get placeholder channel keys.
+  protected requiresAuth = false;
+
   static summary = "Create a new workflow with a minimal configuration.";
+
+  static description =
+    "Without a Knock login or service token, channel steps get placeholder " +
+    "channel keys for you to replace before you push the workflow.";
 
   static flags = {
     name: Flags.string({
@@ -155,6 +164,10 @@ export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
     }
 
     this.log(`‣ Successfully created workflow \`${key}\``);
+
+    if (!this.isAuthenticated()) {
+      this.log(placeholderChannelKeysNotice("workflow.json"));
+    }
   }
 
   async fromTemplate(
@@ -188,7 +201,9 @@ export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
     stepStr: string | undefined,
   ): Promise<void> {
     const channelsByType = await this.listAllChannelsByType();
-    const channelTypes = Object.keys(channelsByType) as Channel["type"][];
+    const channelTypes = this.isAuthenticated()
+      ? (Object.keys(channelsByType) as Channel["type"][])
+      : CHANNEL_TYPES;
     const availableStepTypes = Workflow.getAvailableStepTypes(channelTypes);
 
     let steps: StepTag[] = [];
@@ -278,6 +293,8 @@ export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
   }
 
   async listAllChannelsByType(): Promise<Record<Channel["type"], Channel[]>> {
+    if (!this.isAuthenticated()) return groupChannelsByType([]);
+
     const channels = await this.apiV1.listAllChannels();
     return groupChannelsByType(channels);
   }

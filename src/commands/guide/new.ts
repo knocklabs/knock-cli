@@ -20,7 +20,14 @@ import {
 import GuidePush from "./push";
 
 export default class GuideNew extends BaseCommand<typeof GuideNew> {
+  // Only a guide made from a message type needs a token, to look up its fields.
+  protected requiresAuth = false;
+
   static summary = "Create a new guide with a minimal configuration.";
+
+  static description =
+    "Without a Knock login or service token, use --template. A guide made " +
+    "from a message type needs one, to look up the message type's fields.";
 
   static flags = {
     name: Flags.string({
@@ -73,6 +80,8 @@ export default class GuideNew extends BaseCommand<typeof GuideNew> {
         "Cannot use both --template and --message-type flags together",
       );
     }
+
+    if (!flags.template) this.ensureAuthenticated();
 
     // 3. Prompt for name and key if not provided
     let name = flags.name;

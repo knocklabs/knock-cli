@@ -96,4 +96,27 @@ describe("commands/init", () => {
         expect(ctx.stdout).to.contain("Resources directory: custom-knock-dir");
       });
   });
+
+  describe("given a --knock-dir flag", () => {
+    test
+      .stdout()
+      .stub(enquirer.prototype, "prompt", (stub) =>
+        stub.rejects(new Error("should not prompt")),
+      )
+      .command(["init", "--knock-dir", "./knock"])
+      .it("uses the directory without prompting", (ctx) => {
+        const config = fs.readJsonSync(path.resolve(sandboxDir, "knock.json"));
+        expect(config.knockDir).to.equal("./knock");
+        expect(fs.pathExistsSync(path.resolve(sandboxDir, "knock"))).to.equal(
+          true,
+        );
+        expect(ctx.stdout).to.contain("Resources directory: ./knock");
+      });
+
+    test
+      .stdout()
+      .command(["init", "--knock-dir", ""])
+      .catch((error) => expect(error.message).to.match(/must not be empty/))
+      .it("rejects an empty value");
+  });
 });

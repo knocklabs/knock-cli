@@ -4,6 +4,9 @@ import BaseCommand from "@/lib/base-command";
 import { BRANCH_FILE_NAME, clearBranchFile } from "@/lib/helpers/branch";
 
 export default class BranchExit extends BaseCommand<typeof BranchExit> {
+  // This only clears the local branch file.
+  protected requiresAuth = false;
+
   static summary = "Exits the current branch.";
 
   async run(): Promise<void> {

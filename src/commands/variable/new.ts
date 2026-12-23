@@ -18,6 +18,8 @@ import {
 import VariablePush from "./push";
 
 export default class VariableNew extends BaseCommand<typeof VariableNew> {
+  protected requiresAuth = false;
+
   static summary = "Add a variable entry to variables.json.";
 
   static flags = {

@@ -17,6 +17,8 @@ import ReusableRequestPush from "./push";
 export default class ReusableRequestNew extends BaseCommand<
   typeof ReusableRequestNew
 > {
+  protected requiresAuth = false;
+
   static summary =
     "Create a new reusable request with a minimal configuration.";
 
