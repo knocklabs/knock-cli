@@ -152,11 +152,6 @@ const slug = Flags.custom<string>({
   },
 });
 
-/*
- * Neither flag reads .knockbranch. Commands that should extend
- * BranchScopedCommand, which declares both with that default, instead of
- * declaring them here.
- */
 export const branch = slug({
   summary: "The slug of the branch to use.",
 });
