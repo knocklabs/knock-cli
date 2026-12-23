@@ -154,6 +154,17 @@ describe("lib/helpers/branch", () => {
       );
     });
 
+    it("writes both branch and environment when environment is set", async () => {
+      await writeBranchFile(branchFilePath, {
+        branch: "my-feature-branch-123",
+        environment: "production",
+      });
+
+      expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal(
+        "my-feature-branch-123\nproduction\n",
+      );
+    });
+
     it("writes the branch, then the environment, over existing content", async () => {
       fs.writeFileSync(branchFilePath, "lorem-ipsum-dolor-sit\n");
 
