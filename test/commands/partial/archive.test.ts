@@ -82,7 +82,7 @@ describe("commands/partial/archive", () => {
       });
   });
 
-  describe("given a branch", () => {
+  describe("given a branch flag", () => {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .stub(KnockApiV1.prototype, "archivePartial", (stub) =>
@@ -98,7 +98,7 @@ describe("commands/partial/archive", () => {
         "my-feature-branch-123",
         "--force",
       ])
-      .catch(/can't run from the `my-feature-branch-123` branch/)
+      .catch(/Nonexistent flag: --branch/)
       .it("does not make the request", () => {
         sinon.assert.notCalled(
           KnockApiV1.prototype.archivePartial as sinon.SinonStub,

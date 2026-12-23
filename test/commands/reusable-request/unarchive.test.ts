@@ -78,7 +78,7 @@ describe("commands/reusable-request/unarchive", () => {
       });
   });
 
-  describe("given a branch", () => {
+  describe("given a branch flag", () => {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .stub(KnockApiV1.prototype, "unarchiveReusableRequest", (stub) =>
@@ -93,7 +93,7 @@ describe("commands/reusable-request/unarchive", () => {
         "--branch",
         "my-feature-branch-123",
       ])
-      .catch(/can't run from the `my-feature-branch-123` branch/)
+      .catch(/Nonexistent flag: --branch/)
       .it("does not make the request", () => {
         sinon.assert.notCalled(
           KnockApiV1.prototype.unarchiveReusableRequest as sinon.SinonStub,
