@@ -8,7 +8,12 @@ import { useBranchFile } from "@/../test/support";
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import * as CustomFlags from "@/lib/helpers/flag";
 
-type Scope = { environment?: string; branch?: string; fromFile: boolean[] };
+type Scope = {
+  environment?: string;
+  branch?: string;
+  force?: boolean;
+  fromFile: { environment: boolean; branch: boolean };
+};
 
 class ScopedCommand extends BranchScopedCommand<typeof ScopedCommand> {
   static flags = {
@@ -17,7 +22,7 @@ class ScopedCommand extends BranchScopedCommand<typeof ScopedCommand> {
 
   protected requiresAuth = false;
 
-  async run(): Promise<Scope & { force?: boolean }> {
+  async run(): Promise<Scope> {
     const { environment, branch, force } = this.props.flags;
     const { flags } = this.parseMetadata;
 
@@ -25,10 +30,10 @@ class ScopedCommand extends BranchScopedCommand<typeof ScopedCommand> {
       environment,
       branch,
       force,
-      fromFile: [
-        Boolean(flags.environment?.setFromDefault),
-        Boolean(flags.branch?.setFromDefault),
-      ],
+      fromFile: {
+        environment: Boolean(flags.environment?.setFromDefault),
+        branch: Boolean(flags.branch?.setFromDefault),
+      },
     };
   }
 }
@@ -60,7 +65,7 @@ describe("lib/branch-scoped-command", () => {
         environment: "production",
         branch: "prod-branch",
         force: undefined,
-        fromFile: [true, true],
+        fromFile: { environment: true, branch: true },
       });
     });
 
@@ -76,7 +81,7 @@ describe("lib/branch-scoped-command", () => {
       expect(await run(["--environment", "development"])).to.deep.include({
         environment: "development",
         branch: undefined,
-        fromFile: [false, true],
+        fromFile: { environment: false, branch: true },
       });
     });
 
@@ -85,7 +90,7 @@ describe("lib/branch-scoped-command", () => {
       expect(await run(["--environment", ""])).to.deep.include({
         environment: "",
         branch: undefined,
-        fromFile: [false, true],
+        fromFile: { environment: false, branch: true },
       });
     });
 
@@ -93,7 +98,7 @@ describe("lib/branch-scoped-command", () => {
       expect(await run(["--branch", "dev-branch"])).to.deep.include({
         environment: undefined,
         branch: "dev-branch",
-        fromFile: [true, false],
+        fromFile: { environment: true, branch: false },
       });
     });
 
@@ -103,7 +108,7 @@ describe("lib/branch-scoped-command", () => {
       ).to.deep.include({
         environment: "staging",
         branch: "dev-branch",
-        fromFile: [false, false],
+        fromFile: { environment: false, branch: false },
       });
     });
   });
