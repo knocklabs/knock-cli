@@ -94,7 +94,7 @@ describe("lib/marshal/workflow/reader", () => {
       fs.emptyDirSync(sandboxDir);
       fs.removeSync(sandboxDir);
 
-      fs.ensureDir(workflowDirCtx.abspath);
+      fs.ensureDirSync(workflowDirCtx.abspath);
     });
 
     after(() => fs.removeSync(sandboxDir));
