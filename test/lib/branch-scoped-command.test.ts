@@ -5,7 +5,9 @@ import { expect } from "chai";
 import * as fs from "fs-extra";
 
 import { useBranchFile } from "@/../test/support";
-import BranchScopedCommand from "@/lib/branch-scoped-command";
+import BranchScopedCommand, {
+  shouldReadBranchFile,
+} from "@/lib/branch-scoped-command";
 import * as CustomFlags from "@/lib/helpers/flag";
 
 type Scope = { environment?: string; branch?: string; fromFile: boolean[] };
@@ -51,6 +53,27 @@ describe("lib/branch-scoped-command", () => {
   });
 
   const run = (argv: string[] = []) => ScopedCommand.run(argv, config);
+
+  describe("shouldReadBranchFile", () => {
+    it("is true when neither --environment nor --branch is set", () => {
+      expect(shouldReadBranchFile({ force: true })).to.equal(true);
+    });
+
+    it("is false when either or both are set", () => {
+      const environment = "production";
+      const branch = "my-branch";
+
+      for (const flags of [
+        { environment },
+        { branch },
+        { environment, branch },
+        // For example, `--environment "$KNOCK_ENV"` with the variable unset.
+        { environment: "" },
+      ]) {
+        expect(shouldReadBranchFile(flags)).to.equal(false);
+      }
+    });
+  });
 
   describe("given a .knockbranch file with a branch and an environment", () => {
     useBranchFile("prod-branch\nproduction\n");
@@ -147,6 +170,7 @@ describe("lib/branch-scoped-command", () => {
   // its own flags replace the base flags.
   describe("every command with an optional --environment and --branch", () => {
     it("extends BranchScopedCommand and keeps its defaults", () => {
+      const { baseFlags } = BranchScopedCommand;
       const offenders: string[] = [];
 
       for (const file of commandFiles(COMMANDS_DIR)) {
@@ -166,8 +190,8 @@ describe("lib/branch-scoped-command", () => {
 
         if (
           !(ctor.prototype instanceof BranchScopedCommand) ||
-          environment.default !== CustomFlags.environmentFromFile ||
-          branch.default !== CustomFlags.branchFromFile
+          environment.default !== baseFlags.environment.default ||
+          branch.default !== baseFlags.branch.default
         ) {
           offenders.push(path.relative(COMMANDS_DIR, file));
         }
