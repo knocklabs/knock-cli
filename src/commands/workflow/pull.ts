@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -27,13 +27,13 @@ import {
   WorkflowDirContext,
 } from "@/lib/run-context";
 
-export default class WorkflowPull extends BaseCommand<typeof WorkflowPull> {
+export default class WorkflowPull extends BranchScopedCommand<
+  typeof WorkflowPull
+> {
   static summary =
     "Pull one or more workflows from an environment into a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to pull all workflows from the specified environment.",
     }),
@@ -116,7 +116,7 @@ export default class WorkflowPull extends BaseCommand<typeof WorkflowPull> {
     // Inside an existing resource dir, use it if valid for the target workflow.
     if (resourceDir) {
       const target: ResourceTarget = {
-        commandId: BaseCommand.id,
+        commandId: BranchScopedCommand.id,
         type: "workflow",
         key: workflowKey,
       };

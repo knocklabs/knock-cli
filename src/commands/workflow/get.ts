@@ -1,11 +1,10 @@
 import { Args, Flags, ux } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
 import { spinner } from "@/lib/helpers/ux";
@@ -13,12 +12,12 @@ import * as Conditions from "@/lib/marshal/conditions";
 import * as Workflow from "@/lib/marshal/workflow";
 import { viewWorkflowUrl } from "@/lib/urls";
 
-export default class WorkflowGet extends BaseCommand<typeof WorkflowGet> {
+export default class WorkflowGet extends BranchScopedCommand<
+  typeof WorkflowGet
+> {
   static summary = "Display a single workflow from an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
     }),

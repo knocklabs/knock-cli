@@ -1,7 +1,8 @@
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand, { Props } from "@/lib/base-command";
+import { Props } from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -12,14 +13,12 @@ import * as Broadcast from "@/lib/marshal/broadcast";
 
 import BroadcastPush from "./push";
 
-export default class BroadcastValidate extends BaseCommand<
+export default class BroadcastValidate extends BranchScopedCommand<
   typeof BroadcastValidate
 > {
   static summary = "Validate one or more broadcasts from a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to validate all broadcasts from the target directory.",
     }),

@@ -1,7 +1,8 @@
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand, { Props } from "@/lib/base-command";
+import { Props } from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -12,7 +13,7 @@ import * as Translation from "@/lib/marshal/translation";
 
 import TranslationPush from "./push";
 
-export default class TranslationValidate extends BaseCommand<
+export default class TranslationValidate extends BranchScopedCommand<
   typeof TranslationValidate
 > {
   static summary =
@@ -21,8 +22,6 @@ export default class TranslationValidate extends BaseCommand<
   static verifyFeatureEnabled = "translations" as const;
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary:
         "Whether to validate all translations from the target directory.",

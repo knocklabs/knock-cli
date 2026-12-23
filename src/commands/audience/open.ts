@@ -1,19 +1,15 @@
 import { Args, ux } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { browser } from "@/lib/helpers/browser";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { viewAudienceUrl } from "@/lib/urls";
 
-export default class AudienceOpen extends BaseCommand<typeof AudienceOpen> {
+export default class AudienceOpen extends BranchScopedCommand<
+  typeof AudienceOpen
+> {
   static summary = "Open an audience in the Knock dashboard.";
-
-  static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
-  };
 
   static args = {
     audienceKey: Args.string({

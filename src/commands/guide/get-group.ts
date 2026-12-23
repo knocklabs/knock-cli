@@ -1,26 +1,22 @@
 import { Args, ux } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 import {
   formatDisplayInterval,
   formatGuideKeys,
 } from "@/lib/marshal/guide-group";
 
-export default class GuideGetGroup extends BaseCommand<typeof GuideGetGroup> {
+export default class GuideGetGroup extends BranchScopedCommand<
+  typeof GuideGetGroup
+> {
   static summary = "Display a single guide group from an environment.";
 
   static description =
     "Shows the group's display interval, preview URL, and display sequence. The display sequence lists every guide in the environment that isn't archived, unthrottled guides first.";
-
-  static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
-  };
 
   static args = {
     guideGroupKey: Args.string({

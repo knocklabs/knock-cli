@@ -2,10 +2,9 @@ import { Flags, ux } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDate } from "@/lib/helpers/date";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { merge } from "@/lib/helpers/object.isomorphic";
 import {
   maybePromptPageAction,
@@ -14,14 +13,12 @@ import {
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
 
-export default class ReusableRequestList extends BaseCommand<
+export default class ReusableRequestList extends BranchScopedCommand<
   typeof ReusableRequestList
 > {
   static summary = "Display all reusable requests for an environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
     }),

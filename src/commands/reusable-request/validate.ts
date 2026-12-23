@@ -1,7 +1,8 @@
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand, { Props } from "@/lib/base-command";
+import { Props } from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -12,15 +13,13 @@ import * as ReusableRequest from "@/lib/marshal/reusable-request";
 
 import ReusableRequestPush from "./push";
 
-export default class ReusableRequestValidate extends BaseCommand<
+export default class ReusableRequestValidate extends BranchScopedCommand<
   typeof ReusableRequestValidate
 > {
   static summary =
     "Validate one or more reusable requests from a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary:
         "Whether to validate all reusable requests from the target directory.",

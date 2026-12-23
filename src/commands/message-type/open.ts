@@ -1,21 +1,15 @@
 import { Args, ux } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { browser } from "@/lib/helpers/browser";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { viewMessageTypeUrl } from "@/lib/urls";
 
-export default class MessageTypeOpen extends BaseCommand<
+export default class MessageTypeOpen extends BranchScopedCommand<
   typeof MessageTypeOpen
 > {
   static summary = "Open a message type in the Knock dashboard.";
-
-  static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
-  };
 
   static args = {
     messageTypeKey: Args.string({
