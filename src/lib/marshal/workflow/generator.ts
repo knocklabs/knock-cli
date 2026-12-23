@@ -33,6 +33,19 @@ const channelKeyOrPlaceholder = (
   channels: Channel[] = [],
 ): string => channels[0]?.key ?? `<${channelType.toUpperCase()} CHANNEL KEY>`;
 
+export const placeholderChannelKeysNotice = (fileName: string): string =>
+  "‣ You aren't logged in, so your account's channels weren't looked up. " +
+  `Replace any placeholder channel keys, such as \`<EMAIL CHANNEL KEY>\`, in ${fileName} before you push.`;
+
+// The channel types a step can be scaffolded for.
+export const CHANNEL_TYPES: Channel["type"][] = [
+  "email",
+  "in_app_feed",
+  "sms",
+  "push",
+  "chat",
+];
+
 /*
  * Step scaffold functions for each step and channel type.
  *
@@ -222,7 +235,7 @@ const scaffoldChatChannelStep = (
   return [scaffoldedStep, bundleFragment];
 };
 
-export const STEP_TAGS = [
+const STEP_TAGS = [
   "delay",
   "batch",
   "fetch",

@@ -4,7 +4,7 @@ import { Channel } from "@knocklabs/mgmt/resources/channels";
 import { Flags } from "@oclif/core";
 import { prompt } from "enquirer";
 
-import BaseCommand, { authRequiredMessage } from "@/lib/base-command";
+import BaseCommand from "@/lib/base-command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
@@ -12,9 +12,10 @@ import { slugify } from "@/lib/helpers/string";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Workflow from "@/lib/marshal/workflow";
 import {
+  CHANNEL_TYPES,
   groupChannelsByType,
   parseStepsInput,
-  STEP_TAGS,
+  placeholderChannelKeysNotice,
   StepTag,
   StepTagChoices,
 } from "@/lib/marshal/workflow/generator";
@@ -27,8 +28,7 @@ import {
 import WorkflowPush from "./push";
 
 export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
-  // Only --push needs a token. Without one, the files are still written, with
-  // placeholder channel keys.
+  // Without a token, channel steps get placeholder channel keys.
   protected requiresAuth = false;
 
   static summary = "Create a new workflow with a minimal configuration.";
@@ -73,10 +73,6 @@ export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
   async run(): Promise<void> {
     const { flags } = this.props;
     const { resourceDir } = this.runContext;
-
-    if (flags.push && !this.isAuthenticated()) {
-      return this.error(authRequiredMessage(this.id));
-    }
 
     // 1. Ensure we aren't in any existing resource directory already.
     if (resourceDir) {
@@ -170,10 +166,7 @@ export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
     this.log(`‣ Successfully created workflow \`${key}\``);
 
     if (!this.isAuthenticated()) {
-      this.log(
-        "‣ You aren't logged in, so your account's channels weren't looked up. " +
-          "Replace any placeholder channel keys, such as `<EMAIL CHANNEL KEY>`, in workflow.json before you push.",
-      );
+      this.log(placeholderChannelKeysNotice("workflow.json"));
     }
   }
 
@@ -208,10 +201,10 @@ export default class WorkflowNew extends BaseCommand<typeof WorkflowNew> {
     stepStr: string | undefined,
   ): Promise<void> {
     const channelsByType = await this.listAllChannelsByType();
-    const channelTypes = Object.keys(channelsByType) as Channel["type"][];
-    const availableStepTypes = this.isAuthenticated()
-      ? Workflow.getAvailableStepTypes(channelTypes)
-      : [...STEP_TAGS];
+    const channelTypes = this.isAuthenticated()
+      ? (Object.keys(channelsByType) as Channel["type"][])
+      : CHANNEL_TYPES;
+    const availableStepTypes = Workflow.getAvailableStepTypes(channelTypes);
 
     let steps: StepTag[] = [];
 

@@ -24,6 +24,8 @@ const AUDIENCE_TYPE_CHOICES = [
 ] as const;
 
 export default class AudienceNew extends BaseCommand<typeof AudienceNew> {
+  protected requiresAuth = false;
+
   static summary = "Create a new audience with a minimal configuration.";
 
   static flags = {

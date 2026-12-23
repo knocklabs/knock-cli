@@ -9,6 +9,8 @@ import * as Goal from "@/lib/marshal/goal";
 import { GoalDirContext } from "@/lib/run-context";
 
 export default class GoalNew extends BaseCommand<typeof GoalNew> {
+  protected requiresAuth = false;
+
   static summary = "Scaffold a new goal in the local file system.";
 
   static args = {
