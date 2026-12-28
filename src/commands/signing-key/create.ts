@@ -9,6 +9,10 @@ import { indentString } from "@/lib/helpers/string";
 import { promptToConfirm } from "@/lib/helpers/ux";
 import { CreatedSigningKeyData } from "@/lib/marshal/signing-key";
 
+// A single PEM block, with no other text around it.
+const PUBLIC_KEY_PEM =
+  /^-{5}BEGIN PUBLIC KEY-{5}\r?\n[\d\s+/=A-Za-z]+-{5}END PUBLIC KEY-{5}$/;
+
 export default class SigningKeyCreate extends BaseCommand<
   typeof SigningKeyCreate
 > {
@@ -50,7 +54,7 @@ revoke it.
     const { flags } = this.props;
     const scope = formatCommandScope(flags);
 
-    if (flags.json && !flags.force) {
+    if (this.jsonEnabled() && !flags.force) {
       this.error("Pass --force to create a signing key when using --json.");
     }
 
@@ -70,7 +74,7 @@ revoke it.
       { action: "‣ Creating signing key" },
     );
 
-    if (flags.json) return data;
+    if (this.jsonEnabled()) return data;
 
     this.log(`‣ Created signing key in ${scope}`);
     this.log(indentString(`ID: ${data.id}`, 4));
@@ -96,14 +100,11 @@ revoke it.
 
     const publicKey = await fs.readFile(file.abspath, "utf8");
 
-    if (!publicKey.trim()) {
-      this.error(`The public key file at ${file.abspath} is empty.`);
-    }
-
-    // Never send a private key by mistake, since it would then have to be treated as exposed.
-    if (publicKey.includes("PRIVATE KEY")) {
+    // Send nothing but a public key. The file could hold a private key by mistake, in any
+    // format, and a private key that was sent would have to be treated as exposed.
+    if (!PUBLIC_KEY_PEM.test(publicKey.trim())) {
       this.error(
-        `${file.abspath} contains a private key. Pass a file with only the public key. Nothing was sent to Knock.`,
+        `${file.abspath} must contain only a PEM-encoded public key (BEGIN PUBLIC KEY). Nothing was sent to Knock.`,
       );
     }
 

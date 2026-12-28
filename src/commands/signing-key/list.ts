@@ -30,8 +30,7 @@ export default class SigningKeyList extends BaseCommand<typeof SigningKeyList> {
   async run(): Promise<ApiV1.ListSigningKeyResp | void> {
     const resp = await this.request();
 
-    const { flags } = this.props;
-    if (flags.json) return resp.data;
+    if (this.jsonEnabled()) return resp.data;
 
     return this.render(resp.data);
   }

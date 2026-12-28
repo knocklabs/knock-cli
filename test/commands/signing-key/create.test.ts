@@ -56,8 +56,8 @@ describe("commands/signing-key/create", () => {
       sinon.assert.calledWith(
         createStub(),
         sinon.match({ flags: { environment: "staging" } }),
-        undefined,
       );
+      expect(createStub().firstCall.args[1]).to.equal(undefined);
       expect(ctx.stdout).to.contain("Created signing key in `staging`");
       expect(ctx.stdout).to.contain(`\n${PRIVATE_KEY}`);
       expect(ctx.stdout).to.contain("Knock won't show it again");
@@ -67,6 +67,14 @@ describe("commands/signing-key/create", () => {
     .stdout()
     .command([...CREATE, "--force", "--json"])
     .it("returns only the response with --json", (ctx) => {
+      expect(JSON.parse(ctx.stdout)).to.eql(generated);
+    });
+
+  withResp(generated)
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token", KNOCK_CONTENT_TYPE: "json" })
+    .stdout()
+    .command([...CREATE, "--force"])
+    .it("returns the response when JSON is on by env var", (ctx) => {
       expect(JSON.parse(ctx.stdout)).to.eql(generated);
     });
 
@@ -80,9 +88,11 @@ describe("commands/signing-key/create", () => {
     });
 
   for (const [title, contents, error] of [
-    ["has a private key", PRIVATE_KEY, /contains a private key/],
-    ["has both keys", PUBLIC_KEY + PRIVATE_KEY, /contains a private key/],
-    ["is blank", " \n", /is empty/],
+    ["has a private key", PRIVATE_KEY, /Nothing was sent/],
+    ["has both keys", PUBLIC_KEY + PRIVATE_KEY, /Nothing was sent/],
+    ["has a key with no PEM header", "MIIEvQIBADAN\n", /Nothing was sent/],
+    ["has a private JWK", '{"kty":"RSA","d":"abc"}', /Nothing was sent/],
+    ["is blank", " \n", /Nothing was sent/],
     ["is missing", undefined, /Cannot find a public key file/],
   ] as [string, string | undefined, RegExp][]) {
     withResp(imported)
