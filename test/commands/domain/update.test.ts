@@ -144,4 +144,26 @@ describe("commands/domain/update", () => {
     .command(["domain update", "links.example.com"])
     .catch((error) => expect(error.message).to.contain("Nothing to change"))
     .it("refuses an update with nothing to change");
+
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(factory.resp({ data: trackingDomain })),
+    )
+    .stub(KnockApiV1.prototype, "upsertDomain", (stub) =>
+      stub.resolves(
+        factory.resp({
+          status: 403,
+          statusText: "Forbidden",
+          data: { message: "You do not have permission" },
+        }),
+      ),
+    )
+    .stdout()
+    .command(["domain update", "links.example.com", "--active-in", "none"])
+    .catch((error) => {
+      expect(error.message).to.contain("Domains scope set to Manage");
+      expect(error.message).to.not.contain("Read or Manage");
+    })
+    .it("says a read-only token can't change domains");
 });

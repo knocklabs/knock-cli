@@ -2,7 +2,7 @@ import { Args, Flags } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { ApiError } from "@/lib/helpers/error";
-import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { isSuccessResp } from "@/lib/helpers/request";
 import { spinner } from "@/lib/helpers/ux";
 import {
   DomainData,
@@ -68,7 +68,7 @@ export default class DomainUpdate extends BaseCommand<typeof DomainUpdate> {
 
     if (!isSuccessResp(existing)) {
       spinner.stop();
-      this.error(new ApiError(formatErrorRespMessage(existing)));
+      this.error(new ApiError(formatDomainErrorMessage(existing, "manage")));
     }
 
     if (linkTypes && existing.data.type !== "tracking_link") {
@@ -87,7 +87,9 @@ export default class DomainUpdate extends BaseCommand<typeof DomainUpdate> {
     spinner.stop();
 
     if (!isSuccessResp(resp)) {
-      this.error(new ApiError(formatDomainErrorMessage(resp, hostname)));
+      this.error(
+        new ApiError(formatDomainErrorMessage(resp, "manage", hostname)),
+      );
     }
 
     const { domain } = resp.data;

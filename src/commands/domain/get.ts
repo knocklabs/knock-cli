@@ -1,8 +1,11 @@
 import { Args } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
-import { withSpinner } from "@/lib/helpers/request";
-import { DomainData, renderDomain } from "@/lib/marshal/domain";
+import {
+  DomainData,
+  renderDomain,
+  withDomainSpinner,
+} from "@/lib/marshal/domain";
 
 export default class DomainGet extends BaseCommand<typeof DomainGet> {
   static summary = "Display a custom domain and the DNS records it needs.";
@@ -20,8 +23,9 @@ export default class DomainGet extends BaseCommand<typeof DomainGet> {
   static enableJsonFlag = true;
 
   async run(): Promise<DomainData | void> {
-    const resp = await withSpinner<DomainData>(() =>
-      this.apiV1.getDomain(this.props),
+    const resp = await withDomainSpinner<DomainData>(
+      () => this.apiV1.getDomain(this.props),
+      "read",
     );
 
     if (this.jsonEnabled()) return resp.data;

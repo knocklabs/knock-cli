@@ -2,7 +2,7 @@ import { Args, Flags } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { ApiError } from "@/lib/helpers/error";
-import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { isSuccessResp } from "@/lib/helpers/request";
 import { spinner } from "@/lib/helpers/ux";
 import {
   DOMAIN_TYPES,
@@ -67,7 +67,7 @@ export default class DomainCreate extends BaseCommand<typeof DomainCreate> {
 
     if (existing.status !== 404) {
       spinner.stop();
-      this.error(new ApiError(formatErrorRespMessage(existing)));
+      this.error(new ApiError(formatDomainErrorMessage(existing, "manage")));
     }
 
     const input: DomainInput = {
@@ -79,7 +79,9 @@ export default class DomainCreate extends BaseCommand<typeof DomainCreate> {
     spinner.stop();
 
     if (!isSuccessResp(resp)) {
-      this.error(new ApiError(formatDomainErrorMessage(resp, args.hostname)));
+      this.error(
+        new ApiError(formatDomainErrorMessage(resp, "manage", args.hostname)),
+      );
     }
 
     const { domain } = resp.data;
