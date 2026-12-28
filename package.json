@@ -86,6 +86,9 @@
     ],
     "topicSeparator": " ",
     "topics": {
+      "api-key": {
+        "description": "Manage API keys."
+      },
       "asset": {
         "description": "Manage account assets."
       },
