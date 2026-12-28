@@ -27,6 +27,8 @@ const nextStep = (
   switch (resp.data?.code) {
     case "domain_not_verified":
       return `Verify the domain first: knock domain verify ${hostname}`;
+    case "domain_in_use":
+      return `Remove it from its environments first: knock domain update ${hostname} --active-in none. That only covers your current project, so remove it in any other project too.`;
     default:
       return undefined;
   }

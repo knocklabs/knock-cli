@@ -1035,6 +1035,10 @@ export default class ApiV1 {
     return this.put(`/domains/${encodeURIComponent(hostname)}/verify`);
   }
 
+  async deleteDomain(hostname: string): Promise<AxiosResponse<void>> {
+    return this.delete(`/domains/${encodeURIComponent(hostname)}`);
+  }
+
   async validateGuide(
     { flags }: Props,
     guide: Guide.GuideInput,
