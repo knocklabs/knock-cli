@@ -24,8 +24,8 @@ export default class WorkflowValidate extends BaseCommand<
       summary: "Whether to validate all workflows from the target directory.",
     }),
     "workflows-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all workflows to validate.",
-      dependsOn: ["all"],
+      summary:
+        "The workflows directory to validate from. Use it with a workflow key to validate one workflow, or with --all to validate every workflow in it.",
     }),
   };
 

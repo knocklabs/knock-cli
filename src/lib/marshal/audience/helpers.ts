@@ -118,17 +118,30 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --audiences-dir wins over the current directory.
+  const targetDirCtx = flags["audiences-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.audienceKey) {
+    return ux.error(
+      "Provide a audienceKey arg or the --all flag when using --audiences-dir",
+    );
+  }
+
   // Audience key arg is given, which means no --all flag.
   if (args.audienceKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.audienceKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.audienceKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.audienceKey}\` inside another audience directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.audienceKey}\` inside another audience directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(audiencesIndexDirCtx.abspath, args.audienceKey);
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
+      : path.resolve(
+          (targetDirCtx || audiencesIndexDirCtx).abspath,
+          args.audienceKey,
+        );
 
     const audienceDirCtx: AudienceDirContext = {
       type: "audience",

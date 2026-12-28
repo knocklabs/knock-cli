@@ -26,8 +26,8 @@ export default class GoalPush extends BaseCommand<typeof GoalPush> {
       summary: "Whether to push all goals from the target directory.",
     }),
     "goals-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all goals to push.",
-      dependsOn: ["all"],
+      summary:
+        "The goals directory to push from. Use it with a goal key to push one goal, or with --all to push every goal in it.",
     }),
   };
 

@@ -40,8 +40,8 @@ export default class GuidePull extends BaseCommand<typeof GuidePull> {
         "Whether to pull all guides from the specified environment. Also writes the environment's guide groups (guide order and throttling) to groups.json in the guides directory.",
     }),
     "guides-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all guides into.",
-      dependsOn: ["all"],
+      summary:
+        "The guides directory to pull into. Use it with a guide key to pull one guide, or with --all to pull every guide.",
     }),
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
@@ -182,9 +182,16 @@ export default class GuidePull extends BaseCommand<typeof GuidePull> {
   async getGuideDirContext(): Promise<GuideDirContext> {
     const { guideKey } = this.props.args;
     const { resourceDir, cwd: runCwd } = this.runContext;
+    const targetDirCtx = this.props.flags["guides-dir"];
+
+    if (targetDirCtx && !guideKey) {
+      return this.error(
+        "Provide a guideKey arg or the --all flag when using --guides-dir",
+      );
+    }
 
     // Inside an existing resource dir, use it if valid for the target guide.
-    if (resourceDir) {
+    if (resourceDir && !targetDirCtx) {
       const target: ResourceTarget = {
         commandId: BaseCommand.id,
         type: "guide",
@@ -194,11 +201,9 @@ export default class GuidePull extends BaseCommand<typeof GuidePull> {
       return ensureResourceDirForTarget(resourceDir, target) as GuideDirContext;
     }
 
-    const guidesIndexDirCtx = await resolveResourceDir(
-      this.projectConfig,
-      "guide",
-      runCwd,
-    );
+    const guidesIndexDirCtx =
+      targetDirCtx ||
+      (await resolveResourceDir(this.projectConfig, "guide", runCwd));
 
     // Not inside any existing guide directory, which means either create a
     // new guide directory in the cwd, or update it if there is one already.

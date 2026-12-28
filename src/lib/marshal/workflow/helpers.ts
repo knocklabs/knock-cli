@@ -291,17 +291,30 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --workflows-dir wins over the current directory.
+  const targetDirCtx = flags["workflows-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.workflowKey) {
+    return ux.error(
+      "Provide a workflowKey arg or the --all flag when using --workflows-dir",
+    );
+  }
+
   // Workflow key arg is given, which means no --all flag.
   if (args.workflowKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.workflowKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.workflowKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.workflowKey}\` inside another workflow directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.workflowKey}\` inside another workflow directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(workflowsIndexDirCtx.abspath, args.workflowKey);
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
+      : path.resolve(
+          (targetDirCtx || workflowsIndexDirCtx).abspath,
+          args.workflowKey,
+        );
 
     const workflowDirCtx: WorkflowDirContext = {
       type: "workflow",

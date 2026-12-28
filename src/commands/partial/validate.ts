@@ -24,8 +24,8 @@ export default class PartialValidate extends BaseCommand<
       summary: "Whether to validate all partials from the target directory.",
     }),
     "partials-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all partials to validate.",
-      dependsOn: ["all"],
+      summary:
+        "The partials directory to validate from. Use it with a partial key to validate one partial, or with --all to validate every partial in it.",
     }),
   };
 

@@ -24,8 +24,8 @@ export default class WorkflowPush extends BaseCommand<typeof WorkflowPush> {
       summary: "Whether to push all workflows from the target directory.",
     }),
     "workflows-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all workflows to push.",
-      dependsOn: ["all"],
+      summary:
+        "The workflows directory to push from. Use it with a workflow key to push one workflow, or with --all to push every workflow in it.",
     }),
     commit: Flags.boolean({
       summary: "Push and commit the workflow(s) at the same time",

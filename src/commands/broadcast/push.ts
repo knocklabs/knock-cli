@@ -24,8 +24,8 @@ export default class BroadcastPush extends BaseCommand<typeof BroadcastPush> {
       summary: "Whether to push all broadcasts from the target directory.",
     }),
     "broadcasts-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all broadcasts to push.",
-      dependsOn: ["all"],
+      summary:
+        "The broadcasts directory to push from. Use it with a broadcast key to push one broadcast, or with --all to push every broadcast in it.",
     }),
   };
 

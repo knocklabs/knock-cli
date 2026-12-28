@@ -24,8 +24,8 @@ export default class EmailLayoutValidate extends BaseCommand<
       summary: "Whether to validate all layouts from the target directory.",
     }),
     "layouts-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all layouts to validate.",
-      dependsOn: ["all"],
+      summary:
+        "The layouts directory to validate from. Use it with a layout key to validate one layout, or with --all to validate every layout in it.",
       aliases: ["email-layouts-dir"],
     }),
   };

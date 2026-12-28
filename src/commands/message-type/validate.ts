@@ -27,8 +27,7 @@ export default class MessageTypeValidate extends BaseCommand<
     }),
     "message-types-dir": CustomFlags.dirPath({
       summary:
-        "The target directory path to find all message types to validate.",
-      dependsOn: ["all"],
+        "The message types directory to validate from. Use it with a message type key to validate one message type, or with --all to validate every message type in it.",
     }),
   };
 

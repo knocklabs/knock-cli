@@ -26,8 +26,8 @@ export default class TranslationPush extends BaseCommand<
       summary: "Whether to push all translations from the target directory.",
     }),
     "translations-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all translations to push.",
-      dependsOn: ["all"],
+      summary:
+        "The translations directory to push from. Use it with a translation ref to push one translation, or with --all to push every translation in it.",
     }),
     commit: Flags.boolean({
       summary: "Push and commit the translation(s) at the same time",

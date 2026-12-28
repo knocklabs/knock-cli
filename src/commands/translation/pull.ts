@@ -33,8 +33,8 @@ export default class TranslationPull extends BaseCommand<
         "Whether to pull all translations from the specified environment.",
     }),
     "translations-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all translations into.",
-      dependsOn: ["all"],
+      summary:
+        "The translations directory to pull into. Use it with a translation ref to pull one translation, or with --all to pull every translation.",
     }),
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",

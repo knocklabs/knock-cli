@@ -24,8 +24,8 @@ export default class PartialPush extends BaseCommand<typeof PartialPush> {
       summary: "Whether to push all partials from the target directory.",
     }),
     "partials-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all partials to push.",
-      dependsOn: ["all"],
+      summary:
+        "The partials directory to push from. Use it with a partial key to push one partial, or with --all to push every partial in it.",
     }),
     commit: Flags.boolean({
       summary: "Push and commit the partial(s) at the same time",

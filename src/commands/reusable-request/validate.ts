@@ -27,8 +27,7 @@ export default class ReusableRequestValidate extends BaseCommand<
     }),
     "reusable-requests-dir": CustomFlags.dirPath({
       summary:
-        "The target directory path to find all reusable requests to validate.",
-      dependsOn: ["all"],
+        "The reusable requests directory to validate from. Use it with a reusable request key to validate one reusable request, or with --all to validate every reusable request in it.",
     }),
   };
 

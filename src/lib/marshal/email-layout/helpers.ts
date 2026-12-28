@@ -110,17 +110,30 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --layouts-dir wins over the current directory.
+  const targetDirCtx = flags["layouts-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.emailLayoutKey) {
+    return ux.error(
+      "Provide a emailLayoutKey arg or the --all flag when using --layouts-dir",
+    );
+  }
+
   // Email layout key arg is given, which means no --all flag.
   if (args.emailLayoutKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.emailLayoutKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.emailLayoutKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.emailLayoutKey}\` inside another layout directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.emailLayoutKey}\` inside another layout directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(layoutsIndexDirCtx.abspath, args.emailLayoutKey);
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
+      : path.resolve(
+          (targetDirCtx || layoutsIndexDirCtx).abspath,
+          args.emailLayoutKey,
+        );
 
     const layoutDirCtx: EmailLayoutDirContext = {
       type: "email_layout",

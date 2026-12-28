@@ -142,17 +142,27 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --reusable-requests-dir wins over the current directory.
+  const targetDirCtx = flags["reusable-requests-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.reusableRequestKey) {
+    return ux.error(
+      "Provide a reusableRequestKey arg or the --all flag when using --reusable-requests-dir",
+    );
+  }
+
   if (args.reusableRequestKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.reusableRequestKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.reusableRequestKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.reusableRequestKey}\` inside another reusable request directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.reusableRequestKey}\` inside another reusable request directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
       : path.resolve(
-          reusableRequestsIndexDirCtx.abspath,
+          (targetDirCtx || reusableRequestsIndexDirCtx).abspath,
           args.reusableRequestKey,
         );
 

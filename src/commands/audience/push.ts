@@ -22,8 +22,8 @@ export default class AudiencePush extends BaseCommand<typeof AudiencePush> {
       summary: "Whether to push all audiences from the target directory.",
     }),
     "audiences-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all audiences to push.",
-      dependsOn: ["all"],
+      summary:
+        "The audiences directory to push from. Use it with an audience key to push one audience, or with --all to push every audience in it.",
     }),
     commit: Flags.boolean({
       summary: "Push and commit the audience(s) at the same time",

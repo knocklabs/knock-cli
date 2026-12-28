@@ -205,15 +205,18 @@ export const ensureValidCommandTarget = async (
 
   const { localeCode, namespace } = parsedRef;
 
+  // An explicit --translations-dir wins over the current directory.
+  const currentDirCtx = flags["translations-dir"] ? undefined : resourceDirCtx;
+
   // If we are in the translation dir, make sure the locale matches.
-  if (resourceDirCtx && resourceDirCtx.key !== localeCode) {
+  if (currentDirCtx && currentDirCtx.key !== localeCode) {
     return ux.error(
-      `Cannot run ${commandId} with \`${args.translationRef}\` inside a ${resourceDirCtx.key} directory`,
+      `Cannot run ${commandId} with \`${args.translationRef}\` inside a ${currentDirCtx.key} directory`,
     );
   }
 
-  const targetDirPath = resourceDirCtx
-    ? resourceDirCtx.abspath
+  const targetDirPath = currentDirCtx
+    ? currentDirCtx.abspath
     : flags["translations-dir"]
     ? path.resolve(flags["translations-dir"].abspath, localeCode)
     : path.resolve(translationsIndexDirCtx.abspath, localeCode);

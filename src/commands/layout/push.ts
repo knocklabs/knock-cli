@@ -26,8 +26,8 @@ export default class EmailLayoutPush extends BaseCommand<
       summary: "Whether to push all layouts from the target directory.",
     }),
     "layouts-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all layouts to push.",
-      dependsOn: ["all"],
+      summary:
+        "The layouts directory to push from. Use it with a layout key to push one layout, or with --all to push every layout in it.",
       aliases: ["email-layouts-dir"],
     }),
     commit: Flags.boolean({

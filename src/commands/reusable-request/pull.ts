@@ -41,8 +41,8 @@ export default class ReusableRequestPull extends BaseCommand<
         "Whether to pull all reusable requests from the specified environment.",
     }),
     "reusable-requests-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all reusable requests into.",
-      dependsOn: ["all"],
+      summary:
+        "The reusable requests directory to pull into. Use it with a reusable request key to pull one reusable request, or with --all to pull every reusable request.",
     }),
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
@@ -197,6 +197,13 @@ export default class ReusableRequestPull extends BaseCommand<
   async getReusableRequestDirContext(): Promise<ReusableRequestDirContext> {
     const { reusableRequestKey } = this.props.args;
     const { resourceDir, cwd: runCwd } = this.runContext;
+    const targetDirCtx = this.props.flags["reusable-requests-dir"];
+
+    if (targetDirCtx && !reusableRequestKey) {
+      return this.error(
+        "Provide a reusableRequestKey arg or the --all flag when using --reusable-requests-dir",
+      );
+    }
 
     if (reusableRequestKey) {
       const keyError =
@@ -208,7 +215,7 @@ export default class ReusableRequestPull extends BaseCommand<
       }
     }
 
-    if (resourceDir) {
+    if (resourceDir && !targetDirCtx) {
       const target: ResourceTarget = {
         commandId: this.id ?? "reusable-request pull",
         type: "reusable_request",
@@ -221,11 +228,13 @@ export default class ReusableRequestPull extends BaseCommand<
       ) as ReusableRequestDirContext;
     }
 
-    const reusableRequestsIndexDirCtx = await resolveResourceDir(
-      this.projectConfig,
-      "reusable_request",
-      runCwd,
-    );
+    const reusableRequestsIndexDirCtx =
+      targetDirCtx ||
+      (await resolveResourceDir(
+        this.projectConfig,
+        "reusable_request",
+        runCwd,
+      ));
 
     if (reusableRequestKey) {
       const dirPath = path.resolve(

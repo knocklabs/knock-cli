@@ -120,16 +120,29 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --warehouse-syncs-dir wins over the current directory.
+  const targetDirCtx = flags["warehouse-syncs-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.warehouseSyncKey) {
+    return ux.error(
+      "Provide a warehouseSyncKey arg or the --all flag when using --warehouse-syncs-dir",
+    );
+  }
+
   if (args.warehouseSyncKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.warehouseSyncKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.warehouseSyncKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.warehouseSyncKey}\` inside another warehouse sync directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.warehouseSyncKey}\` inside another warehouse sync directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(warehouseSyncsIndexDirCtx.abspath, args.warehouseSyncKey);
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
+      : path.resolve(
+          (targetDirCtx || warehouseSyncsIndexDirCtx).abspath,
+          args.warehouseSyncKey,
+        );
 
     const warehouseSyncDirCtx: WarehouseSyncDirContext = {
       type: "warehouse_sync",

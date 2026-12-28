@@ -43,8 +43,8 @@ export default class GoalPull extends BaseCommand<typeof GoalPull> {
       summary: "Whether to pull all goals from the specified environment.",
     }),
     "goals-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all goals into.",
-      dependsOn: ["all"],
+      summary:
+        "The goals directory to pull into. Use it with a goal key to pull one goal, or with --all to pull every goal.",
     }),
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
@@ -112,8 +112,15 @@ export default class GoalPull extends BaseCommand<typeof GoalPull> {
   async getGoalDirContext(): Promise<GoalDirContext> {
     const { goalKey } = this.props.args;
     const { resourceDir, cwd: runCwd } = this.runContext;
+    const targetDirCtx = this.props.flags["goals-dir"];
 
-    if (resourceDir) {
+    if (targetDirCtx && !goalKey) {
+      return this.error(
+        "Provide a goalKey arg or the --all flag when using --goals-dir",
+      );
+    }
+
+    if (resourceDir && !targetDirCtx) {
       const target: ResourceTarget = {
         commandId: BaseCommand.id,
         type: "goal",
@@ -123,7 +130,9 @@ export default class GoalPull extends BaseCommand<typeof GoalPull> {
       return ensureResourceDirForTarget(resourceDir, target) as GoalDirContext;
     }
 
-    const dirCtx = await resolveResourceDir(this.projectConfig, "goal", runCwd);
+    const dirCtx =
+      targetDirCtx ||
+      (await resolveResourceDir(this.projectConfig, "goal", runCwd));
 
     if (goalKey) {
       const dirPath = path.resolve(dirCtx.abspath, goalKey);

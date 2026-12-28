@@ -38,8 +38,8 @@ export default class WorkflowPull extends BaseCommand<typeof WorkflowPull> {
       summary: "Whether to pull all workflows from the specified environment.",
     }),
     "workflows-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all workflows into.",
-      dependsOn: ["all"],
+      summary:
+        "The workflows directory to pull into. Use it with a workflow key to pull one workflow, or with --all to pull every workflow.",
     }),
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
@@ -112,9 +112,16 @@ export default class WorkflowPull extends BaseCommand<typeof WorkflowPull> {
   async getWorkflowDirContext(): Promise<WorkflowDirContext> {
     const { workflowKey } = this.props.args;
     const { resourceDir, cwd: runCwd } = this.runContext;
+    const targetDirCtx = this.props.flags["workflows-dir"];
+
+    if (targetDirCtx && !workflowKey) {
+      return this.error(
+        "Provide a workflowKey arg or the --all flag when using --workflows-dir",
+      );
+    }
 
     // Inside an existing resource dir, use it if valid for the target workflow.
-    if (resourceDir) {
+    if (resourceDir && !targetDirCtx) {
       const target: ResourceTarget = {
         commandId: BaseCommand.id,
         type: "workflow",
@@ -128,11 +135,9 @@ export default class WorkflowPull extends BaseCommand<typeof WorkflowPull> {
     }
 
     // Default to knock project config first if present, otherwise cwd.
-    const dirCtx = await resolveResourceDir(
-      this.projectConfig,
-      "workflow",
-      runCwd,
-    );
+    const dirCtx =
+      targetDirCtx ||
+      (await resolveResourceDir(this.projectConfig, "workflow", runCwd));
 
     // Not inside any existing workflow directory, which means either create a
     // new worfklow directory in the cwd, or update it if there is one already.
