@@ -799,10 +799,10 @@
     diff "9.0.0"
     picocolors "^1.1.1"
 
-"@knocklabs/mgmt@0.49.0":
-  version "0.49.0"
-  resolved "https://registry.yarnpkg.com/@knocklabs/mgmt/-/mgmt-0.49.0.tgz#1763ba68ff995a9960eaa1d872a6381a14190ed0"
-  integrity sha512-e0onJM88XQuA9Qhv8HCOy0QSNM5q0fq2bQRet2eBXv7/h5Z3iQelo+Z83s7zyVORuJqg6Npn5qxfUcVvL+1LPw==
+"@knocklabs/mgmt@0.50.0":
+  version "0.50.0"
+  resolved "https://registry.yarnpkg.com/@knocklabs/mgmt/-/mgmt-0.50.0.tgz#885672d0fa892d943c61d19b0da2521b08951891"
+  integrity sha512-NS0wGujSEAQ9Hzfme4E0+dLKUd/l8SaKcHWJmGDRaaR8JlpPCwEMp9Iq7LjAfnX1l3ld2qeXXFoTLPXG5NC6sQ==
 
 "@napi-rs/nice-android-arm-eabi@1.0.1":
   version "1.0.1"
