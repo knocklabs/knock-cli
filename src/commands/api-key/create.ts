@@ -41,7 +41,7 @@ export default class ApiKeyCreate extends BaseCommand<typeof ApiKeyCreate> {
       { action: "‣ Creating API key" },
     );
 
-    if (flags.json) return data;
+    if (this.jsonEnabled()) return data;
 
     const scope = formatCommandScope(flags);
     this.log(`‣ Created ${data.type} API key \`${data.name}\` in ${scope}`);

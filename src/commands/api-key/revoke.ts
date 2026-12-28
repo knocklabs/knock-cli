@@ -38,7 +38,7 @@ export default class ApiKeyRevoke extends BaseCommand<typeof ApiKeyRevoke> {
     const { args, flags } = this.props;
     const scope = formatCommandScope(flags);
 
-    if (flags.json && !flags.force) {
+    if (this.jsonEnabled() && !flags.force) {
       this.error("Pass --force to revoke an API key when using --json.");
     }
 
@@ -54,7 +54,7 @@ export default class ApiKeyRevoke extends BaseCommand<typeof ApiKeyRevoke> {
       action: "‣ Revoking API key",
     });
 
-    if (flags.json) return { id: args.id, revoked: true };
+    if (this.jsonEnabled()) return { id: args.id, revoked: true };
 
     this.log(`‣ Revoked API key \`${args.id}\` in ${scope}`);
   }

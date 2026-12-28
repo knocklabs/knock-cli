@@ -66,6 +66,17 @@ describe("commands/api-key/create", () => {
     });
 
   test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token", KNOCK_CONTENT_TYPE: "json" })
+    .stub(KnockApiV1.prototype, "createApiKey", (stub) =>
+      stub.resolves(factory.resp({ status: 201, data: apiKey })),
+    )
+    .stdout()
+    .command(["api-key create", "--name", "Backend", "--type", "secret"])
+    .it("returns the response when JSON is on by env var", (ctx) => {
+      expect(JSON.parse(ctx.stdout)).to.eql(apiKey);
+    });
+
+  test
     .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
     .stub(KnockApiV1.prototype, "createApiKey", (stub) =>
       stub.resolves(
