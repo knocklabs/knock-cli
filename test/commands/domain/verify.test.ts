@@ -88,9 +88,12 @@ describe("commands/domain/verify", () => {
       "--timeout",
       "30",
     ])
-    .catch((error) =>
-      expect(error.message).to.contain("is still pending after 30s"),
-    )
+    .catch((error) => {
+      expect(error.message).to.contain("is still pending after 30s");
+      expect(error.message).to.contain(
+        "CNAME links.example.com a-very-long-cname-target",
+      );
+    })
     .it("gives up after the timeout", () => {
       sinon.assert.calledThrice(getStub());
     });

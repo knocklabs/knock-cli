@@ -61,7 +61,11 @@ export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
 
     if (flags.wait && domain.status !== "verified") {
       this.error(
-        `Domain \`${domain.domain}\` is still ${domain.status} after ${flags.timeout}s. DNS changes can take a while to spread, so check again later.`,
+        `Domain \`${domain.domain}\` is still ${domain.status} after ${
+          flags.timeout
+        }s. DNS changes can take a while to spread, so check again later. These DNS records must be published:\n${formatRecords(
+          domain,
+        )}`,
       );
     }
 
@@ -102,12 +106,12 @@ export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
 
   failed(domain: DomainData): never {
     const reason = domain.status_reason ? ` ${domain.status_reason}` : "";
-    const records = domain.dns_records
-      .map((record) => `  ${record.type} ${record.name} ${record.value}`)
-      .join("\n");
-
     this.error(
-      `Verifying \`${domain.domain}\` failed.${reason}\n\nCheck that these DNS records are published, then run this again:\n${records}`,
+      `Verifying \`${
+        domain.domain
+      }\` failed.${reason}\n\nCheck that these DNS records are published, then run this again:\n${formatRecords(
+        domain,
+      )}`,
     );
   }
 
@@ -125,3 +129,8 @@ export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
 
 const isChecking = (domain: DomainData): boolean =>
   domain.status === "pending" || domain.status === "not_started";
+
+const formatRecords = (domain: DomainData): string =>
+  domain.dns_records
+    .map((record) => `  ${record.type} ${record.name} ${record.value}`)
+    .join("\n");
