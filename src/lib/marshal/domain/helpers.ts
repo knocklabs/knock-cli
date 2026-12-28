@@ -19,7 +19,7 @@ export const parseActiveIn = (
       : { error: "--active-in none can't be combined with environments." };
   }
 
-  if (slugs.some((slug) => slug === "")) {
+  if (slugs.includes("")) {
     return { error: "--active-in takes an environment slug." };
   }
 
