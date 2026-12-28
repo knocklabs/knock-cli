@@ -59,14 +59,12 @@ export default class DomainCreate extends BaseCommand<typeof DomainCreate> {
     // rather than change a domain by mistake.
     const existing = await this.apiV1.getDomain(this.props);
     if (isSuccessResp(existing)) {
-      spinner.stop();
       this.error(
         `Domain \`${existing.data.domain}\` already exists. Change it with \`knock domain update\`.`,
       );
     }
 
     if (existing.status !== 404) {
-      spinner.stop();
       this.error(new ApiError(formatDomainErrorMessage(existing, "manage")));
     }
 
@@ -76,13 +74,14 @@ export default class DomainCreate extends BaseCommand<typeof DomainCreate> {
     };
 
     const resp = await this.apiV1.upsertDomain(args.hostname, input);
-    spinner.stop();
 
     if (!isSuccessResp(resp)) {
       this.error(
         new ApiError(formatDomainErrorMessage(resp, "manage", args.hostname)),
       );
     }
+
+    spinner.stop();
 
     const { domain } = resp.data;
     if (this.jsonEnabled()) return domain;

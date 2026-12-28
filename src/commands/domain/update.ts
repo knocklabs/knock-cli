@@ -60,19 +60,16 @@ export default class DomainUpdate extends BaseCommand<typeof DomainUpdate> {
     // make a new one.
     const existing = await this.apiV1.getDomain(this.props);
     if (existing.status === 404) {
-      spinner.stop();
       this.error(
         `No domain \`${args.hostname}\`. Create it with \`knock domain create\`.`,
       );
     }
 
     if (!isSuccessResp(existing)) {
-      spinner.stop();
       this.error(new ApiError(formatDomainErrorMessage(existing, "manage")));
     }
 
     if (linkTypes && existing.data.type !== "tracking_link") {
-      spinner.stop();
       this.error("--link-type only applies to tracking link domains.");
     }
 
@@ -84,13 +81,14 @@ export default class DomainUpdate extends BaseCommand<typeof DomainUpdate> {
     // Send the hostname as Knock stores it, so a different case updates the same domain.
     const hostname = existing.data.domain;
     const resp = await this.apiV1.upsertDomain(hostname, input);
-    spinner.stop();
 
     if (!isSuccessResp(resp)) {
       this.error(
         new ApiError(formatDomainErrorMessage(resp, "manage", hostname)),
       );
     }
+
+    spinner.stop();
 
     const { domain } = resp.data;
     if (this.jsonEnabled()) return domain;
