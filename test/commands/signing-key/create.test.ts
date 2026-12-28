@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import * as path from "node:path";
 
 import { Config } from "@oclif/core";
@@ -13,10 +14,20 @@ import { terminal } from "@/lib/helpers/ux";
 
 const ID = "0b1d6f0e-3f0b-4f0a-9d5c-1f2e3d4c5b6a";
 const CREATED_AT = "2026-12-28T00:00:00Z";
-const PRIVATE_KEY =
-  "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n";
-const PUBLIC_KEY =
-  "-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----\n";
+
+const encoding = {
+  publicKeyEncoding: { type: "spki", format: "pem" },
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+} as const;
+const { publicKey: PUBLIC_KEY, privateKey: PRIVATE_KEY } = generateKeyPairSync(
+  "rsa",
+  { modulusLength: 2048, ...encoding },
+);
+const { publicKey: EC_PUBLIC_KEY } = generateKeyPairSync("ec", {
+  namedCurve: "P-256",
+  ...encoding,
+});
+const MISLABELLED_KEY = PRIVATE_KEY.replaceAll("PRIVATE KEY", "PUBLIC KEY");
 
 const generated = { id: ID, private_key: PRIVATE_KEY, created_at: CREATED_AT };
 const imported = { id: ID, created_at: CREATED_AT };
@@ -89,6 +100,12 @@ describe("commands/signing-key/create", () => {
 
   for (const [title, contents, error] of [
     ["has a private key", PRIVATE_KEY, /Nothing was sent/],
+    [
+      "has a private key labelled as public",
+      MISLABELLED_KEY,
+      /Nothing was sent/,
+    ],
+    ["has an EC public key", EC_PUBLIC_KEY, /Nothing was sent/],
     ["has both keys", PUBLIC_KEY + PRIVATE_KEY, /Nothing was sent/],
     ["has a key with no PEM header", "MIIEvQIBADAN\n", /Nothing was sent/],
     ["has a private JWK", '{"kty":"RSA","d":"abc"}', /Nothing was sent/],

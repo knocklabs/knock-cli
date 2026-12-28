@@ -1,3 +1,5 @@
+import { createPublicKey } from "node:crypto";
+
 import { Flags } from "@oclif/core";
 import * as fs from "fs-extra";
 
@@ -11,7 +13,29 @@ import { CreatedSigningKeyData } from "@/lib/marshal/signing-key";
 
 // A single PEM block, with no other text around it.
 const PUBLIC_KEY_PEM =
-  /^-{5}BEGIN PUBLIC KEY-{5}\r?\n[\d\s+/=A-Za-z]+-{5}END PUBLIC KEY-{5}$/;
+  /^-{5}BEGIN PUBLIC KEY-{5}\r?\n([\d\s+/=A-Za-z]+)-{5}END PUBLIC KEY-{5}$/;
+
+/*
+ * Returns the RSA public key in a PEM file, encoded again from the parsed key, or undefined if
+ * the file holds anything else. So whatever is labelled as a public key, no private key gets out.
+ */
+const parsePublicKey = (contents: string): string | undefined => {
+  const base64 = contents.trim().match(PUBLIC_KEY_PEM)?.[1];
+  if (!base64) return undefined;
+
+  try {
+    const key = createPublicKey({
+      key: Buffer.from(base64, "base64"),
+      format: "der",
+      type: "spki",
+    });
+    if (key.asymmetricKeyType !== "rsa") return undefined;
+
+    return key.export({ format: "pem", type: "spki" }).toString();
+  } catch {
+    return undefined;
+  }
+};
 
 export default class SigningKeyCreate extends BaseCommand<
   typeof SigningKeyCreate
@@ -55,7 +79,7 @@ revoke it.
     const scope = formatCommandScope(flags);
 
     if (this.jsonEnabled() && !flags.force) {
-      this.error("Pass --force to create a signing key when using --json.");
+      this.error("Pass --force to create a signing key with JSON output.");
     }
 
     // Read the file first, so a bad one fails before the prompt.
@@ -98,13 +122,13 @@ revoke it.
       this.error(`Cannot find a public key file at ${file.abspath}.`);
     }
 
-    const publicKey = await fs.readFile(file.abspath, "utf8");
+    const publicKey = parsePublicKey(await fs.readFile(file.abspath, "utf8"));
 
-    // Send nothing but a public key. The file could hold a private key by mistake, in any
-    // format, and a private key that was sent would have to be treated as exposed.
-    if (!PUBLIC_KEY_PEM.test(publicKey.trim())) {
+    // The file could hold a private key by mistake, and a private key that was sent would have
+    // to be treated as exposed.
+    if (!publicKey) {
       this.error(
-        `${file.abspath} must contain only a PEM-encoded public key (BEGIN PUBLIC KEY). Nothing was sent to Knock.`,
+        `${file.abspath} must contain only a PEM-encoded RSA public key (BEGIN PUBLIC KEY). Nothing was sent to Knock.`,
       );
     }
 
