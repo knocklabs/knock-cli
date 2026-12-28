@@ -26,8 +26,7 @@ export default class WarehouseSyncValidate extends BaseCommand<
     }),
     "warehouse-syncs-dir": CustomFlags.dirPath({
       summary:
-        "The target directory path to find all warehouse syncs to validate.",
-      dependsOn: ["all"],
+        "The warehouse syncs directory to validate from. Use it with a warehouse sync key to validate one warehouse sync, or with --all to validate every warehouse sync in it.",
     }),
   };
 

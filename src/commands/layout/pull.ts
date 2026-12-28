@@ -41,8 +41,8 @@ export default class EmailLayoutPull extends BaseCommand<
         "Whether to pull all email layouts from the specified environment.",
     }),
     "layouts-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all email layouts into.",
-      dependsOn: ["all"],
+      summary:
+        "The layouts directory to pull into. Use it with a layout key to pull one layout, or with --all to pull every layout.",
       aliases: ["email-layouts-dir"],
     }),
     "hide-uncommitted-changes": Flags.boolean({
@@ -175,9 +175,16 @@ export default class EmailLayoutPull extends BaseCommand<
   async getEmailLayoutDirContext(): Promise<EmailLayoutDirContext> {
     const { emailLayoutKey } = this.props.args;
     const { resourceDir, cwd: runCwd } = this.runContext;
+    const targetDirCtx = this.props.flags["layouts-dir"];
+
+    if (targetDirCtx && !emailLayoutKey) {
+      return this.error(
+        "Provide a emailLayoutKey arg or the --all flag when using --layouts-dir",
+      );
+    }
 
     // Inside an existing resource dir, use it if valid for the target email layout.
-    if (resourceDir) {
+    if (resourceDir && !targetDirCtx) {
       const target: ResourceTarget = {
         commandId: BaseCommand.id,
         type: "email_layout",
@@ -190,11 +197,9 @@ export default class EmailLayoutPull extends BaseCommand<
       ) as EmailLayoutDirContext;
     }
 
-    const layoutsIndexDirCtx = await resolveResourceDir(
-      this.projectConfig,
-      "email_layout",
-      runCwd,
-    );
+    const layoutsIndexDirCtx =
+      targetDirCtx ||
+      (await resolveResourceDir(this.projectConfig, "email_layout", runCwd));
 
     // Not inside any existing email layout directory, which means either create a
     // new email layout directory in the cwd, or update it if there is one already.

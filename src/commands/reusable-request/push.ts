@@ -28,8 +28,7 @@ export default class ReusableRequestPush extends BaseCommand<
     }),
     "reusable-requests-dir": CustomFlags.dirPath({
       summary:
-        "The target directory path to find all reusable requests to push.",
-      dependsOn: ["all"],
+        "The reusable requests directory to push from. Use it with a reusable request key to push one reusable request, or with --all to push every reusable request in it.",
     }),
     commit: Flags.boolean({
       summary: "Push and commit the reusable request(s) at the same time",

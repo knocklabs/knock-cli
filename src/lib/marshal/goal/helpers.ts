@@ -98,16 +98,26 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --goals-dir wins over the current directory.
+  const targetDirCtx = flags["goals-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.goalKey) {
+    return ux.error(
+      "Provide a goalKey arg or the --all flag when using --goals-dir",
+    );
+  }
+
   if (args.goalKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.goalKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.goalKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.goalKey}\` inside another goal directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.goalKey}\` inside another goal directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(goalsIndexDirCtx.abspath, args.goalKey);
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
+      : path.resolve((targetDirCtx || goalsIndexDirCtx).abspath, args.goalKey);
 
     const goalDirCtx: GoalDirContext = {
       type: "goal",

@@ -30,8 +30,8 @@ export default class AudiencePull extends BaseCommand<typeof AudiencePull> {
       summary: "Whether to pull all audiences from the specified environment.",
     }),
     "audiences-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all audiences into.",
-      dependsOn: ["all"],
+      summary:
+        "The audiences directory to pull into. Use it with an audience key to pull one audience, or with --all to pull every audience.",
     }),
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
@@ -174,9 +174,16 @@ export default class AudiencePull extends BaseCommand<typeof AudiencePull> {
   async getAudienceDirContext(): Promise<AudienceDirContext> {
     const { audienceKey } = this.props.args;
     const { resourceDir, cwd: runCwd } = this.runContext;
+    const targetDirCtx = this.props.flags["audiences-dir"];
+
+    if (targetDirCtx && !audienceKey) {
+      return this.error(
+        "Provide a audienceKey arg or the --all flag when using --audiences-dir",
+      );
+    }
 
     // Inside an existing resource dir, use it if valid for the target audience.
-    if (resourceDir) {
+    if (resourceDir && !targetDirCtx) {
       const target: ResourceTarget = {
         commandId: BaseCommand.id,
         type: "audience",
@@ -189,11 +196,9 @@ export default class AudiencePull extends BaseCommand<typeof AudiencePull> {
       ) as AudienceDirContext;
     }
 
-    const audiencesIndexDirCtx = await resolveResourceDir(
-      this.projectConfig,
-      "audience",
-      runCwd,
-    );
+    const audiencesIndexDirCtx =
+      targetDirCtx ||
+      (await resolveResourceDir(this.projectConfig, "audience", runCwd));
 
     // Not inside any existing audience directory, which means either create a
     // new audience directory in the cwd, or update it if there is one already.

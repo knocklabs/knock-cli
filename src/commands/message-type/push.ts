@@ -26,8 +26,8 @@ export default class MessageTypePush extends BaseCommand<
       summary: "Whether to push all message types from the target directory.",
     }),
     "message-types-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all message types to push.",
-      dependsOn: ["all"],
+      summary:
+        "The message types directory to push from. Use it with a message type key to push one message type, or with --all to push every message type in it.",
     }),
     commit: Flags.boolean({
       summary: "Push and commit the message type(s) at the same time",

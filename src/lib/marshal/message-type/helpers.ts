@@ -108,17 +108,30 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --message-types-dir wins over the current directory.
+  const targetDirCtx = flags["message-types-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.messageTypeKey) {
+    return ux.error(
+      "Provide a messageTypeKey arg or the --all flag when using --message-types-dir",
+    );
+  }
+
   // Message type key arg is given, which means no --all flag.
   if (args.messageTypeKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.messageTypeKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.messageTypeKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.messageTypeKey}\` inside another message type directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.messageTypeKey}\` inside another message type directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(messageTypesIndexDirCtx.abspath, args.messageTypeKey);
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
+      : path.resolve(
+          (targetDirCtx || messageTypesIndexDirCtx).abspath,
+          args.messageTypeKey,
+        );
 
     const messageTypeDirCtx: MessageTypeDirContext = {
       type: "message_type",

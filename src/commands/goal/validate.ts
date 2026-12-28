@@ -25,8 +25,8 @@ export default class GoalValidate extends BaseCommand<typeof GoalValidate> {
       summary: "Whether to validate all goals in the target directory.",
     }),
     "goals-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all goals to validate.",
-      dependsOn: ["all"],
+      summary:
+        "The goals directory to validate from. Use it with a goal key to validate one goal, or with --all to validate every goal in it.",
     }),
   };
 

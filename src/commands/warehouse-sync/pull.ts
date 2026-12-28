@@ -29,8 +29,8 @@ export default class WarehouseSyncPull extends BaseCommand<
         "Whether to pull all warehouse syncs from the specified environment.",
     }),
     "warehouse-syncs-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all warehouse syncs into.",
-      dependsOn: ["all"],
+      summary:
+        "The warehouse syncs directory to pull into. Use it with a warehouse sync key to pull one warehouse sync, or with --all to pull every warehouse sync.",
     }),
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",

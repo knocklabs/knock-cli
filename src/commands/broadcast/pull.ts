@@ -35,8 +35,8 @@ export default class BroadcastPull extends BaseCommand<typeof BroadcastPull> {
       summary: "Whether to pull all broadcasts from the specified environment.",
     }),
     "broadcasts-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all broadcasts into.",
-      dependsOn: ["all"],
+      summary:
+        "The broadcasts directory to pull into. Use it with a broadcast key to pull one broadcast, or with --all to pull every broadcast.",
     }),
     force: Flags.boolean({
       summary: "Remove the confirmation prompt.",
@@ -163,8 +163,15 @@ export default class BroadcastPull extends BaseCommand<typeof BroadcastPull> {
   async getBroadcastDirContext(): Promise<BroadcastDirContext> {
     const { broadcastKey } = this.props.args;
     const { resourceDir, cwd: runCwd } = this.runContext;
+    const targetDirCtx = this.props.flags["broadcasts-dir"];
 
-    if (resourceDir) {
+    if (targetDirCtx && !broadcastKey) {
+      return this.error(
+        "Provide a broadcastKey arg or the --all flag when using --broadcasts-dir",
+      );
+    }
+
+    if (resourceDir && !targetDirCtx) {
       const target: ResourceTarget = {
         commandId: this.id ?? "broadcast:pull",
         type: "broadcast",
@@ -177,11 +184,9 @@ export default class BroadcastPull extends BaseCommand<typeof BroadcastPull> {
       ) as BroadcastDirContext;
     }
 
-    const broadcastsIndexDirCtx = await resolveResourceDir(
-      this.projectConfig,
-      "broadcast",
-      runCwd,
-    );
+    const broadcastsIndexDirCtx =
+      targetDirCtx ||
+      (await resolveResourceDir(this.projectConfig, "broadcast", runCwd));
 
     if (broadcastKey) {
       const dirPath = path.resolve(broadcastsIndexDirCtx.abspath, broadcastKey);

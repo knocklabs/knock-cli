@@ -180,6 +180,37 @@ describe("commands/guide/validate (a single guide)", () => {
       .exit(2)
       .it("exits with status 2");
   });
+
+  describe("given a guide key arg and --guides-dir", () => {
+    beforeEach(() => {
+      fs.outputJsonSync(
+        path.resolve(sandboxDir, "custom-guides", guideJsonFile),
+        { name: "Custom Dir Guide" },
+      );
+
+      process.chdir(sandboxDir);
+    });
+
+    setupWithStub()
+      .stdout()
+      .command([
+        "guide validate",
+        "welcome-guide",
+        "--guides-dir",
+        "custom-guides",
+      ])
+      .it("validates that guide from the given directory", () => {
+        const stub = KnockApiV1.prototype.validateGuide as any;
+        sinon.assert.calledOnce(stub);
+        sinon.assert.calledWith(
+          stub,
+          sinon.match.any,
+          sinon.match((guide) =>
+            isEqual(guide, { key: "welcome-guide", name: "Custom Dir Guide" }),
+          ),
+        );
+      });
+  });
 });
 
 describe("commands/guide/validate (all guides)", () => {

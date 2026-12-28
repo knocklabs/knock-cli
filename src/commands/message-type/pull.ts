@@ -41,8 +41,7 @@ export default class MessageTypePull extends BaseCommand<
     }),
     "message-types-dir": CustomFlags.dirPath({
       summary:
-        "The target directory path to pull all in-app message types into.",
-      dependsOn: ["all"],
+        "The message types directory to pull into. Use it with a message type key to pull one message type, or with --all to pull every message type.",
     }),
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
@@ -113,16 +112,21 @@ export default class MessageTypePull extends BaseCommand<
   async getMessageTypeDirContext(): Promise<MessageTypeDirContext> {
     const { messageTypeKey } = this.props.args;
     const { resourceDir, cwd: runCwd } = this.runContext;
+    const targetDirCtx = this.props.flags["message-types-dir"];
 
-    const messageTypesIndexDirCtx = await resolveResourceDir(
-      this.projectConfig,
-      "message_type",
-      runCwd,
-    );
+    if (targetDirCtx && !messageTypeKey) {
+      return this.error(
+        "Provide a messageTypeKey arg or the --all flag when using --message-types-dir",
+      );
+    }
+
+    const messageTypesIndexDirCtx =
+      targetDirCtx ||
+      (await resolveResourceDir(this.projectConfig, "message_type", runCwd));
 
     // Inside an existing resource dir, use it if valid for the target message
     // type.
-    if (resourceDir) {
+    if (resourceDir && !targetDirCtx) {
       const target: ResourceTarget = {
         commandId: BaseCommand.id,
         type: "message_type",

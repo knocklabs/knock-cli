@@ -31,8 +31,8 @@ export default class GuidePush extends BaseCommand<typeof GuidePush> {
       exclusive: ["commit", "allow-empty"],
     }),
     "guides-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all guides to push.",
-      dependsOn: ["all"],
+      summary:
+        "The guides directory to push from. Use it with a guide key to push one guide, or with --all to push every guide in it.",
     }),
     commit: Flags.boolean({
       summary: "Push and commit the guide(s) at the same time",

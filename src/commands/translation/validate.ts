@@ -29,8 +29,7 @@ export default class TranslationValidate extends BaseCommand<
     }),
     "translations-dir": CustomFlags.dirPath({
       summary:
-        "The target directory path to find all translations to validate.",
-      dependsOn: ["all"],
+        "The translations directory to validate from. Use it with a translation ref to validate one translation, or with --all to validate every translation in it.",
     }),
   };
 

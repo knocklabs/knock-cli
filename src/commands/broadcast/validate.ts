@@ -24,8 +24,8 @@ export default class BroadcastValidate extends BaseCommand<
       summary: "Whether to validate all broadcasts from the target directory.",
     }),
     "broadcasts-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all broadcasts to validate.",
-      dependsOn: ["all"],
+      summary:
+        "The broadcasts directory to validate from. Use it with a broadcast key to validate one broadcast, or with --all to validate every broadcast in it.",
     }),
   };
 

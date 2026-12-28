@@ -23,8 +23,8 @@ export default class AudienceValidate extends BaseCommand<
       summary: "Whether to validate all audiences from the target directory.",
     }),
     "audiences-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all audiences to validate.",
-      dependsOn: ["all"],
+      summary:
+        "The audiences directory to validate from. Use it with an audience key to validate one audience, or with --all to validate every audience in it.",
     }),
   };
 

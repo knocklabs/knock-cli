@@ -38,8 +38,8 @@ export default class PartialPull extends BaseCommand<typeof PartialPull> {
       summary: "Whether to pull all partials from the specified environment.",
     }),
     "partials-dir": CustomFlags.dirPath({
-      summary: "The target directory path to pull all partials into.",
-      dependsOn: ["all"],
+      summary:
+        "The partials directory to pull into. Use it with a partial key to pull one partial, or with --all to pull every partial.",
     }),
     "hide-uncommitted-changes": Flags.boolean({
       summary: "Hide any uncommitted changes.",
@@ -168,9 +168,16 @@ export default class PartialPull extends BaseCommand<typeof PartialPull> {
   async getPartialDirContext(): Promise<PartialDirContext> {
     const { partialKey } = this.props.args;
     const { resourceDir, cwd: runCwd } = this.runContext;
+    const targetDirCtx = this.props.flags["partials-dir"];
+
+    if (targetDirCtx && !partialKey) {
+      return this.error(
+        "Provide a partialKey arg or the --all flag when using --partials-dir",
+      );
+    }
 
     // Inside an existing resource dir, use it if valid for the target partial.
-    if (resourceDir) {
+    if (resourceDir && !targetDirCtx) {
       const target: ResourceTarget = {
         commandId: BaseCommand.id,
         type: "partial",
@@ -183,11 +190,9 @@ export default class PartialPull extends BaseCommand<typeof PartialPull> {
       ) as PartialDirContext;
     }
 
-    const partialsIndexDirCtx = await resolveResourceDir(
-      this.projectConfig,
-      "partial",
-      runCwd,
-    );
+    const partialsIndexDirCtx =
+      targetDirCtx ||
+      (await resolveResourceDir(this.projectConfig, "partial", runCwd));
 
     // Not inside any existing partial directory, which means either create a
     // new partial directory in the cwd, or update it if there is one already.

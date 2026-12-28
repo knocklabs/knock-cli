@@ -105,17 +105,30 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --partials-dir wins over the current directory.
+  const targetDirCtx = flags["partials-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.partialKey) {
+    return ux.error(
+      "Provide a partialKey arg or the --all flag when using --partials-dir",
+    );
+  }
+
   // Partial key arg is given, which means no --all flag.
   if (args.partialKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.partialKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.partialKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.partialKey}\` inside another partial directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.partialKey}\` inside another partial directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(partialsIndexDirCtx.abspath, args.partialKey);
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
+      : path.resolve(
+          (targetDirCtx || partialsIndexDirCtx).abspath,
+          args.partialKey,
+        );
 
     const partialDirCtx: PartialDirContext = {
       type: "partial",

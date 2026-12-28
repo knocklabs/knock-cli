@@ -111,16 +111,29 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --broadcasts-dir wins over the current directory.
+  const targetDirCtx = flags["broadcasts-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.broadcastKey) {
+    return ux.error(
+      "Provide a broadcastKey arg or the --all flag when using --broadcasts-dir",
+    );
+  }
+
   if (args.broadcastKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.broadcastKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.broadcastKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.broadcastKey}\` inside another broadcast directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.broadcastKey}\` inside another broadcast directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(broadcastsIndexDirCtx.abspath, args.broadcastKey);
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
+      : path.resolve(
+          (targetDirCtx || broadcastsIndexDirCtx).abspath,
+          args.broadcastKey,
+        );
 
     const broadcastDirCtx: BroadcastDirContext = {
       type: "broadcast",

@@ -28,8 +28,8 @@ export default class WarehouseSyncPush extends BaseCommand<
       summary: "Whether to push all warehouse syncs from the target directory.",
     }),
     "warehouse-syncs-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all warehouse syncs to push.",
-      dependsOn: ["all"],
+      summary:
+        "The warehouse syncs directory to push from. Use it with a warehouse sync key to push one warehouse sync, or with --all to push every warehouse sync in it.",
     }),
     commit: Flags.boolean({
       summary: "Push and publish the warehouse sync(s) at the same time",

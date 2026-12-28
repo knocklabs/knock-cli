@@ -171,17 +171,30 @@ export const ensureValidCommandTarget = async (
     };
   }
 
+  // An explicit --guides-dir wins over the current directory.
+  const targetDirCtx = flags["guides-dir"];
+  const currentDirCtx = targetDirCtx ? undefined : resourceDirCtx;
+
+  if (targetDirCtx && !args.guideKey) {
+    return ux.error(
+      "Provide a guideKey arg or the --all flag when using --guides-dir",
+    );
+  }
+
   // Guide key arg is given, which means no --all flag.
   if (args.guideKey) {
-    if (resourceDirCtx && resourceDirCtx.key !== args.guideKey) {
+    if (currentDirCtx && currentDirCtx.key !== args.guideKey) {
       return ux.error(
-        `Cannot run ${commandId} \`${args.guideKey}\` inside another guide directory:\n${resourceDirCtx.key}`,
+        `Cannot run ${commandId} \`${args.guideKey}\` inside another guide directory:\n${currentDirCtx.key}`,
       );
     }
 
-    const targetDirPath = resourceDirCtx
-      ? resourceDirCtx.abspath
-      : path.resolve(guidesIndexDirCtx.abspath, args.guideKey);
+    const targetDirPath = currentDirCtx
+      ? currentDirCtx.abspath
+      : path.resolve(
+          (targetDirCtx || guidesIndexDirCtx).abspath,
+          args.guideKey,
+        );
 
     const guideDirCtx: GuideDirContext = {
       type: "guide",
