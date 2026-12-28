@@ -46,6 +46,7 @@ import * as Partial from "@/lib/marshal/partial";
 import * as ReusableRequest from "@/lib/marshal/reusable-request";
 import * as Schema from "@/lib/marshal/schema";
 import { MaybeWithAnnotation } from "@/lib/marshal/shared/types";
+import * as SigningKey from "@/lib/marshal/signing-key";
 import * as Source from "@/lib/marshal/source";
 import * as Translation from "@/lib/marshal/translation";
 import * as Variable from "@/lib/marshal/variable";
@@ -979,6 +980,31 @@ export default class ApiV1 {
     });
   }
 
+  // By resources: Signing keys
+
+  async listSigningKeys({
+    flags,
+  }: Props): Promise<AxiosResponse<ListSigningKeyResp>> {
+    const params = prune({
+      environment: flags.environment,
+      ...toPageParams(flags),
+    });
+
+    return this.get("/signing_keys", { params });
+  }
+
+  // Replaces the environment's current signing key. Without a public key, Knock generates the
+  // key pair and returns the private key.
+  async createSigningKey(
+    { flags }: Props,
+    publicKey?: string,
+  ): Promise<AxiosResponse<SigningKey.CreatedSigningKeyData>> {
+    const params = prune({ environment: flags.environment });
+    const data = publicKey === undefined ? {} : { public_key: publicKey };
+
+    return this.post("/signing_keys", data, { params });
+  }
+
   async validateGuide(
     { flags }: Props,
     guide: Guide.GuideInput,
@@ -1909,6 +1935,8 @@ export type ListVariablesParams = {
 };
 
 export type ListApiKeyResp = PaginatedResp<ApiKey.ApiKeyData>;
+
+export type ListSigningKeyResp = PaginatedResp<SigningKey.SigningKeyData>;
 
 export type ListVariableResp = PaginatedResp<Variable.Variable>;
 

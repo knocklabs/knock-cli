@@ -1,0 +1,137 @@
+import * as path from "node:path";
+
+import { Config } from "@oclif/core";
+import { expect, test } from "@oclif/test";
+import enquirer from "enquirer";
+import * as fs from "fs-extra";
+import * as sinon from "sinon";
+
+import { factory } from "@/../test/support";
+import KnockApiV1 from "@/lib/api-v1";
+import { sandboxDir } from "@/lib/helpers/const";
+import { terminal } from "@/lib/helpers/ux";
+
+const ID = "0b1d6f0e-3f0b-4f0a-9d5c-1f2e3d4c5b6a";
+const CREATED_AT = "2026-12-28T00:00:00Z";
+const PRIVATE_KEY =
+  "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n";
+const PUBLIC_KEY =
+  "-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----\n";
+
+const generated = { id: ID, private_key: PRIVATE_KEY, created_at: CREATED_AT };
+const imported = { id: ID, created_at: CREATED_AT };
+
+const keyFile = path.resolve(sandboxDir, "key.pem");
+
+const createStub = () =>
+  KnockApiV1.prototype.createSigningKey as sinon.SinonStub;
+
+const withResp = (data: unknown) =>
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "createSigningKey", (stub) =>
+      stub.resolves(factory.resp({ status: 201, data })),
+    );
+
+const CREATE = ["signing-key create", "--environment", "staging"];
+
+describe("commands/signing-key/create", () => {
+  before(async () => {
+    await Config.load(process.cwd());
+  });
+
+  beforeEach(() => {
+    fs.removeSync(sandboxDir);
+    fs.ensureDirSync(sandboxDir);
+  });
+
+  afterEach(() => {
+    fs.removeSync(sandboxDir);
+  });
+
+  withResp(generated)
+    .stdout()
+    .command([...CREATE, "--force"])
+    .it("generates a key and prints the private key once", (ctx) => {
+      sinon.assert.calledWith(
+        createStub(),
+        sinon.match({ flags: { environment: "staging" } }),
+        undefined,
+      );
+      expect(ctx.stdout).to.contain("Created signing key in `staging`");
+      expect(ctx.stdout).to.contain(`\n${PRIVATE_KEY}`);
+      expect(ctx.stdout).to.contain("Knock won't show it again");
+    });
+
+  withResp(generated)
+    .stdout()
+    .command([...CREATE, "--force", "--json"])
+    .it("returns only the response with --json", (ctx) => {
+      expect(JSON.parse(ctx.stdout)).to.eql(generated);
+    });
+
+  withResp(imported)
+    .do(() => fs.writeFileSync(keyFile, PUBLIC_KEY))
+    .stdout()
+    .command([...CREATE, "--force", "--public-key-file", keyFile])
+    .it("sends the public key from the file", (ctx) => {
+      sinon.assert.calledWith(createStub(), sinon.match.any, PUBLIC_KEY);
+      expect(ctx.stdout).to.not.contain("private key");
+    });
+
+  for (const [title, contents, error] of [
+    ["has a private key", PRIVATE_KEY, /contains a private key/],
+    ["has both keys", PUBLIC_KEY + PRIVATE_KEY, /contains a private key/],
+    ["is blank", " \n", /is empty/],
+    ["is missing", undefined, /Cannot find a public key file/],
+  ] as [string, string | undefined, RegExp][]) {
+    withResp(imported)
+      .do(() => {
+        if (contents !== undefined) fs.writeFileSync(keyFile, contents);
+      })
+      .stdout()
+      .command([...CREATE, "--force", "--public-key-file", keyFile])
+      .catch(error)
+      .it(`does not make the request when the file ${title}`, () => {
+        sinon.assert.notCalled(createStub());
+      });
+  }
+
+  withResp(generated)
+    .stub(terminal, "isInteractive", (stub) => stub.returns(true))
+    .stub(enquirer.prototype, "prompt", (stub) =>
+      stub.resolves({ input: true }),
+    )
+    .stdout()
+    .command(CREATE)
+    .it("creates the key once confirmed", () => {
+      sinon.assert.calledOnce(createStub());
+    });
+
+  withResp(generated)
+    .stub(terminal, "isInteractive", (stub) => stub.returns(true))
+    .stub(enquirer.prototype, "prompt", (stub) =>
+      stub.resolves({ input: false }),
+    )
+    .stdout()
+    .command(CREATE)
+    .catch(/Create cancelled/)
+    .it("does not create the key when declined", () => {
+      sinon.assert.notCalled(createStub());
+    });
+
+  withResp(generated)
+    .stdout()
+    .command([...CREATE, "--json"])
+    .it("asks for --force with --json", (ctx) => {
+      expect(JSON.parse(ctx.stdout).error.message).to.contain("Pass --force");
+      sinon.assert.notCalled(createStub());
+    });
+
+  withResp(generated)
+    .command(["signing-key create", "--force"])
+    .exit(2)
+    .it("requires an environment", () => {
+      sinon.assert.notCalled(createStub());
+    });
+});
