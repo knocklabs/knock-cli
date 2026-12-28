@@ -35,8 +35,7 @@ export default class ApiKeyList extends BaseCommand<typeof ApiKeyList> {
   async run(): Promise<ApiV1.ListApiKeyResp | void> {
     const resp = await this.request();
 
-    const { flags } = this.props;
-    if (flags.json) return resp.data;
+    if (this.jsonEnabled()) return resp.data;
 
     return this.render(resp.data);
   }
@@ -59,6 +58,8 @@ export default class ApiKeyList extends BaseCommand<typeof ApiKeyList> {
     ux.table(entries, {
       id: {
         header: "ID",
+        // Never cut off the ID, since revoking a key needs all of it.
+        minWidth: 38,
       },
       name: {
         header: "Name",
