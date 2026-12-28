@@ -20,8 +20,8 @@ export default class GuideValidate extends BaseCommand<typeof GuideValidate> {
       summary: "Whether to validate all guides from the target directory.",
     }),
     "guides-dir": CustomFlags.dirPath({
-      summary: "The target directory path to find all guides to validate.",
-      dependsOn: ["all"],
+      summary:
+        "The guides directory to validate from. Use it with a guide key to validate one guide, or with --all to validate every guide in it.",
     }),
   };
 

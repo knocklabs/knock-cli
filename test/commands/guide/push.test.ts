@@ -59,6 +59,18 @@ const setupWithStub = (attrs = {}) =>
       stub.resolves(factory.resp(attrs)),
     );
 
+const assertPushedFromCustomDir = () => {
+  const stub = KnockApiV1.prototype.upsertGuide as any;
+  sinon.assert.calledOnce(stub);
+  sinon.assert.calledWith(
+    stub,
+    sinon.match(({ args }) => isEqual(args, { guideKey: "welcome-guide" })),
+    sinon.match((guide) =>
+      isEqual(guide, { key: "welcome-guide", name: "Custom Dir Guide" }),
+    ),
+  );
+};
+
 const currCwd = process.cwd();
 
 describe("commands/guide/push", () => {
@@ -355,6 +367,78 @@ describe("commands/guide/push", () => {
       .command(["guide push", "welcome-guide", "--all"])
       .exit(2)
       .it("exits with status 2");
+  });
+
+  describe("given a guide key arg and --guides-dir", () => {
+    const customDirPath = path.resolve(sandboxDir, "custom-guides");
+
+    beforeEach(() => {
+      fs.outputJsonSync(
+        path.resolve(customDirPath, "welcome-guide", GUIDE_JSON),
+        { name: "Custom Dir Guide" },
+      );
+      fs.outputJsonSync(
+        path.resolve(customDirPath, "other-guide", GUIDE_JSON),
+        { name: "Other Guide" },
+      );
+      // A guide with the same key in the default location.
+      fs.outputJsonSync(path.resolve(sandboxDir, guideJsonFile), {
+        name: "Default Dir Guide",
+      });
+
+      process.chdir(sandboxDir);
+    });
+
+    setupWithStub({ data: { guide: mockGuideData } })
+      .stdout()
+      .command(["guide push", "welcome-guide", "--guides-dir", "custom-guides"])
+      .it("pushes only that guide, from the given directory", () => {
+        assertPushedFromCustomDir();
+
+        // Writes the response back to the same directory.
+        const written = fs.readJsonSync(
+          path.resolve(customDirPath, "welcome-guide", GUIDE_JSON),
+        );
+        expect(written.name).to.equal("Welcome Guide");
+      });
+
+    setupWithStub({ data: { guide: mockGuideData } })
+      .do(() => process.chdir(path.resolve(sandboxDir, "welcome-guide")))
+      .stdout()
+      .command([
+        "guide push",
+        "welcome-guide",
+        "--guides-dir",
+        "../custom-guides",
+      ])
+      .it("uses the given directory over the current guide directory", () => {
+        assertPushedFromCustomDir();
+      });
+
+    setupWithStub({ data: { guide: mockGuideData } })
+      .stdout()
+      .command([
+        "guide push",
+        "does-not-exist",
+        "--guides-dir",
+        "custom-guides",
+      ])
+      .catch((error) =>
+        expect(error.message).to.match(
+          /^Cannot locate a guide directory at .*custom-guides\/does-not-exist/,
+        ),
+      )
+      .it("throws an error if the guide is not in that directory");
+
+    setupWithStub({ data: { guide: mockGuideData } })
+      .stdout()
+      .command(["guide push", "--guides-dir", "custom-guides"])
+      .catch((error) =>
+        expect(error.message).to.equal(
+          "Provide a guideKey arg or the --all flag when using --guides-dir",
+        ),
+      )
+      .it("throws an error without a guide key or --all");
   });
 
   describe("given --all and multiple guides", () => {
