@@ -55,29 +55,33 @@ export default class ApiKeyList extends BaseCommand<typeof ApiKeyList> {
     const noun = entries.length === 1 ? "API key" : "API keys";
     this.log(`‣ Showing ${entries.length} ${noun} in ${scope}\n`);
 
-    ux.table(entries, {
-      id: {
-        header: "ID",
-        // Never cut off the ID, since revoking a key needs all of it.
-        minWidth: 38,
+    // Never cut off a column. Revoking a key needs its whole ID, and telling keys apart needs the
+    // end of the obfuscated key.
+    ux.table(
+      entries,
+      {
+        id: {
+          header: "ID",
+        },
+        name: {
+          header: "Name",
+        },
+        type: {
+          header: "Type",
+        },
+        scope: {
+          header: "Scope",
+        },
+        obfuscated_key: {
+          header: "Key",
+        },
+        created_at: {
+          header: "Created at",
+          get: (entry) => formatDate(entry.created_at),
+        },
       },
-      name: {
-        header: "Name",
-      },
-      type: {
-        header: "Type",
-      },
-      scope: {
-        header: "Scope",
-      },
-      obfuscated_key: {
-        header: "Key",
-      },
-      created_at: {
-        header: "Created at",
-        get: (entry) => formatDate(entry.created_at),
-      },
-    });
+      { "no-truncate": true },
+    );
 
     return this.prompt(data);
   }
