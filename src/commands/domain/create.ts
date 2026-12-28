@@ -1,0 +1,91 @@
+import { Args, Flags } from "@oclif/core";
+
+import BaseCommand from "@/lib/base-command";
+import { ApiError } from "@/lib/helpers/error";
+import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { spinner } from "@/lib/helpers/ux";
+import {
+  DOMAIN_TYPES,
+  DomainData,
+  DomainInput,
+  DomainType,
+  formatDomainErrorMessage,
+  LINK_TYPES,
+  LinkType,
+  renderDomain,
+} from "@/lib/marshal/domain";
+
+export default class DomainCreate extends BaseCommand<typeof DomainCreate> {
+  static summary = "Create a custom domain.";
+
+  static description =
+    "Prints the DNS records to publish with your DNS provider. Once they're published, verify the domain with `knock domain verify`, then choose where it's active with `knock domain update --active-in`.";
+
+  static flags = {
+    type: Flags.string({
+      summary: "What the domain is used for.",
+      options: [...DOMAIN_TYPES],
+      required: true,
+    }),
+    "link-type": Flags.string({
+      summary:
+        "A kind of tracking the domain serves. Repeatable. Tracking link domains only.",
+      options: [...LINK_TYPES],
+      multiple: true,
+    }),
+  };
+
+  static args = {
+    hostname: Args.string({
+      required: true,
+      description: "The domain's hostname, such as links.example.com.",
+    }),
+  };
+
+  static enableJsonFlag = true;
+
+  async run(): Promise<DomainData | void> {
+    const { args, flags } = this.props;
+    const type = flags.type as DomainType;
+    const linkTypes = flags["link-type"] as LinkType[] | undefined;
+
+    if (linkTypes && type !== "tracking_link") {
+      this.error("--link-type only applies to tracking link domains.");
+    }
+
+    spinner.start("‣ Creating");
+
+    // The upsert endpoint would update an existing domain, so refuse a hostname that's taken
+    // rather than change a domain by mistake.
+    const existing = await this.apiV1.getDomain(this.props);
+    if (isSuccessResp(existing)) {
+      spinner.stop();
+      this.error(
+        `Domain \`${existing.data.domain}\` already exists. Change it with \`knock domain update\`.`,
+      );
+    }
+
+    if (existing.status !== 404) {
+      spinner.stop();
+      this.error(new ApiError(formatErrorRespMessage(existing)));
+    }
+
+    const input: DomainInput = {
+      type,
+      ...(linkTypes ? { link_types: [...new Set(linkTypes)] } : {}),
+    };
+
+    const resp = await this.apiV1.upsertDomain(args.hostname, input);
+    spinner.stop();
+
+    if (!isSuccessResp(resp)) {
+      this.error(new ApiError(formatDomainErrorMessage(resp, args.hostname)));
+    }
+
+    const { domain } = resp.data;
+    if (this.jsonEnabled()) return domain;
+
+    this.log(`‣ Created domain \`${domain.domain}\`\n`);
+    renderDomain((message) => this.log(message), domain);
+  }
+}

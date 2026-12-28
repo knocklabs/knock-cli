@@ -1,0 +1,147 @@
+import { expect, test } from "@oclif/test";
+import * as sinon from "sinon";
+
+import { factory } from "@/../test/support";
+import KnockApiV1 from "@/lib/api-v1";
+
+import { failedPreferenceDomain, trackingDomain } from "./fixtures";
+
+const upsertStub = () => KnockApiV1.prototype.upsertDomain as sinon.SinonStub;
+
+describe("commands/domain/update", () => {
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(factory.resp({ data: trackingDomain })),
+    )
+    .stub(KnockApiV1.prototype, "upsertDomain", (stub) =>
+      stub.resolves(factory.resp({ data: { domain: trackingDomain } })),
+    )
+    .stdout()
+    .command([
+      "domain update",
+      "LINKS.example.com",
+      "--active-in",
+      "development",
+      "--active-in",
+      "production",
+      "--link-type",
+      "shortlink",
+    ])
+    .it("replaces the environments and link types", (ctx) => {
+      sinon.assert.calledWith(upsertStub(), "links.example.com", {
+        environments: ["development", "production"],
+        link_types: ["shortlink"],
+      });
+      expect(ctx.stdout).to.contain("Updated domain `links.example.com`");
+    });
+
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(factory.resp({ data: trackingDomain })),
+    )
+    .stub(KnockApiV1.prototype, "upsertDomain", (stub) =>
+      stub.resolves(factory.resp({ data: { domain: trackingDomain } })),
+    )
+    .stdout()
+    .command(["domain update", "links.example.com", "--active-in", "none"])
+    .it("clears the environments with none", () => {
+      sinon.assert.calledWith(upsertStub(), "links.example.com", {
+        environments: [],
+      });
+    });
+
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(factory.resp({ data: failedPreferenceDomain })),
+    )
+    .stub(KnockApiV1.prototype, "upsertDomain", (stub) =>
+      stub.resolves(
+        factory.resp({
+          status: 422,
+          statusText: "Unprocessable Entity",
+          data: {
+            code: "domain_not_verified",
+            message:
+              "Domain must be verified before its environments or link types can change",
+          },
+        }),
+      ),
+    )
+    .stdout()
+    .command([
+      "domain update",
+      "preferences.example.com",
+      "--active-in",
+      "production",
+    ])
+    .catch((error) => {
+      expect(error.message).to.contain("must be verified");
+      expect(error.message).to.contain(
+        "knock domain verify preferences.example.com",
+      );
+    })
+    .it("says to verify an unverified domain first");
+
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(
+        factory.resp({
+          status: 404,
+          statusText: "Not Found",
+          data: { message: "The resource was not found" },
+        }),
+      ),
+    )
+    .stub(KnockApiV1.prototype, "upsertDomain", (stub) => stub.resolves())
+    .stdout()
+    .command(["domain update", "typo.example.com", "--active-in", "production"])
+    .catch((error) =>
+      expect(error.message).to.contain("No domain `typo.example.com`"),
+    )
+    .it("refuses a domain that doesn't exist", () => {
+      sinon.assert.notCalled(upsertStub());
+    });
+
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(factory.resp({ data: failedPreferenceDomain })),
+    )
+    .stub(KnockApiV1.prototype, "upsertDomain", (stub) => stub.resolves())
+    .stdout()
+    .command([
+      "domain update",
+      "preferences.example.com",
+      "--link-type",
+      "longlink",
+    ])
+    .catch((error) =>
+      expect(error.message).to.contain("only applies to tracking link domains"),
+    )
+    .it("refuses link types on other domains", () => {
+      sinon.assert.notCalled(upsertStub());
+    });
+
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .command([
+      "domain update",
+      "links.example.com",
+      "--active-in",
+      "none",
+      "--active-in",
+      "production",
+    ])
+    .catch((error) => expect(error.message).to.contain("can't be combined"))
+    .it("refuses none with other environments");
+
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .command(["domain update", "links.example.com"])
+    .catch((error) => expect(error.message).to.contain("Nothing to change"))
+    .it("refuses an update with nothing to change");
+});

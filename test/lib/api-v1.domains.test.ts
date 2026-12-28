@@ -47,4 +47,20 @@ describe("lib/api-v1 domains", () => {
     expect(scope.isDone()).to.equal(true);
     expect(resp.data.domain).to.equal("a/b?x.example.com");
   });
+
+  it("PUTs the domain wrapped under domain", async () => {
+    const scope = nock(API_ORIGIN)
+      .put("/v1/domains/links.example.com", {
+        domain: { type: "tracking_link", link_types: ["longlink"] },
+      })
+      .reply(200, { domain: { domain: "links.example.com" } });
+
+    const resp = await apiV1.upsertDomain("links.example.com", {
+      type: "tracking_link",
+      link_types: ["longlink"],
+    });
+
+    expect(scope.isDone()).to.equal(true);
+    expect(resp.data.domain.domain).to.equal("links.example.com");
+  });
 });

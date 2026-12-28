@@ -1019,6 +1019,14 @@ export default class ApiV1 {
     return this.get(`/domains/${encodeURIComponent(String(args.hostname))}`);
   }
 
+  // Creates the domain or updates the existing one. Fields left out are unchanged.
+  async upsertDomain(
+    hostname: string,
+    domain: Domain.DomainInput,
+  ): Promise<AxiosResponse<UpsertDomainResp>> {
+    return this.put(`/domains/${encodeURIComponent(hostname)}`, { domain });
+  }
+
   async validateGuide(
     { flags }: Props,
     guide: Guide.GuideInput,
@@ -1953,6 +1961,8 @@ export type ListApiKeyResp = PaginatedResp<ApiKey.ApiKeyData>;
 export type ListSigningKeyResp = PaginatedResp<SigningKey.SigningKeyData>;
 
 export type ListDomainResp = PaginatedResp<Domain.DomainData>;
+
+export type UpsertDomainResp = { domain: Domain.DomainData };
 
 export type ListVariableResp = PaginatedResp<Variable.Variable>;
 
