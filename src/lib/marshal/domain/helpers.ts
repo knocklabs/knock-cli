@@ -25,3 +25,12 @@ export const parseActiveIn = (
 
   return { environments: slugs };
 };
+
+// Wrapped in an object so tests can skip the wait.
+export const pollTimer = {
+  async sleep(ms: number): Promise<void> {
+    await new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+  },
+};

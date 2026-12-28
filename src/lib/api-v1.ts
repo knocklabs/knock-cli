@@ -1027,6 +1027,14 @@ export default class ApiV1 {
     return this.put(`/domains/${encodeURIComponent(hostname)}`, { domain });
   }
 
+  // Starts checking the domain's DNS records. Returns it as pending, or unchanged if it's already
+  // pending or verified.
+  async verifyDomain(
+    hostname: string,
+  ): Promise<AxiosResponse<UpsertDomainResp>> {
+    return this.put(`/domains/${encodeURIComponent(hostname)}/verify`);
+  }
+
   async validateGuide(
     { flags }: Props,
     guide: Guide.GuideInput,
