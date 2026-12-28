@@ -425,7 +425,7 @@ describe("commands/guide/push", () => {
       ])
       .catch((error) =>
         expect(error.message).to.match(
-          /^Cannot locate a guide directory at .*custom-guides\/does-not-exist/,
+          /^Cannot locate a guide directory at .*custom-guides[/\\]does-not-exist/,
         ),
       )
       .it("throws an error if the guide is not in that directory");
