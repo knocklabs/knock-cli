@@ -1,7 +1,8 @@
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand, { Props } from "@/lib/base-command";
+import { Props } from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -12,15 +13,13 @@ import * as MessageType from "@/lib/marshal/message-type";
 
 import MessageTypePush from "./push";
 
-export default class MessageTypeValidate extends BaseCommand<
+export default class MessageTypeValidate extends BranchScopedCommand<
   typeof MessageTypeValidate
 > {
   static summary =
     "Validate one or more message types from a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary:
         "Whether to validate all message types from the target directory.",

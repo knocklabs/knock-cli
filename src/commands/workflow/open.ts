@@ -1,19 +1,15 @@
 import { Args, ux } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { browser } from "@/lib/helpers/browser";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { viewWorkflowUrl } from "@/lib/urls";
 
-export default class WorkflowOpen extends BaseCommand<typeof WorkflowOpen> {
+export default class WorkflowOpen extends BranchScopedCommand<
+  typeof WorkflowOpen
+> {
   static summary = "Open a workflow in the Knock dashboard.";
-
-  static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
-  };
 
   static args = {
     workflowKey: Args.string({

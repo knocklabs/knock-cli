@@ -1,7 +1,7 @@
 import { Args, Flags } from "@oclif/core";
 
 import { UpsertSchemaResp } from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatError, formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -9,13 +9,11 @@ import { formatErrorRespMessage, withSpinner } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
 import * as Schema from "@/lib/marshal/schema";
 
-export default class SchemaPush extends BaseCommand<typeof SchemaPush> {
+export default class SchemaPush extends BranchScopedCommand<typeof SchemaPush> {
   static summary =
     "Push one or more local item schemas to a Knock environment.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to push all schemas from the target schemas directory.",
     }),

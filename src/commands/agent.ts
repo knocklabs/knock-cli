@@ -5,7 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Args, Errors, Flags, Interfaces, ux } from "@oclif/core";
 
 import { CreateAgentSessionBody } from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { AgentPromptReader } from "@/lib/helpers/agent-prompt";
 import {
   AGENT_READ_TIMEOUT_MS,
@@ -20,7 +20,6 @@ import {
   withIdleTimeout,
 } from "@/lib/helpers/agent-session";
 import { AgentEventError, ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { tryJsonParse } from "@/lib/helpers/json";
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 import { isSuccessResp } from "@/lib/helpers/request";
@@ -171,7 +170,7 @@ const pollIntervalMs = (elapsedMs: number): number =>
     MAX_POLL_INTERVAL_MS,
   );
 
-export default class Agent extends BaseCommand<typeof Agent> {
+export default class Agent extends BranchScopedCommand<typeof Agent> {
   static summary = "Run a prompt with the Knock agent in your account.";
 
   static description = `Starts a new agent session and shows what the agent is doing as it happens. The agent can read and change resources in your account.
@@ -193,8 +192,6 @@ Pass - as the prompt to read it from stdin. Put -- first if the prompt itself st
   ];
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     session: Flags.string({
       summary:
         "The ID of an agent session to follow up in, or its dashboard URL. Stays in the session's environment or branch unless --environment or --branch is passed.",

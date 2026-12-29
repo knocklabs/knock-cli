@@ -3,8 +3,7 @@ import * as path from "node:path";
 import { Flags } from "@oclif/core";
 import { prompt } from "enquirer";
 
-import BaseCommand from "@/lib/base-command";
-import * as CustomFlags from "@/lib/helpers/flag";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
@@ -19,7 +18,7 @@ import {
 
 import GuidePush from "./push";
 
-export default class GuideNew extends BaseCommand<typeof GuideNew> {
+export default class GuideNew extends BranchScopedCommand<typeof GuideNew> {
   // Only a guide made from a message type needs a token, to look up its fields.
   protected requiresAuth = false;
 
@@ -43,8 +42,6 @@ export default class GuideNew extends BaseCommand<typeof GuideNew> {
         "The message type key to use for the guide. You cannot use this flag with --template.",
       char: "m",
     }),
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     force: Flags.boolean({
       summary:
         "Force the creation of the guide directory without confirmation.",
@@ -259,7 +256,7 @@ export default class GuideNew extends BaseCommand<typeof GuideNew> {
     // Inside an existing resource dir, use it if valid for the target guide.
     if (resourceDir) {
       const target: ResourceTarget = {
-        commandId: BaseCommand.id,
+        commandId: BranchScopedCommand.id,
         type: "guide",
         key: guideKey,
       };

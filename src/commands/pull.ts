@@ -2,7 +2,7 @@ import * as path from "node:path";
 
 import { Flags } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { runBulkResourceCommand } from "@/lib/helpers/bulk-soft-fail";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { DirContext } from "@/lib/helpers/fs";
@@ -29,13 +29,11 @@ import TagPull from "./tag/pull";
 import TranslationPull from "./translation/pull";
 import WorkflowPull from "./workflow/pull";
 
-export default class Pull extends BaseCommand<typeof Pull> {
+export default class Pull extends BranchScopedCommand<typeof Pull> {
   static summary =
     "Pull all resources from an environment into a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     "knock-dir": CustomFlags.dirPath({
       summary: "The target directory path to pull all resources into.",
       required: false,

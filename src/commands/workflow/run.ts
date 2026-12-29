@@ -1,9 +1,8 @@
 import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
-import * as CustomFlags from "@/lib/helpers/flag";
 import {
   jsonStr,
   maybeJsonStr,
@@ -14,12 +13,12 @@ import {
 import { withSpinner } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
 
-export default class WorkflowRun extends BaseCommand<typeof WorkflowRun> {
+export default class WorkflowRun extends BranchScopedCommand<
+  typeof WorkflowRun
+> {
   static summary = "Test run a workflow using the latest version from Knock.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     recipients: maybeJsonStrAsList({
       required: true,
       aliases: ["recipient"],

@@ -1,6 +1,6 @@
 import { Args, Flags } from "@oclif/core";
 
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatError, formatErrors, SourceError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -13,13 +13,13 @@ import * as Workflow from "@/lib/marshal/workflow";
 
 import WorkflowValidate from "./validate";
 
-export default class WorkflowPush extends BaseCommand<typeof WorkflowPush> {
+export default class WorkflowPush extends BranchScopedCommand<
+  typeof WorkflowPush
+> {
   static summary =
     "Push one or more workflows from a local file system to Knock.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary: "Whether to push all workflows from the target directory.",
     }),

@@ -1,7 +1,7 @@
 import { Args, Flags, ux } from "@oclif/core";
 
 import { GetSchemaResp, ListSchemaResp } from "@/lib/api-v1";
-import BaseCommand from "@/lib/base-command";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
@@ -9,13 +9,11 @@ import { formatErrorRespMessage, withSpinner } from "@/lib/helpers/request";
 import { promptToConfirm } from "@/lib/helpers/ux";
 import * as Schema from "@/lib/marshal/schema";
 
-export default class SchemaPull extends BaseCommand<typeof SchemaPull> {
+export default class SchemaPull extends BranchScopedCommand<typeof SchemaPull> {
   static summary =
     "Pull one or more item schemas from an environment into a local file system.";
 
   static flags = {
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     all: Flags.boolean({
       summary:
         "Whether to pull all item schemas from the specified environment.",

@@ -3,8 +3,7 @@ import * as path from "node:path";
 import { Flags } from "@oclif/core";
 import { prompt } from "enquirer";
 
-import BaseCommand from "@/lib/base-command";
-import * as CustomFlags from "@/lib/helpers/flag";
+import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
@@ -18,7 +17,9 @@ import {
 
 import EmailLayoutPush from "./push";
 
-export default class EmailLayoutNew extends BaseCommand<typeof EmailLayoutNew> {
+export default class EmailLayoutNew extends BranchScopedCommand<
+  typeof EmailLayoutNew
+> {
   protected requiresAuth = false;
 
   static summary = "Create a new email layout with a minimal configuration.";
@@ -32,8 +33,6 @@ export default class EmailLayoutNew extends BaseCommand<typeof EmailLayoutNew> {
       summary: "The key of the email layout",
       char: "k",
     }),
-    environment: CustomFlags.environment,
-    branch: CustomFlags.branch,
     force: Flags.boolean({
       summary:
         "Force the creation of the email layout directory without confirmation.",
@@ -190,7 +189,7 @@ export default class EmailLayoutNew extends BaseCommand<typeof EmailLayoutNew> {
     // Inside an existing resource dir, use it if valid for the target email layout.
     if (resourceDir) {
       const target: ResourceTarget = {
-        commandId: BaseCommand.id,
+        commandId: BranchScopedCommand.id,
         type: "email_layout",
         key: emailLayoutKey,
       };
