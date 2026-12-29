@@ -17,6 +17,10 @@ const DEFAULT_TIMEOUT_SECONDS = 600;
 const MAX_TIMEOUT_SECONDS = 3600;
 // How many checks in a row can go wrong before --wait gives up.
 export const MAX_POLL_FAILURES = 5;
+// Keeps one stalled check from using up the whole wait.
+const MAX_CHECK_MS = 30_000;
+// Time kept for a last check before the timeout.
+const LAST_CHECK_MS = 2000;
 
 export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
   static summary = "Check a custom domain's DNS records.";
@@ -29,8 +33,9 @@ export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
       summary: "Wait until the domain is verified or fails.",
     }),
     timeout: Flags.integer({
-      summary: "Seconds to wait with --wait.",
-      default: DEFAULT_TIMEOUT_SECONDS,
+      // Not an oclif default, since dependsOn would then require --wait every time.
+      summary: `Seconds to wait with --wait. Defaults to ${DEFAULT_TIMEOUT_SECONDS}.`,
+      dependsOn: ["wait"],
       min: POLL_INTERVAL_SECONDS,
       max: MAX_TIMEOUT_SECONDS,
     }),
@@ -47,6 +52,7 @@ export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
 
   async run(): Promise<DomainData | void> {
     const { args, flags } = this.props;
+    const timeout = flags.timeout ?? DEFAULT_TIMEOUT_SECONDS;
 
     spinner.start("‣ Verifying");
     const resp = await this.apiV1.verifyDomain(args.hostname);
@@ -56,7 +62,7 @@ export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
     }
 
     let { domain } = resp.data;
-    if (flags.wait) domain = await this.waitForResult(domain, flags.timeout);
+    if (flags.wait) domain = await this.waitForResult(domain, timeout);
 
     if (flags.wait && domain.status === "failed") {
       const reason = domain.status_reason ? ` ${domain.status_reason}` : "";
@@ -69,7 +75,7 @@ export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
     if (flags.wait && domain.status !== "verified") {
       this.notVerified(
         domain,
-        `Domain \`${domain.domain}\` is still ${domain.status} after ${flags.timeout}s. DNS changes can take a while to spread, so check again later.`,
+        `Domain \`${domain.domain}\` is still ${domain.status} after ${timeout}s. DNS changes can take a while to spread, so check again later.`,
       );
     }
 
@@ -85,17 +91,24 @@ export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
     domain: DomainData,
     timeoutSeconds: number,
   ): Promise<DomainData> {
-    const polls = Math.floor(timeoutSeconds / POLL_INTERVAL_SECONDS);
+    const deadline = pollTimer.now() + timeoutSeconds * 1000;
+    const timeLeft = () => deadline - pollTimer.now();
     let current = domain;
     let failures = 0;
 
-    for (let poll = 0; poll < polls && isChecking(current); poll++) {
+    while (isChecking(current) && timeLeft() > LAST_CHECK_MS) {
       // eslint-disable-next-line no-await-in-loop
-      await pollTimer.sleep(POLL_INTERVAL_SECONDS * 1000);
+      await pollTimer.sleep(
+        Math.min(POLL_INTERVAL_SECONDS * 1000, timeLeft() - LAST_CHECK_MS),
+      );
 
       try {
         // eslint-disable-next-line no-await-in-loop
-        current = await this.fetchDomain(current.domain);
+        current = await this.fetchDomain(
+          current.domain,
+          // At least 1, since axios takes 0 as no timeout.
+          Math.max(1, Math.min(MAX_CHECK_MS, Math.floor(timeLeft()))),
+        );
         failures = 0;
       } catch (error) {
         failures += 1;
@@ -115,11 +128,14 @@ export default class DomainVerify extends BaseCommand<typeof DomainVerify> {
     return current;
   }
 
-  private async fetchDomain(hostname: string): Promise<DomainData> {
-    const resp = await this.apiV1.getDomain({
-      ...this.props,
-      args: { hostname },
-    });
+  private async fetchDomain(
+    hostname: string,
+    timeoutMs: number,
+  ): Promise<DomainData> {
+    const resp = await this.apiV1.getDomain(
+      { ...this.props, args: { hostname } },
+      { timeout: timeoutMs },
+    );
 
     if (!isSuccessResp(resp)) {
       throw new ApiError(formatDomainErrorMessage(resp, "read"), resp.status);

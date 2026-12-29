@@ -1015,8 +1015,14 @@ export default class ApiV1 {
     return this.get("/domains", { params });
   }
 
-  async getDomain({ args }: Props): Promise<AxiosResponse<Domain.DomainData>> {
-    return this.get(`/domains/${encodeURIComponent(String(args.hostname))}`);
+  async getDomain(
+    { args }: Props,
+    config?: AxiosRequestConfig,
+  ): Promise<AxiosResponse<Domain.DomainData>> {
+    return this.get(
+      `/domains/${encodeURIComponent(String(args.hostname))}`,
+      config,
+    );
   }
 
   // Creates the domain or updates the existing one. Fields left out are unchanged.
