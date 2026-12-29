@@ -31,6 +31,10 @@ const parsePublicKey = (contents: string): string | undefined => {
     });
     if (key.asymmetricKeyType !== "rsa") return undefined;
 
+    // The parser ignores anything after the first key, so check that the key is all there is.
+    const der = key.export({ format: "der", type: "spki" });
+    if (der.toString("base64") !== base64.replace(/\s/g, "")) return undefined;
+
     return key.export({ format: "pem", type: "spki" }).toString();
   } catch {
     return undefined;

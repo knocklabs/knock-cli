@@ -29,6 +29,17 @@ const { publicKey: EC_PUBLIC_KEY } = generateKeyPairSync("ec", {
 });
 const MISLABELLED_KEY = PRIVATE_KEY.replaceAll("PRIVATE KEY", "PUBLIC KEY");
 
+const pemBody = (pem: string) => pem.replace(/-{5}[^-]+-{5}|\s/g, "");
+const toPublicPem = (body: string) =>
+  `-----BEGIN PUBLIC KEY-----\n${body}\n-----END PUBLIC KEY-----\n`;
+
+const PUBLIC_DER = Buffer.from(pemBody(PUBLIC_KEY), "base64");
+// Two keys in one PEM block, joined before and after they're encoded as base64.
+const TWO_KEYS_DER = toPublicPem(
+  Buffer.concat([PUBLIC_DER, PUBLIC_DER]).toString("base64"),
+);
+const TWO_KEYS_BASE64 = toPublicPem(pemBody(PUBLIC_KEY) + pemBody(PUBLIC_KEY));
+
 const generated = { id: ID, private_key: PRIVATE_KEY, created_at: CREATED_AT };
 const imported = { id: ID, created_at: CREATED_AT };
 
@@ -106,6 +117,8 @@ describe("commands/signing-key/create", () => {
       /Nothing was sent/,
     ],
     ["has an EC public key", EC_PUBLIC_KEY, /Nothing was sent/],
+    ["has two keys in one PEM block", TWO_KEYS_DER, /Nothing was sent/],
+    ["has two joined base64 keys", TWO_KEYS_BASE64, /Nothing was sent/],
     ["has both keys", PUBLIC_KEY + PRIVATE_KEY, /Nothing was sent/],
     ["has a key with no PEM header", "MIIEvQIBADAN\n", /Nothing was sent/],
     ["has a private JWK", '{"kty":"RSA","d":"abc"}', /Nothing was sent/],
