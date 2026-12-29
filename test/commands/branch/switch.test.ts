@@ -8,7 +8,7 @@ import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import { BRANCH_FILE_NAME } from "@/lib/helpers/branch";
-import { KnockEnv, sandboxDir } from "@/lib/helpers/const";
+import { sandboxDir } from "@/lib/helpers/const";
 
 const currCwd = process.cwd();
 const branchFilePath = path.resolve(sandboxDir, BRANCH_FILE_NAME);
@@ -43,7 +43,7 @@ describe("commands/branch/switch", () => {
           sinon.assert.calledWith(
             KnockMgmt.Branches.prototype.retrieve as any,
             "my-feature-branch-123",
-            { environment: KnockEnv.Development },
+            {},
           );
 
           expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal(
@@ -55,6 +55,92 @@ describe("commands/branch/switch", () => {
           );
         },
       );
+  });
+
+  describe("given --environment", () => {
+    const branchNotFound = () =>
+      new KnockMgmt.APIError(
+        404,
+        {
+          code: "branch_not_found",
+          message: "The branch you specified was not found in this project",
+          status: 404,
+          type: "invalid_request_error",
+        },
+        undefined,
+        new Headers(),
+      );
+
+    beforeEach(() => {
+      // The branch switched away from, which must not affect the new one.
+      fs.writeFileSync(branchFilePath, "old-branch\nstaging\n");
+    });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Branches.prototype, "retrieve", (stub) =>
+        stub.resolves(factory.branch({ slug: "prod-branch" })),
+      )
+      .stdout()
+      .command(["branch switch", "prod-branch", "--environment", "production"])
+      .it("looks the branch up there, and stores both", (ctx) => {
+        sinon.assert.calledOnceWithExactly(
+          KnockMgmt.Branches.prototype.retrieve as any,
+          "prod-branch",
+          { environment: "production" },
+        );
+        expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal(
+          "prod-branch\nproduction\n",
+        );
+        expect(ctx.stdout).to.contain(
+          "‣ Successfully switched to branch `prod-branch` (production)",
+        );
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Branches.prototype, "retrieve", (stub) =>
+        stub.rejects(branchNotFound()),
+      )
+      .stub(KnockMgmt.Branches.prototype, "create", (stub) =>
+        stub.resolves(factory.branch({ slug: "prod-branch" })),
+      )
+      .stdout()
+      .command([
+        "branch switch",
+        "prod-branch",
+        "--environment",
+        "production",
+        "--create",
+      ])
+      .it("creates a missing branch there with --create", () => {
+        sinon.assert.calledOnceWithExactly(
+          KnockMgmt.Branches.prototype.create as any,
+          "prod-branch",
+          { environment: "production" },
+        );
+        expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal(
+          "prod-branch\nproduction\n",
+        );
+      });
+
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockMgmt.Branches.prototype, "retrieve", (stub) =>
+        stub.resolves(factory.branch({ slug: "dev-branch" })),
+      )
+      .stdout()
+      .command(["branch switch", "dev-branch"])
+      .it("doesn't take it from the branch file when omitted", () => {
+        sinon.assert.calledOnceWithExactly(
+          KnockMgmt.Branches.prototype.retrieve as any,
+          "dev-branch",
+          {},
+        );
+        expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal(
+          "dev-branch\n",
+        );
+      });
   });
 
   describe("given an argument containing mixed casing and whitespace", () => {
@@ -72,7 +158,7 @@ describe("commands/branch/switch", () => {
         sinon.assert.calledWith(
           KnockMgmt.Branches.prototype.retrieve as any,
           "mixed-case-with-whitespace",
-          { environment: KnockEnv.Development },
+          {},
         );
       });
   });
@@ -154,13 +240,13 @@ describe("commands/branch/switch", () => {
           sinon.assert.calledWith(
             KnockMgmt.Branches.prototype.retrieve as any,
             "nonexistent-branch",
-            { environment: KnockEnv.Development },
+            {},
           );
 
           sinon.assert.calledWith(
             KnockMgmt.Branches.prototype.create as any,
             "nonexistent-branch",
-            { environment: KnockEnv.Development },
+            {},
           );
 
           expect(fs.readFileSync(branchFilePath, "utf-8")).to.equal(
@@ -198,7 +284,7 @@ describe("commands/branch/switch", () => {
             sinon.assert.calledWith(
               KnockMgmt.Branches.prototype.retrieve as any,
               "my-feature-branch-123",
-              { environment: KnockEnv.Development },
+              {},
             );
 
             // branch file should be created
@@ -249,7 +335,7 @@ describe("commands/branch/switch", () => {
             sinon.assert.calledWith(
               KnockMgmt.Branches.prototype.retrieve as any,
               "my-feature-branch-123",
-              { environment: KnockEnv.Development },
+              {},
             );
 
             // branch file should be created
@@ -311,7 +397,7 @@ describe("commands/branch/switch", () => {
             sinon.assert.calledWith(
               KnockMgmt.Branches.prototype.retrieve as any,
               "my-feature-branch-123",
-              { environment: KnockEnv.Development },
+              {},
             );
 
             // branch file should be created
@@ -365,7 +451,7 @@ describe("commands/branch/switch", () => {
             sinon.assert.calledWith(
               KnockMgmt.Branches.prototype.retrieve as any,
               "my-feature-branch-123",
-              { environment: KnockEnv.Development },
+              {},
             );
 
             // branch file should be created

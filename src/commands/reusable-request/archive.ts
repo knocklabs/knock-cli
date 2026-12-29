@@ -20,9 +20,6 @@ export default class ReusableRequestArchive extends BaseCommand<
 WARNING: Archiving a reusable request affects ALL environments. Restore it with
 \`knock reusable-request unarchive\`.
 
-Archiving can't target a branch. Run \`knock branch exit\` first if you are on
-one.
-
 If a local copy exists in <knock dir>/reusable-requests/<key> (or in
 --reusable-requests-dir), that directory is removed so a later push does not
 create the reusable request again. Any changes in it that you haven't pushed
@@ -34,7 +31,6 @@ are lost.
       required: true,
       summary: "The environment to use.",
     }),
-    branch: CustomFlags.branch,
     "reusable-requests-dir": CustomFlags.dirPath({
       summary:
         "The directory to look in for a local copy of the reusable request. Defaults to the reusable-requests directory in your knock dir.",
@@ -56,17 +52,7 @@ are lost.
 
   async run(): Promise<ApiV1.ArchiveReusableRequestResp | void> {
     const { reusableRequestKey } = this.props.args;
-    const { branch, force, json } = this.props.flags;
-
-    // The API archives every copy of the key and refuses a branch, so don't
-    // let a branch (including one from the branch file) look like it scopes
-    // the archive.
-    if (branch) {
-      this.error(
-        `Archiving a reusable request affects every environment, so it can't run from the \`${branch}\` branch. ` +
-          "Run `knock branch exit` and try again.",
-      );
-    }
+    const { force, json } = this.props.flags;
 
     if (json && !force) {
       this.error(

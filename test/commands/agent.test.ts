@@ -6,10 +6,9 @@ import { expect, test } from "@oclif/test";
 import nock from "nock";
 import * as sinon from "sinon";
 
-import { factory } from "@/../test/support";
+import { factory, useBranchFile } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import auth from "@/lib/auth";
-import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { AgentPromptReader, InterruptKey } from "@/lib/helpers/agent-prompt";
 import { UserConfig, UserConfigStore } from "@/lib/user-config";
 
@@ -500,6 +499,12 @@ describe("commands/agent", () => {
 
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .do(() => {
+        mockStart();
+        mockEvents("-1", allEvents);
+      })
+      .stdout()
+      .stderr()
       .command([
         "agent",
         "Hi",
@@ -507,16 +512,18 @@ describe("commands/agent", () => {
         "my-feature",
         "--environment",
         "staging",
+        "--response-only",
       ])
-      .catch(/A branch can only be used with the development environment/)
-      .it("refuses a branch of any other environment", () => {
-        expect(createBody).to.eql({});
+      .it("allows a branch of any other environment", () => {
+        expect(createBody.context).to.eql([
+          { type: "environment", value: "my-feature" },
+        ]);
       });
 
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
       .command(["agent", "Hi", "--environment", "", "--response-only"])
-      .catch(/--environment can't be empty/)
+      .catch(/--environment[\S\s]*Value must not be empty/)
       .it("refuses an empty environment", () => {
         expect(createBody).to.eql({});
       });
@@ -616,62 +623,49 @@ describe("commands/agent", () => {
         ]);
       });
 
-    const sandbox = sinon.createSandbox();
+    describe("with a .knockbranch file", () => {
+      useBranchFile("other\nproduction\n");
 
-    test
-      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
-      .do(() => {
-        sandbox.replace(
-          BranchScopedCommand.baseFlags.branch,
-          "default",
-          async () => "other",
-        );
-        mockJournal();
-        mockFollowUp();
-        mockEvents(JOURNAL_END, allEvents);
-      })
-      .finally(() => sandbox.restore())
-      .stdout()
-      .stderr()
-      .command(["agent", "Hi", "--session", SESSION_ID, "--response-only"])
-      .it("isn't moved by the branch in .knockbranch", () => {
-        expect(runBody.context).to.eql([
-          { type: "environment", value: "my-feature" },
-        ]);
-      });
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .do(() => {
+          mockJournal();
+          mockFollowUp();
+          mockEvents(JOURNAL_END, allEvents);
+        })
+        .stdout()
+        .stderr()
+        .command(["agent", "Hi", "--session", SESSION_ID, "--response-only"])
+        .it("isn't moved by its branch or environment", () => {
+          expect(runBody.context).to.eql([
+            { type: "environment", value: "my-feature" },
+          ]);
+        });
 
-    test
-      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
-      .do(() => {
-        sandbox.replace(
-          BranchScopedCommand.baseFlags.branch,
-          "default",
-          async () => "other",
-        );
-        mockJournal();
-        mockFollowUp();
-        mockEvents(JOURNAL_END, allEvents);
-      })
-      .finally(() => sandbox.restore())
-      .stdout()
-      .stderr()
-      .command([
-        "agent",
-        "Hi",
-        "--session",
-        SESSION_ID,
-        "--environment",
-        "staging",
-        "--response-only",
-      ])
-      .it(
-        "doesn't refuse an environment over the branch in .knockbranch",
-        () => {
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .do(() => {
+          mockJournal();
+          mockFollowUp();
+          mockEvents(JOURNAL_END, allEvents);
+        })
+        .stdout()
+        .stderr()
+        .command([
+          "agent",
+          "Hi",
+          "--session",
+          SESSION_ID,
+          "--environment",
+          "staging",
+          "--response-only",
+        ])
+        .it("moves to an environment that's passed", () => {
           expect(runBody.context).to.eql([
             { type: "environment", value: "staging" },
           ]);
-        },
-      );
+        });
+    });
 
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })

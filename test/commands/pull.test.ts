@@ -8,7 +8,7 @@ import * as fs from "fs-extra";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
 
-import { factory } from "@/../test/support";
+import { factory, useBranchFile } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
 import { AudienceData } from "@/lib/marshal/audience";
@@ -286,6 +286,32 @@ describe("commands/pull", () => {
           branch: "my-feature-branch-123",
         });
         sinon.assert.calledOnce(enquirer.prototype.prompt as any);
+      });
+  });
+
+  describe("with a .knockbranch file", () => {
+    useBranchFile("prod-branch\nproduction\n");
+
+    setupWithListStubs(
+      [{ key: "messages" }],
+      [{ key: "partial-a" }],
+      [{ locale_code: "en" }],
+      [{ key: "workflow-a" }],
+      [{ key: "message-type-a" }],
+      [{ key: "guide-a" }],
+    )
+      .stdout()
+      .command(["pull", "--knock-dir", sandboxDir])
+      .it("passes its branch and environment on to each resource", () => {
+        assertApiV1ListFunctionsCalled({
+          environment: "production",
+          branch: "prod-branch",
+        });
+        // Goals aren't branched, so they only get the environment.
+        sinon.assert.calledWith(
+          KnockMgmt.Goals.prototype.list as any,
+          sinon.match({ environment: "production" }),
+        );
       });
   });
 

@@ -24,9 +24,6 @@ WARNING: Archiving a guide affects ALL environments, not only the one you
 pass. The guide is archived in every environment and its key is freed, so a
 new guide can use it. Restore it with \`knock guide unarchive\`.
 
-Archiving can't target a branch. Run \`knock branch exit\` first if you are on
-one.
-
 If a local copy exists in <knock dir>/guides/<key> (or in --guides-dir), that
 directory is removed so a later push does not create the guide again. Any
 changes in it that you haven't pushed are lost.
@@ -37,7 +34,6 @@ changes in it that you haven't pushed are lost.
       required: true,
       summary: "The environment to use.",
     }),
-    branch: CustomFlags.branch,
     "guides-dir": CustomFlags.dirPath({
       summary:
         "The directory to look in for a local copy of the guide. Defaults to the guides directory in your knock dir.",
@@ -60,14 +56,7 @@ changes in it that you haven't pushed are lost.
   async run(): Promise<ArchiveGuideResult | void> {
     const { args, flags } = this.props;
     const { guideKey } = args;
-    const { branch, force, json } = flags;
-
-    if (branch) {
-      this.error(
-        `Archiving a guide affects every environment, so it can't run from the \`${branch}\` branch. ` +
-          "Run `knock branch exit` and try again.",
-      );
-    }
+    const { force, json } = flags;
 
     if (json && !force) {
       this.error("Pass --force to archive a guide when using --json.");

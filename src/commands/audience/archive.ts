@@ -2,7 +2,6 @@ import { Args, Flags, ux } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { ApiError } from "@/lib/helpers/error";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { promptToConfirm, spinner } from "@/lib/helpers/ux";
 
 export default class AudienceArchive extends BaseCommand<
@@ -20,7 +19,6 @@ Use this command with caution.
       required: true,
       summary: "The environment to use.",
     }),
-    branch: CustomFlags.branch,
     force: Flags.boolean({
       summary: "Skip confirmation prompt.",
     }),

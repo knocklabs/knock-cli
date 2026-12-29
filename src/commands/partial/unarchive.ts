@@ -3,7 +3,6 @@ import { Args, Flags } from "@oclif/core";
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
 import { formatScopeFlags } from "@/lib/helpers/command";
-import * as CustomFlags from "@/lib/helpers/flag";
 import { withSpinner } from "@/lib/helpers/request";
 
 export default class PartialUnarchive extends BaseCommand<
@@ -15,9 +14,6 @@ export default class PartialUnarchive extends BaseCommand<
 Restores an archived partial by its original key, along with every copy
 archived with it in other environments. When the key was archived more than
 once, the most recent archive is restored.
-
-Unarchiving can't target a branch. Run \`knock branch exit\` first if you are on
-one.
 `;
 
   static flags = {
@@ -25,7 +21,6 @@ one.
       required: true,
       summary: "The environment to use.",
     }),
-    branch: CustomFlags.branch,
   };
 
   static args = {
@@ -40,14 +35,7 @@ one.
   async run(): Promise<ApiV1.UnarchivePartialResp | void> {
     const { args, flags } = this.props;
     const { partialKey } = args;
-    const { branch, json } = flags;
-
-    if (branch) {
-      this.error(
-        `Unarchiving a partial affects every environment, so it can't run from the \`${branch}\` branch. ` +
-          "Run `knock branch exit` and try again.",
-      );
-    }
+    const { json } = flags;
 
     const resp = await withSpinner<ApiV1.UnarchivePartialResp>(
       () => this.apiV1.unarchivePartial(this.props),
