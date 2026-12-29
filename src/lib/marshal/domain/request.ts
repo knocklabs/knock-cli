@@ -38,7 +38,9 @@ export const formatDomainErrorMessage = (
   access: DomainAccess,
   hostname?: string,
 ): string => {
-  const message = formatErrorRespMessage(resp);
+  // A proxy in between can answer with HTML or nothing, which has no message.
+  const message =
+    formatErrorRespMessage(resp) || `Request failed (HTTP ${resp.status})`;
   const step = isSuccessResp(resp)
     ? undefined
     : nextStep(resp, access, hostname);

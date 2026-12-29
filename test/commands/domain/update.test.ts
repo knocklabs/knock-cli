@@ -167,6 +167,73 @@ describe("commands/domain/update", () => {
     })
     .it("says a read-only token can't change domains");
 
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(factory.resp({ data: trackingDomain })),
+    )
+    .stub(KnockApiV1.prototype, "upsertDomain", (stub) =>
+      stub.resolves(factory.resp({ data: { domain: trackingDomain } })),
+    )
+    .stdout()
+    .command(["domain update", "--link-type", "none", "links.example.com"])
+    .it("clears the link types with none", () => {
+      sinon.assert.calledWith(upsertStub(), "links.example.com", {
+        link_types: [],
+      });
+    });
+
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) => stub.resolves())
+    .command([
+      "domain update",
+      "links.example.com",
+      "--link-type",
+      "none",
+      "--link-type",
+      "longlink",
+    ])
+    .catch(/--link-type none can't be combined/)
+    .it("refuses none with other link types");
+
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(factory.resp({ data: trackingDomain })),
+    )
+    .stub(KnockApiV1.prototype, "upsertDomain", (stub) =>
+      stub.resolves(factory.resp({ data: { domain: trackingDomain } })),
+    )
+    .stdout()
+    .command([
+      "domain update",
+      "--active-in",
+      "production",
+      "links.example.com",
+    ])
+    .it("takes the hostname after a repeatable flag", () => {
+      sinon.assert.calledWith(upsertStub(), "links.example.com", {
+        environments: ["production"],
+      });
+    });
+
+  for (const data of ["", "<html>Forbidden</html>"]) {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+        stub.resolves(factory.resp({ status: 403, data })),
+      )
+      .stdout()
+      .command(["domain update", "links.example.com", "--active-in", "none"])
+      .catch((error) => {
+        expect(error.message).to.contain("Request failed (HTTP 403)");
+        expect(error.message).to.not.contain("undefined");
+        expect(error.message).to.contain("Domains scope set to Manage");
+      })
+      .it(`gives the status when a 403 has the body "${data}"`);
+  }
+
   for (const hostname of ["", "  "]) {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
