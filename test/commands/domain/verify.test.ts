@@ -4,7 +4,9 @@ import * as sinon from "sinon";
 import { factory } from "@/../test/support";
 import { MAX_POLL_FAILURES } from "@/commands/domain/verify";
 import KnockApiV1 from "@/lib/api-v1";
+import auth from "@/lib/auth";
 import { pollTimer } from "@/lib/marshal/domain";
+import { UserConfig, UserConfigStore } from "@/lib/user-config";
 
 import { failedPreferenceDomain, trackingDomain } from "./fixtures";
 
@@ -16,6 +18,7 @@ const errorResp = (status: number) =>
   factory.resp({ status, data: { message: "Request failed" } });
 const getStub = () => KnockApiV1.prototype.getDomain as sinon.SinonStub;
 const sleepStub = () => pollTimer.sleep as sinon.SinonStub;
+const sleeps = () => sleepStub().args.map(([ms]) => ms);
 
 describe("commands/domain/verify", () => {
   test
@@ -151,30 +154,141 @@ describe("commands/domain/verify", () => {
       });
   }
 
+  describe("given a user session that expires during the wait", () => {
+    let userConfig: UserConfig;
+
+    test
+      .do(() => {
+        userConfig = {
+          userSession: factory.authenticatedSession({ accessToken: "first" }),
+        };
+      })
+      .stub(UserConfigStore.prototype, "get", (stub) =>
+        stub.callsFake(() => userConfig),
+      )
+      .stub(UserConfigStore.prototype, "set", (stub) =>
+        stub.callsFake(async (updated: UserConfig) => {
+          userConfig = { ...userConfig, ...updated };
+          return userConfig;
+        }),
+      )
+      // The first refresh is the one every command does as it starts.
+      .stub(auth, "refreshAccessToken", (stub) =>
+        stub
+          .onFirstCall()
+          .resolves(factory.authenticatedSession({ accessToken: "second" }))
+          .onSecondCall()
+          .resolves(factory.authenticatedSession({ accessToken: "third" })),
+      )
+      .stub(KnockApiV1.prototype, "verifyDomain", (stub) =>
+        stub.resolves(verifyResp(pending)),
+      )
+      .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+        stub
+          .onFirstCall()
+          .resolves(errorResp(401))
+          .onSecondCall()
+          .resolves(factory.resp({ data: trackingDomain })),
+      )
+      .stub(pollTimer, "sleep", (stub) => stub.resolves())
+      .stdout()
+      .command(["domain verify", "links.example.com", "--wait"])
+      .it("refreshes the token once and carries on", (ctx) => {
+        const refresh = auth.refreshAccessToken as sinon.SinonStub;
+        sinon.assert.calledTwice(refresh);
+        sinon.assert.callOrder(
+          refresh,
+          KnockApiV1.prototype.verifyDomain as sinon.SinonStub,
+          getStub(),
+          refresh,
+          getStub(),
+        );
+        sinon.assert.calledTwice(getStub());
+
+        // The check after the refresh uses the new token.
+        const { client } = getStub().secondCall.thisValue as KnockApiV1;
+        expect(client.defaults.headers.Authorization).to.equal("Bearer third");
+        expect(ctx.stdout).to.contain("Domain `links.example.com` is verified");
+      });
+  });
+
+  describe("given a domain that stays pending", () => {
+    let now: number;
+
+    // Runs on a fake clock, where each check takes `checkMs`, or as long as it's allowed to.
+    const waitWithTimeout = (timeout: string, checkMs: number) =>
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .do(() => {
+          now = 0;
+        })
+        .stub(KnockApiV1.prototype, "verifyDomain", (stub) =>
+          stub.resolves(verifyResp(pending)),
+        )
+        .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+          stub.callsFake(async (_props, config: { timeout: number }) => {
+            now += Math.min(checkMs, config.timeout);
+            if (checkMs > config.timeout) throw new Error("timeout exceeded");
+            return factory.resp({ data: pending });
+          }),
+        )
+        .stub(pollTimer, "now", (stub) => stub.callsFake(() => now))
+        .stub(pollTimer, "sleep", (stub) =>
+          stub.callsFake(async (ms: number) => {
+            now += ms;
+          }),
+        )
+        .stdout()
+        .stderr()
+        .command([
+          "domain verify",
+          "links.example.com",
+          "--wait",
+          "--timeout",
+          timeout,
+        ])
+        .catch(new RegExp(`is still pending after ${timeout}s`));
+
+    waitWithTimeout("30", 0).it(
+      "checks a last time before the timeout",
+      (ctx) => {
+        expect(sleeps()).to.eql([10_000, 10_000, 8000]);
+        sinon.assert.calledThrice(getStub());
+        expect(ctx.stderr).to.contain(
+          "CNAME links.example.com a-very-long-cname-target",
+        );
+      },
+    );
+
+    waitWithTimeout("19", 0).it(
+      "waits out a timeout that isn't a multiple of the interval",
+      () => expect(sleeps()).to.eql([10_000, 7000]),
+    );
+
+    waitWithTimeout("30", 9000).it("counts slow checks as time waited", () => {
+      expect(sleeps()).to.eql([10_000, 9000]);
+      expect(now).to.equal(30_000);
+    });
+
+    waitWithTimeout("60", Number.POSITIVE_INFINITY).it(
+      "cuts off stalled checks, and ends at the timeout",
+      () => {
+        const limits = getStub().args.map(([, config]) => config.timeout);
+        expect(limits).to.eql([30_000, 10_000]);
+        expect(now).to.equal(60_000);
+      },
+    );
+  });
+
   test
     .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
-    .stub(KnockApiV1.prototype, "verifyDomain", (stub) =>
-      stub.resolves(verifyResp(pending)),
-    )
-    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
-      stub.resolves(factory.resp({ data: pending })),
-    )
-    .stub(pollTimer, "sleep", (stub) => stub.resolves())
-    .stdout()
-    .stderr()
-    .command([
-      "domain verify",
-      "links.example.com",
-      "--wait",
-      "--timeout",
-      "30",
-    ])
-    .catch(/is still pending after 30s/)
-    .it("gives up after the timeout", (ctx) => {
-      expect(ctx.stderr).to.contain(
-        "CNAME links.example.com a-very-long-cname-target",
+    .stub(KnockApiV1.prototype, "verifyDomain", (stub) => stub.resolves())
+    .command(["domain verify", "links.example.com", "--timeout", "60"])
+    .catch(/--wait/)
+    .it("does not make a request given --timeout without --wait", () => {
+      sinon.assert.notCalled(
+        KnockApiV1.prototype.verifyDomain as sinon.SinonStub,
       );
-      sinon.assert.calledThrice(getStub());
     });
 
   test
