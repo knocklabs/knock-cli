@@ -144,6 +144,30 @@ describe("commands/domain/create", () => {
     .exit(2)
     .it("requires a type");
 
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(notFound()),
+    )
+    .stub(KnockApiV1.prototype, "upsertDomain", (stub) =>
+      stub.resolves(factory.resp({ data: { domain: newDomain } })),
+    )
+    .stdout()
+    .command([
+      "domain create",
+      "--type",
+      "tracking_link",
+      "--link-type",
+      "longlink",
+      "links.example.com",
+    ])
+    .it("takes the hostname after a repeatable flag", () => {
+      sinon.assert.calledWith(upsertStub(), "links.example.com", {
+        type: "tracking_link",
+        link_types: ["longlink"],
+      });
+    });
+
   for (const hostname of ["", "  "]) {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })

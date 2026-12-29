@@ -33,6 +33,7 @@ export default class DomainCreate extends BaseCommand<typeof DomainCreate> {
         "A kind of tracking the domain serves. Repeatable. Tracking link domains only.",
       options: [...LINK_TYPES],
       multiple: true,
+      multipleNonGreedy: true,
     }),
   };
 
