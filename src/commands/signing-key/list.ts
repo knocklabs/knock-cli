@@ -1,0 +1,81 @@
+import { ux } from "@oclif/core";
+import { AxiosResponse } from "axios";
+
+import * as ApiV1 from "@/lib/api-v1";
+import BaseCommand from "@/lib/base-command";
+import { formatCommandScope } from "@/lib/helpers/command";
+import { formatDate } from "@/lib/helpers/date";
+import * as CustomFlags from "@/lib/helpers/flag";
+import { merge } from "@/lib/helpers/object.isomorphic";
+import {
+  maybePromptPageAction,
+  pageFlags,
+  paramsForPageAction,
+} from "@/lib/helpers/page";
+import { withSpinner } from "@/lib/helpers/request";
+
+export default class SigningKeyList extends BaseCommand<typeof SigningKeyList> {
+  static summary = "Display all signing keys for an environment.";
+
+  static description =
+    "An environment has at most one signing key, and its private key is never shown. Branches use the signing key of the environment they're based on.";
+
+  static flags = {
+    environment: CustomFlags.environment,
+    ...pageFlags,
+  };
+
+  static enableJsonFlag = true;
+
+  async run(): Promise<ApiV1.ListSigningKeyResp | void> {
+    const resp = await this.request();
+
+    if (this.jsonEnabled()) return resp.data;
+
+    return this.render(resp.data);
+  }
+
+  async request(
+    pageParams = {},
+  ): Promise<AxiosResponse<ApiV1.ListSigningKeyResp>> {
+    const props = merge(this.props, { flags: { ...pageParams } });
+
+    return withSpinner<ApiV1.ListSigningKeyResp>(() =>
+      this.apiV1.listSigningKeys(props),
+    );
+  }
+
+  async render(data: ApiV1.ListSigningKeyResp): Promise<void> {
+    const { entries } = data;
+
+    const scope = formatCommandScope(this.props.flags);
+    const noun = entries.length === 1 ? "signing key" : "signing keys";
+    this.log(`‣ Showing ${entries.length} ${noun} in ${scope}\n`);
+
+    ux.table(entries, {
+      id: {
+        header: "ID",
+      },
+      created_at: {
+        header: "Created at",
+        get: (entry) => formatDate(entry.created_at),
+      },
+    });
+
+    return this.prompt(data);
+  }
+
+  async prompt(data: ApiV1.ListSigningKeyResp): Promise<void> {
+    const { page_info } = data;
+
+    const pageAction = await maybePromptPageAction(page_info);
+    const pageParams = pageAction && paramsForPageAction(pageAction, page_info);
+
+    if (pageParams) {
+      this.log("\n");
+
+      const resp = await this.request(pageParams);
+      return this.render(resp.data);
+    }
+  }
+}
