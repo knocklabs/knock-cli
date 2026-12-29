@@ -101,6 +101,9 @@
       "commit": {
         "description": "Commit or promote changes."
       },
+      "domain": {
+        "description": "Manage custom domains."
+      },
       "goal": {
         "description": "Manage goals."
       },

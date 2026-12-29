@@ -38,6 +38,7 @@ import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import * as ApiKey from "@/lib/marshal/api-key";
 import * as Audience from "@/lib/marshal/audience";
 import * as Broadcast from "@/lib/marshal/broadcast";
+import * as Domain from "@/lib/marshal/domain";
 import * as EmailLayout from "@/lib/marshal/email-layout";
 import * as Guide from "@/lib/marshal/guide";
 import * as GuideGroup from "@/lib/marshal/guide-group";
@@ -1005,6 +1006,19 @@ export default class ApiV1 {
     return this.post("/signing_keys", data, { params });
   }
 
+  // By resources: Domains
+
+  // Domains belong to the account, so these take no environment or branch.
+  async listDomains({ flags }: Props): Promise<AxiosResponse<ListDomainResp>> {
+    const params = prune({ type: flags.type, ...toPageParams(flags) });
+
+    return this.get("/domains", { params });
+  }
+
+  async getDomain({ args }: Props): Promise<AxiosResponse<Domain.DomainData>> {
+    return this.get(`/domains/${encodeURIComponent(String(args.hostname))}`);
+  }
+
   async validateGuide(
     { flags }: Props,
     guide: Guide.GuideInput,
@@ -1937,6 +1951,8 @@ export type ListVariablesParams = {
 export type ListApiKeyResp = PaginatedResp<ApiKey.ApiKeyData>;
 
 export type ListSigningKeyResp = PaginatedResp<SigningKey.SigningKeyData>;
+
+export type ListDomainResp = PaginatedResp<Domain.DomainData>;
 
 export type ListVariableResp = PaginatedResp<Variable.Variable>;
 
