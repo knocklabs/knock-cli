@@ -10,8 +10,11 @@ import {
   pageFlags,
   paramsForPageAction,
 } from "@/lib/helpers/page";
-import { withSpinner } from "@/lib/helpers/request";
-import { DOMAIN_TYPES, formatActiveIn } from "@/lib/marshal/domain";
+import {
+  DOMAIN_TYPES,
+  formatActiveIn,
+  withDomainSpinner,
+} from "@/lib/marshal/domain";
 
 export default class DomainList extends BaseCommand<typeof DomainList> {
   static summary = "Display all custom domains for the account.";
@@ -40,8 +43,9 @@ export default class DomainList extends BaseCommand<typeof DomainList> {
   async request(pageParams = {}): Promise<AxiosResponse<ApiV1.ListDomainResp>> {
     const props = merge(this.props, { flags: { ...pageParams } });
 
-    return withSpinner<ApiV1.ListDomainResp>(() =>
-      this.apiV1.listDomains(props),
+    return withDomainSpinner<ApiV1.ListDomainResp>(
+      () => this.apiV1.listDomains(props),
+      "read",
     );
   }
 

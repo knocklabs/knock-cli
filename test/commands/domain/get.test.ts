@@ -93,6 +93,24 @@ describe("commands/domain/get", () => {
     .catch((error) => expect(error.message).to.contain("Domain not found"))
     .it("shows the API's error for an unknown domain");
 
+  test
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(
+        factory.resp({
+          status: 403,
+          statusText: "Forbidden",
+          data: { message: "You do not have permission" },
+        }),
+      ),
+    )
+    .stdout()
+    .command(["domain get", "links.example.com"])
+    .catch((error) =>
+      expect(error.message).to.contain("Domains scope set to Read or Manage"),
+    )
+    .it("says which scope a forbidden token needs");
+
   for (const hostname of ["", "  "]) {
     test
       .env({ KNOCK_SERVICE_TOKEN: "valid-token" })

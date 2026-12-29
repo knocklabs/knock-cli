@@ -34,3 +34,10 @@ export type DomainData = {
   created_at: string;
   updated_at: string;
 };
+
+// The body of an upsert. A field left out keeps its current value.
+export type DomainInput = {
+  type?: DomainType;
+  environments?: string[];
+  link_types?: LinkType[];
+};
