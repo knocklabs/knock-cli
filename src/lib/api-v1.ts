@@ -35,6 +35,7 @@ import {
 import { AnyObj, prune } from "@/lib/helpers/object.isomorphic";
 import { PaginatedResp, toPageParams } from "@/lib/helpers/page";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import * as ApiKey from "@/lib/marshal/api-key";
 import * as Audience from "@/lib/marshal/audience";
 import * as Broadcast from "@/lib/marshal/broadcast";
 import * as EmailLayout from "@/lib/marshal/email-layout";
@@ -947,6 +948,35 @@ export default class ApiV1 {
     const params = prune({ environment });
 
     return this.delete(`/variables/${encodeURIComponent(key)}`, { params });
+  }
+
+  // By resources: API keys
+
+  async listApiKeys({ flags }: Props): Promise<AxiosResponse<ListApiKeyResp>> {
+    const params = prune({
+      environment: flags.environment,
+      type: flags.type,
+      ...toPageParams(flags),
+    });
+
+    return this.get("/api_keys", { params });
+  }
+
+  async createApiKey({
+    flags,
+  }: Props): Promise<AxiosResponse<ApiKey.CreatedApiKeyData>> {
+    const params = prune({ environment: flags.environment });
+    const data = { name: flags.name, type: flags.type };
+
+    return this.post("/api_keys", data, { params });
+  }
+
+  async revokeApiKey({ args, flags }: Props): Promise<AxiosResponse<void>> {
+    const params = prune({ environment: flags.environment });
+
+    return this.delete(`/api_keys/${encodeURIComponent(String(args.id))}`, {
+      params,
+    });
   }
 
   async validateGuide(
@@ -1877,6 +1907,8 @@ export type ListVariablesParams = {
   before?: string;
   limit?: number;
 };
+
+export type ListApiKeyResp = PaginatedResp<ApiKey.ApiKeyData>;
 
 export type ListVariableResp = PaginatedResp<Variable.Variable>;
 
