@@ -6,9 +6,31 @@ import KnockApiV1 from "@/lib/api-v1";
 
 import { failedPreferenceDomain, trackingDomain } from "./fixtures";
 
+// Wider than the terminal once they're joined.
+const MANY_ENVIRONMENTS = Array.from(
+  { length: 20 },
+  (_, i) => `environment-${i}`,
+);
+
 const getStub = () => KnockApiV1.prototype.getDomain as sinon.SinonStub;
 
 describe("commands/domain/get", () => {
+  test
+    // Without a terminal, oclif only cuts tables off with this set.
+    .env({ KNOCK_SERVICE_TOKEN: "valid-token", CLI_UX_SKIP_TTY_CHECK: "1" })
+    .stub(KnockApiV1.prototype, "getDomain", (stub) =>
+      stub.resolves(
+        factory.resp({
+          data: { ...trackingDomain, environments: MANY_ENVIRONMENTS },
+        }),
+      ),
+    )
+    .stdout()
+    .command(["domain get", "links.example.com"])
+    .it("never cuts off where the domain is active", (ctx) => {
+      expect(ctx.stdout).to.contain(MANY_ENVIRONMENTS.join(", "));
+    });
+
   test
     .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
     .stub(KnockApiV1.prototype, "getDomain", (stub) =>
@@ -88,4 +110,17 @@ describe("commands/domain/get", () => {
       expect(error.message).to.contain("Domains scope set to Read or Manage"),
     )
     .it("says which scope a forbidden token needs");
+
+  for (const hostname of ["", "  "]) {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "getDomain", (stub) => stub.resolves())
+      .command(["domain get", hostname])
+      .catch(/Value must not be empty/)
+      .it(`does not make a request given "${hostname}" as the hostname`, () => {
+        sinon.assert.notCalled(
+          KnockApiV1.prototype.getDomain as sinon.SinonStub,
+        );
+      });
+  }
 });
