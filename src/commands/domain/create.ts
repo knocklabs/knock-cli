@@ -1,6 +1,7 @@
-import { Args, Flags } from "@oclif/core";
+import { Flags } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
+import { CustomArgs } from "@/lib/helpers/arg";
 import { ApiError } from "@/lib/helpers/error";
 import { isSuccessResp } from "@/lib/helpers/request";
 import { spinner } from "@/lib/helpers/ux";
@@ -36,7 +37,7 @@ export default class DomainCreate extends BaseCommand<typeof DomainCreate> {
   };
 
   static args = {
-    hostname: Args.string({
+    hostname: CustomArgs.nonEmptyString({
       required: true,
       description: "The domain's hostname, such as links.example.com.",
     }),

@@ -166,4 +166,17 @@ describe("commands/domain/update", () => {
       expect(error.message).to.not.contain("Read or Manage");
     })
     .it("says a read-only token can't change domains");
+
+  for (const hostname of ["", "  "]) {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "getDomain", (stub) => stub.resolves())
+      .command(["domain update", hostname, "--active-in", "none"])
+      .catch(/Value must not be empty/)
+      .it(`does not make a request given "${hostname}" as the hostname`, () => {
+        sinon.assert.notCalled(
+          KnockApiV1.prototype.getDomain as sinon.SinonStub,
+        );
+      });
+  }
 });

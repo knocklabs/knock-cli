@@ -205,4 +205,17 @@ describe("commands/domain/verify", () => {
     .command(["domain verify", "missing.example.com"])
     .catch((error) => expect(error.message).to.contain("does not exist"))
     .it("shows the API's error for an unknown domain");
+
+  for (const hostname of ["", "  "]) {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "verifyDomain", (stub) => stub.resolves())
+      .command(["domain verify", hostname])
+      .catch(/Value must not be empty/)
+      .it(`does not make a request given "${hostname}" as the hostname`, () => {
+        sinon.assert.notCalled(
+          KnockApiV1.prototype.verifyDomain as sinon.SinonStub,
+        );
+      });
+  }
 });
