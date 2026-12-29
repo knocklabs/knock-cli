@@ -74,4 +74,15 @@ describe("lib/api-v1 domains", () => {
     expect(scope.isDone()).to.equal(true);
     expect(resp.data.domain.domain).to.equal("links.example.com");
   });
+
+  it("DELETEs /v1/domains/:hostname", async () => {
+    const scope = nock(API_ORIGIN)
+      .delete("/v1/domains/links.example.com")
+      .reply(204);
+
+    const resp = await apiV1.deleteDomain("links.example.com");
+
+    expect(scope.isDone()).to.equal(true);
+    expect(resp.status).to.equal(204);
+  });
 });
