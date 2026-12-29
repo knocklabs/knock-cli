@@ -1015,8 +1015,14 @@ export default class ApiV1 {
     return this.get("/domains", { params });
   }
 
-  async getDomain({ args }: Props): Promise<AxiosResponse<Domain.DomainData>> {
-    return this.get(`/domains/${encodeURIComponent(String(args.hostname))}`);
+  async getDomain(
+    { args }: Props,
+    config?: AxiosRequestConfig,
+  ): Promise<AxiosResponse<Domain.DomainData>> {
+    return this.get(
+      `/domains/${encodeURIComponent(String(args.hostname))}`,
+      config,
+    );
   }
 
   // Creates the domain or updates the existing one. Fields left out are unchanged.
@@ -1025,6 +1031,14 @@ export default class ApiV1 {
     domain: Domain.DomainInput,
   ): Promise<AxiosResponse<UpsertDomainResp>> {
     return this.put(`/domains/${encodeURIComponent(hostname)}`, { domain });
+  }
+
+  // Starts checking the domain's DNS records. Returns it as pending, or unchanged if it's already
+  // pending or verified.
+  async verifyDomain(
+    hostname: string,
+  ): Promise<AxiosResponse<UpsertDomainResp>> {
+    return this.put(`/domains/${encodeURIComponent(hostname)}/verify`);
   }
 
   async validateGuide(

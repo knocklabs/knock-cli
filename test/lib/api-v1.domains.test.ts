@@ -63,4 +63,15 @@ describe("lib/api-v1 domains", () => {
     expect(scope.isDone()).to.equal(true);
     expect(resp.data.domain.domain).to.equal("links.example.com");
   });
+
+  it("PUTs /v1/domains/:hostname/verify", async () => {
+    const scope = nock(API_ORIGIN)
+      .put("/v1/domains/links.example.com/verify")
+      .reply(200, { domain: { domain: "links.example.com" } });
+
+    const resp = await apiV1.verifyDomain("links.example.com");
+
+    expect(scope.isDone()).to.equal(true);
+    expect(resp.data.domain.domain).to.equal("links.example.com");
+  });
 });

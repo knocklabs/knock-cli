@@ -44,3 +44,16 @@ export const parseLinkTypes = (
 
   return { linkTypes: types as LinkType[] };
 };
+
+// Wrapped in an object so tests can skip the wait.
+export const pollTimer = {
+  now(): number {
+    return performance.now();
+  },
+
+  async sleep(ms: number): Promise<void> {
+    await new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+  },
+};
