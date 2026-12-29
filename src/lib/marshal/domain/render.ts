@@ -25,10 +25,14 @@ export const renderDomain = (log: Log, domain: DomainData): void => {
     { key: "Updated at", value: formatDateTime(domain.updated_at) },
   ];
 
-  ux.table(rows, {
-    key: { header: "Domain", minWidth: 16 },
-    value: { header: "", minWidth: 24 },
-  });
+  ux.table(
+    rows,
+    {
+      key: { header: "Domain", minWidth: 16 },
+      value: { header: "", minWidth: 24 },
+    },
+    { "no-truncate": true },
+  );
 
   log("\n‣ DNS records\n");
 

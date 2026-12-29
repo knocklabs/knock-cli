@@ -1,6 +1,5 @@
-import { Args } from "@oclif/core";
-
 import BaseCommand from "@/lib/base-command";
+import { CustomArgs } from "@/lib/helpers/arg";
 import {
   DomainData,
   renderDomain,
@@ -14,7 +13,7 @@ export default class DomainGet extends BaseCommand<typeof DomainGet> {
     "Publish the DNS records with your DNS provider so Knock can verify the domain. Active-in environments are the ones in your current project.";
 
   static args = {
-    hostname: Args.string({
+    hostname: CustomArgs.nonEmptyString({
       required: true,
       description: "The domain's hostname, such as preferences.example.com.",
     }),
