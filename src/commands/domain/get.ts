@@ -1,6 +1,7 @@
-import { Args, ux } from "@oclif/core";
+import { ux } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
+import { CustomArgs } from "@/lib/helpers/arg";
 import { formatDateTime } from "@/lib/helpers/date";
 import { withSpinner } from "@/lib/helpers/request";
 import { DomainData, formatActiveIn } from "@/lib/marshal/domain";
@@ -12,7 +13,7 @@ export default class DomainGet extends BaseCommand<typeof DomainGet> {
     "Publish the DNS records with your DNS provider so Knock can verify the domain. Active-in environments are the ones in your current project.";
 
   static args = {
-    hostname: Args.string({
+    hostname: CustomArgs.nonEmptyString({
       required: true,
       description: "The domain's hostname, such as preferences.example.com.",
     }),
@@ -49,10 +50,14 @@ export default class DomainGet extends BaseCommand<typeof DomainGet> {
       { key: "Updated at", value: formatDateTime(domain.updated_at) },
     ];
 
-    ux.table(rows, {
-      key: { header: "Domain", minWidth: 16 },
-      value: { header: "", minWidth: 24 },
-    });
+    ux.table(
+      rows,
+      {
+        key: { header: "Domain", minWidth: 16 },
+        value: { header: "", minWidth: 24 },
+      },
+      { "no-truncate": true },
+    );
 
     this.log("\n‣ DNS records\n");
 
