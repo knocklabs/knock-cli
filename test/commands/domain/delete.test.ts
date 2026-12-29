@@ -99,4 +99,17 @@ describe("commands/domain/delete", () => {
       );
     })
     .it("says how to free a domain that's in use");
+
+  for (const hostname of ["", "  "]) {
+    test
+      .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+      .stub(KnockApiV1.prototype, "deleteDomain", (stub) => stub.resolves())
+      .command(["domain delete", hostname, "--force"])
+      .catch(/Value must not be empty/)
+      .it(`does not make a request given "${hostname}" as the hostname`, () => {
+        sinon.assert.notCalled(
+          KnockApiV1.prototype.deleteDomain as sinon.SinonStub,
+        );
+      });
+  }
 });
