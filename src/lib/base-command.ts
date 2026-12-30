@@ -1,5 +1,6 @@
 import { Command, Flags, Interfaces, ux } from "@oclif/core";
 import { isAxiosError } from "axios";
+import { omit } from "lodash";
 
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
 
@@ -176,16 +177,15 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
   }
 
   /*
-   * In --json mode, oclif holds back output while the spinner runs and doesn't
-   * stop it on an error, so the error JSON would be lost. It also takes the exit
-   * code from the error, which is 0 when a command quits early, though it prints
-   * an error. Stop the spinner, and always fail.
+   * oclif holds back output while the spinner runs. It doesn't stop the spinner
+   * in --json mode, or for an error with no message, so the output would be lost.
+   *
+   * In --json mode it also takes the exit code from the error, which is 0 when a
+   * command quits early, though it prints an error. Always fail instead.
    */
   protected async catch(err: Interfaces.CommandError): Promise<any> {
-    if (this.jsonEnabled()) {
-      ux.action.stop("!");
-      process.exitCode ??= err.exitCode ?? 1;
-    }
+    if (this.jsonEnabled() || !err.message) ux.action.stop("!");
+    if (this.jsonEnabled()) process.exitCode ??= err.exitCode ?? 1;
 
     return super.catch(err);
   }
@@ -197,6 +197,9 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
   // An axios error, such as a connection failure, carries its request, which
   // is circular, and its config, which holds the Authorization header. Keep
   // only what describes the failure.
+  //
+  // An oclif parse error carries the whole command in `parse`, with the service
+  // token and the saved session, so leave that out.
   protected toErrorJson(err: unknown): unknown {
     if (isAxiosError(err)) {
       const { name, code, message, response } = err;
@@ -204,7 +207,7 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     }
 
     if (err instanceof Error) {
-      return { error: { ...err, message: err.message } };
+      return { error: { ...omit(err, "parse"), message: err.message } };
     }
 
     return super.toErrorJson(err);

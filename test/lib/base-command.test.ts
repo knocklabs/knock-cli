@@ -14,6 +14,15 @@ class FailsWhileLoading extends BaseCommand<typeof FailsWhileLoading> {
   }
 }
 
+class FailsWithoutMessage extends BaseCommand<typeof FailsWithoutMessage> {
+  protected requiresAuth = false;
+
+  async run(): Promise<void> {
+    ux.action.start("Loading");
+    this.error("");
+  }
+}
+
 class QuitsEarly extends BaseCommand<typeof QuitsEarly> {
   static enableJsonFlag = true;
   protected requiresAuth = false;
@@ -24,7 +33,7 @@ class QuitsEarly extends BaseCommand<typeof QuitsEarly> {
 }
 
 describe("lib/base-command", () => {
-  describe("given --json and an error", () => {
+  describe("given an error", () => {
     let config: Config;
     let exitCode: typeof process.exitCode;
 
@@ -45,17 +54,49 @@ describe("lib/base-command", () => {
     fancy
       .stdout()
       .stderr()
-      .it("prints the error when the spinner is running", async (ctx) => {
-        await FailsWhileLoading.run(["--json"], config);
+      .it(
+        "prints the error in --json mode when the spinner is running",
+        async (ctx) => {
+          await FailsWhileLoading.run(["--json"], config);
 
-        expect(JSON.parse(ctx.stdout).error.message).to.equal("Nope");
+          expect(JSON.parse(ctx.stdout).error.message).to.equal("Nope");
+          expect(process.exitCode).to.equal(1);
+        },
+      );
+
+    fancy
+      .stdout()
+      .it("fails in --json mode when the command quits early", async () => {
+        await QuitsEarly.run(["--json"], config);
+
         expect(process.exitCode).to.equal(1);
       });
 
-    fancy.stdout().it("fails when the command quits early", async () => {
-      await QuitsEarly.run(["--json"], config);
+    fancy
+      .stderr()
+      .it("stops the spinner when the error has no message", async () => {
+        const error = await FailsWithoutMessage.run([], config).catch(
+          (error_) => error_,
+        );
 
-      expect(process.exitCode).to.equal(1);
-    });
+        expect(error).to.be.an("error");
+
+        expect(ux.action.running).to.equal(false);
+      });
+
+    fancy
+      .env({ KNOCK_SERVICE_TOKEN: "secret-token" })
+      .stdout()
+      .it(
+        "leaves the token out of a parse error in --json mode",
+        async (ctx) => {
+          await QuitsEarly.run(["--json", "--bogus"], config);
+
+          const { error } = JSON.parse(ctx.stdout);
+          expect(error.message).to.contain("Nonexistent flag: --bogus");
+          expect(error.oclif.exit).to.equal(2);
+          expect(ctx.stdout).to.not.contain("secret-token");
+        },
+      );
   });
 });
