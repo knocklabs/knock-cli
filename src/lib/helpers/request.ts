@@ -8,6 +8,10 @@ import { spinner } from "./ux";
 export const isSuccessResp = (resp: AxiosResponse): boolean =>
   resp.status >= 200 && resp.status < 300;
 
+// Adds the API's suggested next step, when the error has one, after the details.
+const withHint = (message: string, hint?: string): string =>
+  hint ? `${message}\n\nHint: ${hint}` : message;
+
 /*
  * Returns a formatted error message from an error response based on status code.
  */
@@ -19,7 +23,7 @@ export const formatErrorRespMessage = ({
     return "An internal server error occurred";
   }
 
-  const { message, errors = [] } = data;
+  const { message, errors = [], hint } = data;
 
   if (status >= 400) {
     // Some endpoints, like warehouse syncs, send errors as plain strings.
@@ -28,9 +32,12 @@ export const formatErrorRespMessage = ({
         ? new JsonDataError(e, "")
         : new JsonDataError(e.message, e.field),
     );
-    return errs.length === 0
-      ? message
-      : message + "\n\n" + formatErrors(errs, { indentBy: 2 });
+    return withHint(
+      errs.length === 0
+        ? message
+        : message + "\n\n" + formatErrors(errs, { indentBy: 2 }),
+      hint,
+    );
   }
 
   return message;
@@ -41,7 +48,7 @@ export const formatMgmtError = (
     typeof KnockMgmt.APIError<
       number,
       Headers,
-      { message?: string; errors?: InputError[] }
+      { message?: string; errors?: InputError[]; hint?: string }
     >
   >,
 ): string => {
@@ -61,12 +68,13 @@ export const formatMgmtError = (
     const errs = inputErrors.map(
       (e: InputError) => new JsonDataError(e.message, e.field),
     );
-    return errs.length === 0
-      ? description
-      : description + "\n\n" + formatErrors(errs, { indentBy: 2 });
+    return withHint(
+      description + "\n\n" + formatErrors(errs, { indentBy: 2 }),
+      apiError.error?.hint,
+    );
   }
 
-  return description;
+  return withHint(description, apiError.error?.hint);
 };
 
 /*
