@@ -90,7 +90,9 @@ Commit only what you changed:
     knock commit -m "Add welcome workflow" --resource-type workflow --resource-id welcome --force
 
 If you worked on a branch, merge it before you promote, then stop using it. The
-merge also deletes the branch, unless you pass \`--no-delete\`:
+merge goes to development. If the branch came from another environment, add
+\`--environment <parent>\`. The merge also deletes the branch, unless you pass
+\`--no-delete\`:
 
     knock branch merge <branch> --force
     knock branch exit
