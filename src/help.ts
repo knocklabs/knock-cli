@@ -19,6 +19,14 @@ const GET_STARTED: Entry[] = [
   ["knock init", "Initialize a new Knock project (knock.json)"],
 ];
 
+const FOR_AGENTS: Entry[] = [
+  ["knock instructions", "Print how to use this CLI. Read this first"],
+  ["knock signup --force", "Make a temporary account, without a browser"],
+  ["--force", "Skip confirmations. Can overwrite work, such as on push"],
+  ["--json", "Print JSON, on commands that support it"],
+  ["KNOCK_SERVICE_TOKEN", "Set this to authenticate with a service token"],
+];
+
 const COMMON: Entry[] = [
   ["knock workflow pull", "Pull workflows into a local file system"],
   ["knock workflow push", "Push workflows from a local file system to Knock"],
@@ -38,6 +46,7 @@ export default class KnockHelp extends Help {
     this.log("");
     this.log(`» Knock CLI\n`);
     this.logSection("Get started:", GET_STARTED);
+    this.logSection("For agents:", FOR_AGENTS);
     this.logSection("Common commands:", COMMON);
     this.logSection("All commands:", this.allCommands());
   }
