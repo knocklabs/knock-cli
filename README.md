@@ -20,7 +20,7 @@ $ npm install -g @knocklabs/cli
 $ knock COMMAND
 running command...
 $ knock (--version)
-@knocklabs/cli/1.8.3 linux-x64 node-v22.24.0
+@knocklabs/cli/1.9.0 linux-x64 node-v22.24.0
 $ knock --help [COMMAND]
 USAGE
   $ knock COMMAND
@@ -32,6 +32,9 @@ USAGE
 
 <!-- commands -->
 * [`knock agent [PROMPT]`](#knock-agent-prompt)
+* [`knock api-key create`](#knock-api-key-create)
+* [`knock api-key list`](#knock-api-key-list)
+* [`knock api-key revoke ID`](#knock-api-key-revoke-id)
 * [`knock asset archive ASSETID`](#knock-asset-archive-assetid)
 * [`knock asset upload FILE`](#knock-asset-upload-file)
 * [`knock audience archive AUDIENCEKEY`](#knock-audience-archive-audiencekey)
@@ -68,6 +71,12 @@ USAGE
 * [`knock commit list`](#knock-commit-list)
 * [`knock commit promote`](#knock-commit-promote)
 * [`knock commit revert ID`](#knock-commit-revert-id)
+* [`knock domain create HOSTNAME`](#knock-domain-create-hostname)
+* [`knock domain delete HOSTNAME`](#knock-domain-delete-hostname)
+* [`knock domain get HOSTNAME`](#knock-domain-get-hostname)
+* [`knock domain list`](#knock-domain-list)
+* [`knock domain update HOSTNAME`](#knock-domain-update-hostname)
+* [`knock domain verify HOSTNAME`](#knock-domain-verify-hostname)
 * [`knock environment list`](#knock-environment-list)
 * [`knock feedback [NOTE]`](#knock-feedback-note)
 * [`knock goal archive GOALKEY`](#knock-goal-archive-goalkey)
@@ -97,6 +106,7 @@ USAGE
 * [`knock headless status`](#knock-headless-status)
 * [`knock help [COMMAND]`](#knock-help-command)
 * [`knock init`](#knock-init)
+* [`knock instructions`](#knock-instructions)
 * [`knock layout get EMAILLAYOUTKEY`](#knock-layout-get-emaillayoutkey)
 * [`knock layout list`](#knock-layout-list)
 * [`knock layout new`](#knock-layout-new)
@@ -142,6 +152,8 @@ USAGE
 * [`knock reusable-request validate [REUSABLEREQUESTKEY]`](#knock-reusable-request-validate-reusablerequestkey)
 * [`knock schema pull [ITEMTYPE]`](#knock-schema-pull-itemtype)
 * [`knock schema push [ITEMTYPE]`](#knock-schema-push-itemtype)
+* [`knock signing-key create`](#knock-signing-key-create)
+* [`knock signing-key list`](#knock-signing-key-list)
 * [`knock signup`](#knock-signup)
 * [`knock source get SOURCEKEY`](#knock-source-get-sourcekey)
 * [`knock source list`](#knock-source-list)
@@ -242,7 +254,97 @@ EXAMPLES
   $ knock agent -- "- Add an email step"
 ```
 
-_See code: [src/commands/agent.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/agent.ts)_
+_See code: [src/commands/agent.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/agent.ts)_
+
+## `knock api-key create`
+
+Create an API key in an environment.
+
+```
+USAGE
+  $ knock api-key create --name <value> --type secret|public [--json] [--service-token <value>] [--region <value>]
+    [--environment <value>]
+
+FLAGS
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
+  --name=<value>           (required) The name of the API key.
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+  --type=<option>          (required) The type of the API key. Use a secret key on your server, and a public key in
+                           client-side code.
+                           <options: secret|public>
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Create an API key in an environment.
+
+  Prints the new key, so store it somewhere safe. Later, `knock api-key list` only shows an obfuscated form of it.
+
+EXAMPLES
+  $ knock api-key create --name "Backend" --type secret --environment production
+```
+
+_See code: [src/commands/api-key/create.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/api-key/create.ts)_
+
+## `knock api-key list`
+
+Display all API keys for an environment.
+
+```
+USAGE
+  $ knock api-key list [--json] [--service-token <value>] [--region <value>] [--environment <value>] [--type
+    secret|public] [--after <value>] [--before <value>] [--limit <value>]
+
+FLAGS
+  --after=<value>          The cursor after which to fetch the next page.
+  --before=<value>         The cursor before which to fetch the previous page.
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
+  --limit=<value>          The total number of entries to fetch per page.
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+  --type=<option>          Filter API keys by type.
+                           <options: secret|public>
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Display all API keys for an environment.
+
+  Only an obfuscated form of each key is shown. Branches use the API keys of the environment they're based on.
+```
+
+_See code: [src/commands/api-key/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/api-key/list.ts)_
+
+## `knock api-key revoke ID`
+
+Permanently revoke an API key.
+
+```
+USAGE
+  $ knock api-key revoke ID [--json] [--service-token <value>] [--region <value>] [--environment <value>] [--force]
+
+ARGUMENTS
+  ID  The ID of the API key to revoke, as shown by `knock api-key list`.
+
+FLAGS
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
+  --force                  Remove the confirmation prompt.
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Permanently revoke an API key.
+
+  The key stops working immediately, so anything still using it will fail. A revoked key can't be restored.
+```
+
+_See code: [src/commands/api-key/revoke.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/api-key/revoke.ts)_
 
 ## `knock asset archive ASSETID`
 
@@ -272,7 +374,7 @@ DESCRIPTION
   Assets are account-wide. This command does not take an environment or branch.
 ```
 
-_See code: [src/commands/asset/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/asset/archive.ts)_
+_See code: [src/commands/asset/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/asset/archive.ts)_
 
 ## `knock asset upload FILE`
 
@@ -307,7 +409,7 @@ DESCRIPTION
   Assets are account-wide. This command does not take an environment or branch.
 ```
 
-_See code: [src/commands/asset/upload.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/asset/upload.ts)_
+_See code: [src/commands/asset/upload.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/asset/upload.ts)_
 
 ## `knock audience archive AUDIENCEKEY`
 
@@ -315,14 +417,12 @@ Archive an audience (affects ALL environments).
 
 ```
 USAGE
-  $ knock audience archive AUDIENCEKEY --environment <value> [--service-token <value>] [--region <value>] [--branch
-    <value>] [--force]
+  $ knock audience archive AUDIENCEKEY --environment <value> [--service-token <value>] [--region <value>] [--force]
 
 ARGUMENTS
   AUDIENCEKEY  The key of the audience to archive.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
   --environment=<value>    (required) The environment to use.
   --force                  Skip confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
@@ -336,7 +436,7 @@ DESCRIPTION
   Use this command with caution.
 ```
 
-_See code: [src/commands/audience/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/audience/archive.ts)_
+_See code: [src/commands/audience/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/audience/archive.ts)_
 
 ## `knock audience discard AUDIENCEKEY`
 
@@ -345,13 +445,12 @@ Discard the uncommitted changes to an audience in a given environment.
 ```
 USAGE
   $ knock audience discard AUDIENCEKEY --environment <value> [--json] [--service-token <value>] [--region <value>]
-    [--branch <value>] [--force]
+    [--force]
 
 ARGUMENTS
   AUDIENCEKEY  The key of the audience.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
   --environment=<value>    (required) The environment to use.
   --force                  Skip the confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
@@ -369,12 +468,9 @@ DESCRIPTION
 
   This cannot be undone. The API refuses the discard when the audience has never
   been committed.
-
-  Audiences aren't branched, so discard can't run from a branch. Run `knock
-  branch exit` first if you are on one.
 ```
 
-_See code: [src/commands/audience/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/audience/discard.ts)_
+_See code: [src/commands/audience/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/audience/discard.ts)_
 
 ## `knock audience get AUDIENCEKEY`
 
@@ -396,7 +492,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/audience/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/audience/get.ts)_
+_See code: [src/commands/audience/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/audience/get.ts)_
 
 ## `knock audience list`
 
@@ -421,7 +517,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/audience/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/audience/list.ts)_
+_See code: [src/commands/audience/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/audience/list.ts)_
 
 ## `knock audience new`
 
@@ -429,8 +525,8 @@ Create a new audience with a minimal configuration.
 
 ```
 USAGE
-  $ knock audience new [--service-token <value>] [--region <value>] [-n <value>] [-k <value>] [-t static|dynamic]
-    [-d <value>] [--environment <value>] [--branch <value>] [--force] [-p]
+  $ knock audience new [--service-token <value>] [--region <value>] [--environment <value>] [--branch <value>] [-n
+    <value>] [-k <value>] [-t static|dynamic] [-d <value>] [--force] [-p]
 
 FLAGS
   -d, --description=<value>    The description of the audience
@@ -446,7 +542,7 @@ FLAGS
       --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/audience/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/audience/new.ts)_
+_See code: [src/commands/audience/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/audience/new.ts)_
 
 ## `knock audience open AUDIENCEKEY`
 
@@ -464,7 +560,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/audience/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/audience/open.ts)_
+_See code: [src/commands/audience/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/audience/open.ts)_
 
 ## `knock audience pull [AUDIENCEKEY]`
 
@@ -473,11 +569,12 @@ Pull one or more audiences from an environment into a local file system.
 ```
 USAGE
   $ knock audience pull [AUDIENCEKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--audiences-dir <value> --all] [--hide-uncommitted-changes] [--force]
+    [--branch <value>] [--all] [--audiences-dir <value>] [--hide-uncommitted-changes] [--force]
 
 FLAGS
   --all                       Whether to pull all audiences from the specified environment.
-  --audiences-dir=<value>     The target directory path to pull all audiences into.
+  --audiences-dir=<value>     The audiences directory to pull into. Use it with an audience key to pull one audience, or
+                              with --all to pull every audience.
   --branch=<value>            The slug of the branch to use.
   --environment=<value>       The environment to use. When omitted, the account's default environment is used.
   --force                     Remove the confirmation prompt.
@@ -486,7 +583,7 @@ FLAGS
   --service-token=<value>     The service token to authenticate with.
 ```
 
-_See code: [src/commands/audience/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/audience/pull.ts)_
+_See code: [src/commands/audience/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/audience/pull.ts)_
 
 ## `knock audience push [AUDIENCEKEY]`
 
@@ -495,12 +592,13 @@ Push one or more audiences from a local file system to Knock.
 ```
 USAGE
   $ knock audience push [AUDIENCEKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--audiences-dir <value> --all] [-m <value> --commit] [--force]
+    [--branch <value>] [--all] [--audiences-dir <value>] [-m <value> --commit] [--force]
 
 FLAGS
   -m, --commit-message=<value>  Use the given value as the commit message
       --all                     Whether to push all audiences from the target directory.
-      --audiences-dir=<value>   The target directory path to find all audiences to push.
+      --audiences-dir=<value>   The audiences directory to push from. Use it with an audience key to push one audience,
+                                or with --all to push every audience in it.
       --branch=<value>          The slug of the branch to use.
       --commit                  Push and commit the audience(s) at the same time
       --environment=<value>     The environment to use. When omitted, the account's default environment is used.
@@ -511,7 +609,7 @@ FLAGS
       --service-token=<value>   The service token to authenticate with.
 ```
 
-_See code: [src/commands/audience/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/audience/push.ts)_
+_See code: [src/commands/audience/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/audience/push.ts)_
 
 ## `knock audience validate [AUDIENCEKEY]`
 
@@ -520,31 +618,33 @@ Validate one or more audiences from a local file system.
 ```
 USAGE
   $ knock audience validate [AUDIENCEKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--audiences-dir <value> --all]
+    [--branch <value>] [--all] [--audiences-dir <value>]
 
 FLAGS
   --all                    Whether to validate all audiences from the target directory.
-  --audiences-dir=<value>  The target directory path to find all audiences to validate.
+  --audiences-dir=<value>  The audiences directory to validate from. Use it with an audience key to validate one
+                           audience, or with --all to validate every audience in it.
   --branch=<value>         The slug of the branch to use.
   --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/audience/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/audience/validate.ts)_
+_See code: [src/commands/audience/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/audience/validate.ts)_
 
 ## `knock branch create [SLUG]`
 
-Creates a new branch off of the development environment.
+Creates a new branch off of an environment.
 
 ```
 USAGE
-  $ knock branch create [SLUG] [--json] [--service-token <value>] [--region <value>]
+  $ knock branch create [SLUG] [--json] [--service-token <value>] [--region <value>] [--environment <value>]
 
 ARGUMENTS
   SLUG  The slug for the new branch
 
 FLAGS
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 
@@ -552,7 +652,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/branch/create.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/branch/create.ts)_
+_See code: [src/commands/branch/create.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/branch/create.ts)_
 
 ## `knock branch delete SLUG`
 
@@ -560,18 +660,19 @@ Deletes an existing branch with the given slug.
 
 ```
 USAGE
-  $ knock branch delete SLUG [--service-token <value>] [--region <value>] [--force]
+  $ knock branch delete SLUG [--service-token <value>] [--region <value>] [--environment <value>] [--force]
 
 ARGUMENTS
   SLUG  The slug of the branch to delete
 
 FLAGS
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --force                  Remove the confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/branch/delete.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/branch/delete.ts)_
+_See code: [src/commands/branch/delete.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/branch/delete.ts)_
 
 ## `knock branch exit`
 
@@ -586,20 +687,21 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/branch/exit.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/branch/exit.ts)_
+_See code: [src/commands/branch/exit.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/branch/exit.ts)_
 
 ## `knock branch list`
 
-Display all existing branches off of the development environment.
+Display all existing branches off of an environment.
 
 ```
 USAGE
-  $ knock branch list [--json] [--service-token <value>] [--region <value>] [--after <value>] [--before <value>]
-    [--limit <value>]
+  $ knock branch list [--json] [--service-token <value>] [--region <value>] [--environment <value>] [--after
+    <value>] [--before <value>] [--limit <value>]
 
 FLAGS
   --after=<value>          The cursor after which to fetch the next page.
   --before=<value>         The cursor before which to fetch the previous page.
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --limit=<value>          The total number of entries to fetch per page.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -608,40 +710,43 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/branch/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/branch/list.ts)_
+_See code: [src/commands/branch/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/branch/list.ts)_
 
 ## `knock branch merge SLUG`
 
-Merges a branch into the development environment.
+Merges a branch into the specified environment (defaults to development).
 
 ```
 USAGE
-  $ knock branch merge SLUG [--service-token <value>] [--region <value>] [--force] [--delete]
+  $ knock branch merge SLUG [--service-token <value>] [--region <value>] [--environment <value>] [--force]
+    [--delete]
 
 ARGUMENTS
   SLUG  The slug of the branch to merge
 
 FLAGS
   --[no-]delete            Delete the branch after merging.
+  --environment=<value>    [default: development] The environment the branch merges into.
   --force                  Remove the confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/branch/merge.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/branch/merge.ts)_
+_See code: [src/commands/branch/merge.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/branch/merge.ts)_
 
 ## `knock branch rebase SLUG`
 
-Rebases a branch onto the development environment, bringing in changes from main while preserving branch commits.
+Rebases a branch onto its parent environment, bringing in changes from the parent while preserving branch commits.
 
 ```
 USAGE
-  $ knock branch rebase SLUG [--json] [--service-token <value>] [--region <value>] [--force]
+  $ knock branch rebase SLUG [--json] [--service-token <value>] [--region <value>] [--environment <value>] [--force]
 
 ARGUMENTS
   SLUG  The slug of the branch to rebase
 
 FLAGS
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --force                  Remove the confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -650,27 +755,29 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/branch/rebase.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/branch/rebase.ts)_
+_See code: [src/commands/branch/rebase.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/branch/rebase.ts)_
 
 ## `knock branch switch SLUG`
 
-Switches to an existing branch with the given slug.
+Switches to an existing branch off of an environment with the given slug.
 
 ```
 USAGE
-  $ knock branch switch SLUG [--service-token <value>] [--region <value>] [--create] [--force]
+  $ knock branch switch SLUG [--service-token <value>] [--region <value>] [--environment <value>] [--create]
+    [--force]
 
 ARGUMENTS
   SLUG  The slug of the branch to switch to
 
 FLAGS
   --create                 Create the branch if it doesn't yet exist.
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --force                  Remove the confirmation prompt.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/branch/switch.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/branch/switch.ts)_
+_See code: [src/commands/branch/switch.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/branch/switch.ts)_
 
 ## `knock broadcast archive BROADCASTKEY`
 
@@ -709,7 +816,7 @@ DESCRIPTION
   the broadcast again. Any changes in it that you haven't pushed are lost.
 ```
 
-_See code: [src/commands/broadcast/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/archive.ts)_
+_See code: [src/commands/broadcast/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/archive.ts)_
 
 ## `knock broadcast cancel BROADCASTKEY`
 
@@ -742,7 +849,7 @@ DESCRIPTION
   again. A broadcast that has already been sent cannot be cancelled.
 ```
 
-_See code: [src/commands/broadcast/cancel.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/cancel.ts)_
+_See code: [src/commands/broadcast/cancel.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/cancel.ts)_
 
 ## `knock broadcast get BROADCASTKEY`
 
@@ -763,7 +870,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/broadcast/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/get.ts)_
+_See code: [src/commands/broadcast/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/get.ts)_
 
 ## `knock broadcast list`
 
@@ -787,7 +894,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/broadcast/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/list.ts)_
+_See code: [src/commands/broadcast/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/list.ts)_
 
 ## `knock broadcast new`
 
@@ -814,7 +921,7 @@ DESCRIPTION
   the broadcast.
 ```
 
-_See code: [src/commands/broadcast/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/new.ts)_
+_See code: [src/commands/broadcast/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/new.ts)_
 
 ## `knock broadcast open BROADCASTKEY`
 
@@ -832,7 +939,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/broadcast/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/open.ts)_
+_See code: [src/commands/broadcast/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/open.ts)_
 
 ## `knock broadcast pull [BROADCASTKEY]`
 
@@ -841,19 +948,20 @@ Pull one or more broadcasts from an environment into a local file system.
 ```
 USAGE
   $ knock broadcast pull [BROADCASTKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--broadcasts-dir <value> --all] [--force]
+    [--branch <value>] [--all] [--broadcasts-dir <value>] [--force]
 
 FLAGS
   --all                     Whether to pull all broadcasts from the specified environment.
   --branch=<value>          The slug of the branch to use.
-  --broadcasts-dir=<value>  The target directory path to pull all broadcasts into.
+  --broadcasts-dir=<value>  The broadcasts directory to pull into. Use it with a broadcast key to pull one broadcast, or
+                            with --all to pull every broadcast.
   --environment=<value>     The environment to use. When omitted, the account's default environment is used.
   --force                   Remove the confirmation prompt.
   --region=<value>          The Knock region your account is in: us or eu.
   --service-token=<value>   The service token to authenticate with.
 ```
 
-_See code: [src/commands/broadcast/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/pull.ts)_
+_See code: [src/commands/broadcast/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/pull.ts)_
 
 ## `knock broadcast push [BROADCASTKEY]`
 
@@ -862,18 +970,19 @@ Push one or more broadcasts from a local file system to Knock.
 ```
 USAGE
   $ knock broadcast push [BROADCASTKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--broadcasts-dir <value> --all]
+    [--branch <value>] [--all] [--broadcasts-dir <value>]
 
 FLAGS
   --all                     Whether to push all broadcasts from the target directory.
   --branch=<value>          The slug of the branch to use.
-  --broadcasts-dir=<value>  The target directory path to find all broadcasts to push.
+  --broadcasts-dir=<value>  The broadcasts directory to push from. Use it with a broadcast key to push one broadcast, or
+                            with --all to push every broadcast in it.
   --environment=<value>     The environment to use. When omitted, the account's default environment is used.
   --region=<value>          The Knock region your account is in: us or eu.
   --service-token=<value>   The service token to authenticate with.
 ```
 
-_See code: [src/commands/broadcast/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/push.ts)_
+_See code: [src/commands/broadcast/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/push.ts)_
 
 ## `knock broadcast run BROADCASTKEY`
 
@@ -905,7 +1014,7 @@ DESCRIPTION
   generate messages without sending them to downstream providers.
 ```
 
-_See code: [src/commands/broadcast/run.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/run.ts)_
+_See code: [src/commands/broadcast/run.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/run.ts)_
 
 ## `knock broadcast send BROADCASTKEY`
 
@@ -934,7 +1043,7 @@ DESCRIPTION
   --send-at flag to schedule the broadcast for a specific time.
 ```
 
-_See code: [src/commands/broadcast/send.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/send.ts)_
+_See code: [src/commands/broadcast/send.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/send.ts)_
 
 ## `knock broadcast unarchive BROADCASTKEY`
 
@@ -966,7 +1075,7 @@ DESCRIPTION
   archive is restored.
 ```
 
-_See code: [src/commands/broadcast/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/unarchive.ts)_
+_See code: [src/commands/broadcast/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/unarchive.ts)_
 
 ## `knock broadcast validate [BROADCASTKEY]`
 
@@ -975,18 +1084,19 @@ Validate one or more broadcasts from a local file system.
 ```
 USAGE
   $ knock broadcast validate [BROADCASTKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--broadcasts-dir <value> --all]
+    [--branch <value>] [--all] [--broadcasts-dir <value>]
 
 FLAGS
   --all                     Whether to validate all broadcasts from the target directory.
   --branch=<value>          The slug of the branch to use.
-  --broadcasts-dir=<value>  The target directory path to find all broadcasts to validate.
+  --broadcasts-dir=<value>  The broadcasts directory to validate from. Use it with a broadcast key to validate one
+                            broadcast, or with --all to validate every broadcast in it.
   --environment=<value>     The environment to use. When omitted, the account's default environment is used.
   --region=<value>          The Knock region your account is in: us or eu.
   --service-token=<value>   The service token to authenticate with.
 ```
 
-_See code: [src/commands/broadcast/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/broadcast/validate.ts)_
+_See code: [src/commands/broadcast/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/broadcast/validate.ts)_
 
 ## `knock channel list`
 
@@ -1004,7 +1114,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/channel/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/channel/list.ts)_
+_See code: [src/commands/channel/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/channel/list.ts)_
 
 ## `knock commit`
 
@@ -1033,7 +1143,7 @@ FLAGS
       --service-token=<value>   The service token to authenticate with.
 ```
 
-_See code: [src/commands/commit/index.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/commit/index.ts)_
+_See code: [src/commands/commit/index.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/commit/index.ts)_
 
 ## `knock commit get ID`
 
@@ -1051,7 +1161,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/commit/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/commit/get.ts)_
+_See code: [src/commands/commit/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/commit/get.ts)_
 
 ## `knock commit list`
 
@@ -1097,7 +1207,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/commit/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/commit/list.ts)_
+_See code: [src/commands/commit/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/commit/list.ts)_
 
 ## `knock commit promote`
 
@@ -1115,7 +1225,7 @@ FLAGS
   --to=<value>             The destination environment to promote all changes from the preceding environment.
 ```
 
-_See code: [src/commands/commit/promote.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/commit/promote.ts)_
+_See code: [src/commands/commit/promote.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/commit/promote.ts)_
 
 ## `knock commit revert ID`
 
@@ -1150,7 +1260,187 @@ DESCRIPTION
   be reverted in the development environment or a branch.
 ```
 
-_See code: [src/commands/commit/revert.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/commit/revert.ts)_
+_See code: [src/commands/commit/revert.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/commit/revert.ts)_
+
+## `knock domain create HOSTNAME`
+
+Create a custom domain.
+
+```
+USAGE
+  $ knock domain create HOSTNAME --type preference_center|tracking_link [--json] [--service-token <value>]
+    [--region <value>] [--link-type longlink|shortlink|tracking_pixel...]
+
+ARGUMENTS
+  HOSTNAME  The domain's hostname, such as links.example.com.
+
+FLAGS
+  --link-type=<option>...  A kind of tracking the domain serves. Repeatable. Tracking link domains only.
+                           <options: longlink|shortlink|tracking_pixel>
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+  --type=<option>          (required) What the domain is used for.
+                           <options: preference_center|tracking_link>
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Create a custom domain.
+
+  Prints the DNS records to publish with your DNS provider. Once they're published, verify the domain with `knock domain
+  verify`, then choose where it's active with `knock domain update --active-in`.
+```
+
+_See code: [src/commands/domain/create.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/domain/create.ts)_
+
+## `knock domain delete HOSTNAME`
+
+Permanently delete a custom domain.
+
+```
+USAGE
+  $ knock domain delete HOSTNAME [--json] [--service-token <value>] [--region <value>] [--force]
+
+ARGUMENTS
+  HOSTNAME  The domain's hostname, such as links.example.com.
+
+FLAGS
+  --force                  Remove the confirmation prompt.
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Permanently delete a custom domain.
+
+  Messages stop using the domain. A preference center domain that's still active in an environment can't be deleted;
+  clear its environments first with `knock domain update --active-in none`.
+```
+
+_See code: [src/commands/domain/delete.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/domain/delete.ts)_
+
+## `knock domain get HOSTNAME`
+
+Display a custom domain and the DNS records it needs.
+
+```
+USAGE
+  $ knock domain get HOSTNAME [--json] [--service-token <value>] [--region <value>]
+
+ARGUMENTS
+  HOSTNAME  The domain's hostname, such as preferences.example.com.
+
+FLAGS
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Display a custom domain and the DNS records it needs.
+
+  Publish the DNS records with your DNS provider so Knock can verify the domain. Active-in environments are the ones in
+  your current project.
+```
+
+_See code: [src/commands/domain/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/domain/get.ts)_
+
+## `knock domain list`
+
+Display all custom domains for the account.
+
+```
+USAGE
+  $ knock domain list [--json] [--service-token <value>] [--region <value>] [--type
+    preference_center|tracking_link] [--after <value>] [--before <value>] [--limit <value>]
+
+FLAGS
+  --after=<value>          The cursor after which to fetch the next page.
+  --before=<value>         The cursor before which to fetch the previous page.
+  --limit=<value>          The total number of entries to fetch per page.
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+  --type=<option>          Filter domains by type.
+                           <options: preference_center|tracking_link>
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Display all custom domains for the account.
+
+  Domains belong to the account. Each one's active-in environments are the ones in your current project.
+```
+
+_See code: [src/commands/domain/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/domain/list.ts)_
+
+## `knock domain update HOSTNAME`
+
+Change where a custom domain is active, or what it serves.
+
+```
+USAGE
+  $ knock domain update HOSTNAME [--json] [--service-token <value>] [--region <value>] [--active-in <value>...]
+    [--link-type longlink|shortlink|tracking_pixel|none...]
+
+ARGUMENTS
+  HOSTNAME  The domain's hostname, such as links.example.com.
+
+FLAGS
+  --active-in=<value>...   An environment slug to make the domain active in. Repeatable. Replaces the current ones;
+                           `none` clears them.
+  --link-type=<option>...  A kind of tracking the domain serves, in every project that uses it. Repeatable. Replaces the
+                           current ones; `none` clears them. Tracking link domains only.
+                           <options: longlink|shortlink|tracking_pixel|none>
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Change where a custom domain is active, or what it serves.
+
+  Only a verified domain can change. --active-in replaces the domain's environments in your current project;
+  environments in other projects are left alone. An environment has one preference center domain, so making one active
+  there takes the previous one out of it.
+```
+
+_See code: [src/commands/domain/update.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/domain/update.ts)_
+
+## `knock domain verify HOSTNAME`
+
+Check a custom domain's DNS records.
+
+```
+USAGE
+  $ knock domain verify HOSTNAME [--json] [--service-token <value>] [--region <value>] [--timeout <value> --wait]
+
+ARGUMENTS
+  HOSTNAME  The domain's hostname, such as links.example.com.
+
+FLAGS
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+  --timeout=<value>        Seconds to wait with --wait. Defaults to 600.
+  --wait                   Wait until the domain is verified or fails.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Check a custom domain's DNS records.
+
+  Starts the check and returns while Knock checks the records. Pass --wait to wait until the domain is verified or
+  fails; the command then exits with an error if it fails or times out. DNS changes can take a while to spread, so check
+  again later if the records were published recently.
+```
+
+_See code: [src/commands/domain/verify.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/domain/verify.ts)_
 
 ## `knock environment list`
 
@@ -1168,7 +1458,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/environment/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/environment/list.ts)_
+_See code: [src/commands/environment/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/environment/list.ts)_
 
 ## `knock feedback [NOTE]`
 
@@ -1219,7 +1509,7 @@ EXAMPLES
   $ knock feedback "The validation error didn't name the missing variable" --field type=bug --field tool="knock workflow push" --field expected="An error naming the variable" --field actual="data is invalid"
 ```
 
-_See code: [src/commands/feedback.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/feedback.ts)_
+_See code: [src/commands/feedback.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/feedback.ts)_
 
 ## `knock goal archive GOALKEY`
 
@@ -1246,7 +1536,7 @@ DESCRIPTION
   workflow, guide, or broadcast is still attached to the goal.
 ```
 
-_See code: [src/commands/goal/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/goal/archive.ts)_
+_See code: [src/commands/goal/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/goal/archive.ts)_
 
 ## `knock goal clone GOALKEY NEWGOALKEY`
 
@@ -1270,7 +1560,7 @@ FLAGS
   --service-token=<value>     The service token to authenticate with.
 ```
 
-_See code: [src/commands/goal/clone.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/goal/clone.ts)_
+_See code: [src/commands/goal/clone.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/goal/clone.ts)_
 
 ## `knock goal get GOALKEY`
 
@@ -1289,7 +1579,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/goal/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/goal/get.ts)_
+_See code: [src/commands/goal/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/goal/get.ts)_
 
 ## `knock goal list`
 
@@ -1312,7 +1602,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/goal/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/goal/list.ts)_
+_See code: [src/commands/goal/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/goal/list.ts)_
 
 ## `knock goal new GOALKEY`
 
@@ -1330,7 +1620,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/goal/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/goal/new.ts)_
+_See code: [src/commands/goal/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/goal/new.ts)_
 
 ## `knock goal open GOALKEY`
 
@@ -1346,7 +1636,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/goal/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/goal/open.ts)_
+_See code: [src/commands/goal/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/goal/open.ts)_
 
 ## `knock goal pull [GOALKEY]`
 
@@ -1354,19 +1644,20 @@ Pull one or more goals from an environment into a local file system.
 
 ```
 USAGE
-  $ knock goal pull [GOALKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--goals-dir
-    <value> --all] [--force]
+  $ knock goal pull [GOALKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--all]
+    [--goals-dir <value>] [--force]
 
 FLAGS
   --all                    Whether to pull all goals from the specified environment.
   --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --force                  Remove the confirmation prompt.
-  --goals-dir=<value>      The target directory path to pull all goals into.
+  --goals-dir=<value>      The goals directory to pull into. Use it with a goal key to pull one goal, or with --all to
+                           pull every goal.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/goal/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/goal/pull.ts)_
+_See code: [src/commands/goal/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/goal/pull.ts)_
 
 ## `knock goal push [GOALKEY]`
 
@@ -1374,18 +1665,19 @@ Push one or more goals from a local file system to Knock.
 
 ```
 USAGE
-  $ knock goal push [GOALKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--goals-dir
-    <value> --all]
+  $ knock goal push [GOALKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--all]
+    [--goals-dir <value>]
 
 FLAGS
   --all                    Whether to push all goals from the target directory.
   --environment=<value>    The environment to use. When omitted, the account's default environment is used.
-  --goals-dir=<value>      The target directory path to find all goals to push.
+  --goals-dir=<value>      The goals directory to push from. Use it with a goal key to push one goal, or with --all to
+                           push every goal in it.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/goal/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/goal/push.ts)_
+_See code: [src/commands/goal/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/goal/push.ts)_
 
 ## `knock goal validate [GOALKEY]`
 
@@ -1393,18 +1685,19 @@ Validate one or more goals from a local file system.
 
 ```
 USAGE
-  $ knock goal validate [GOALKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--goals-dir
-    <value> --all]
+  $ knock goal validate [GOALKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--all]
+    [--goals-dir <value>]
 
 FLAGS
   --all                    Whether to validate all goals in the target directory.
   --environment=<value>    The environment to use. When omitted, the account's default environment is used.
-  --goals-dir=<value>      The target directory path to find all goals to validate.
+  --goals-dir=<value>      The goals directory to validate from. Use it with a goal key to validate one goal, or with
+                           --all to validate every goal in it.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/goal/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/goal/validate.ts)_
+_See code: [src/commands/goal/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/goal/validate.ts)_
 
 ## `knock guide activate GUIDEKEY`
 
@@ -1436,7 +1729,7 @@ DESCRIPTION
   or deactivated at a later time using the --from and --until flags.
 ```
 
-_See code: [src/commands/guide/activate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/activate.ts)_
+_See code: [src/commands/guide/activate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/activate.ts)_
 
 ## `knock guide archive GUIDEKEY`
 
@@ -1445,13 +1738,12 @@ Archive a guide (affects ALL environments).
 ```
 USAGE
   $ knock guide archive GUIDEKEY --environment <value> [--json] [--service-token <value>] [--region <value>]
-    [--branch <value>] [--guides-dir <value>] [--force]
+    [--guides-dir <value>] [--force]
 
 ARGUMENTS
   GUIDEKEY  The key of the guide to archive.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
   --environment=<value>    (required) The environment to use.
   --force                  Skip the confirmation prompt. A local copy of the guide, if found, is still removed.
   --guides-dir=<value>     The directory to look in for a local copy of the guide. Defaults to the guides directory in
@@ -1470,15 +1762,12 @@ DESCRIPTION
   pass. The guide is archived in every environment and its key is freed, so a
   new guide can use it. Restore it with `knock guide unarchive`.
 
-  Archiving can't target a branch. Run `knock branch exit` first if you are on
-  one.
-
   If a local copy exists in <knock dir>/guides/<key> (or in --guides-dir), that
   directory is removed so a later push does not create the guide again. Any
   changes in it that you haven't pushed are lost.
 ```
 
-_See code: [src/commands/guide/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/archive.ts)_
+_See code: [src/commands/guide/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/archive.ts)_
 
 ## `knock guide discard GUIDEKEY`
 
@@ -1513,7 +1802,7 @@ DESCRIPTION
   been committed.
 ```
 
-_See code: [src/commands/guide/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/discard.ts)_
+_See code: [src/commands/guide/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/discard.ts)_
 
 ## `knock guide generate-types`
 
@@ -1537,7 +1826,7 @@ DESCRIPTION
   Generate types for all guides in an environment and write them to a file.
 ```
 
-_See code: [src/commands/guide/generate-types.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/generate-types.ts)_
+_See code: [src/commands/guide/generate-types.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/generate-types.ts)_
 
 ## `knock guide get GUIDEKEY`
 
@@ -1559,7 +1848,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/guide/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/get.ts)_
+_See code: [src/commands/guide/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/get.ts)_
 
 ## `knock guide get-group GUIDEGROUPKEY`
 
@@ -1589,7 +1878,7 @@ DESCRIPTION
   environment that isn't archived, unthrottled guides first.
 ```
 
-_See code: [src/commands/guide/get-group.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/get-group.ts)_
+_See code: [src/commands/guide/get-group.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/get-group.ts)_
 
 ## `knock guide list`
 
@@ -1614,7 +1903,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/guide/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/list.ts)_
+_See code: [src/commands/guide/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/list.ts)_
 
 ## `knock guide list-groups`
 
@@ -1641,7 +1930,7 @@ DESCRIPTION
   wait between throttled guides.
 ```
 
-_See code: [src/commands/guide/list-groups.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/list-groups.ts)_
+_See code: [src/commands/guide/list-groups.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/list-groups.ts)_
 
 ## `knock guide new`
 
@@ -1649,8 +1938,8 @@ Create a new guide with a minimal configuration.
 
 ```
 USAGE
-  $ knock guide new [--service-token <value>] [--region <value>] [-n <value>] [-k <value>] [-m <value>]
-    [--environment <value>] [--branch <value>] [--force] [-p] [-t <value>]
+  $ knock guide new [--service-token <value>] [--region <value>] [--environment <value>] [--branch <value>] [-n
+    <value>] [-k <value>] [-m <value>] [--force] [-p] [-t <value>]
 
 FLAGS
   -k, --key=<value>            The key of the guide
@@ -1672,7 +1961,7 @@ DESCRIPTION
   message type's fields.
 ```
 
-_See code: [src/commands/guide/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/new.ts)_
+_See code: [src/commands/guide/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/new.ts)_
 
 ## `knock guide open GUIDEKEY`
 
@@ -1690,7 +1979,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/guide/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/open.ts)_
+_See code: [src/commands/guide/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/open.ts)_
 
 ## `knock guide pull [GUIDEKEY]`
 
@@ -1699,7 +1988,7 @@ Pull one or more guides from an environment into a local file system.
 ```
 USAGE
   $ knock guide pull [GUIDEKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--branch
-    <value>] [--guides-dir <value> --all] [--hide-uncommitted-changes] [--force]
+    <value>] [--all] [--guides-dir <value>] [--hide-uncommitted-changes] [--force]
 
 FLAGS
   --all                       Whether to pull all guides from the specified environment. Also writes the environment's
@@ -1707,13 +1996,14 @@ FLAGS
   --branch=<value>            The slug of the branch to use.
   --environment=<value>       The environment to use. When omitted, the account's default environment is used.
   --force                     Remove the confirmation prompt.
-  --guides-dir=<value>        The target directory path to pull all guides into.
+  --guides-dir=<value>        The guides directory to pull into. Use it with a guide key to pull one guide, or with
+                              --all to pull every guide.
   --hide-uncommitted-changes  Hide any uncommitted changes.
   --region=<value>            The Knock region your account is in: us or eu.
   --service-token=<value>     The service token to authenticate with.
 ```
 
-_See code: [src/commands/guide/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/pull.ts)_
+_See code: [src/commands/guide/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/pull.ts)_
 
 ## `knock guide push [GUIDEKEY]`
 
@@ -1722,7 +2012,7 @@ Push one or more guides from a local file system to Knock.
 ```
 USAGE
   $ knock guide push [GUIDEKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--branch
-    <value>] [--groups-only --all] [--guides-dir <value> ] [-m <value> --commit] [--allow-empty ] [--force]
+    <value>] [--groups-only --all] [--guides-dir <value>] [-m <value> --commit] [--allow-empty ] [--force]
 
 FLAGS
   -m, --commit-message=<value>  Use the given value as the commit message
@@ -1738,12 +2028,13 @@ FLAGS
                                 you `commit` the changes.
       --groups-only             Push only groups.json from the guides directory, not the guides. Use it to sync guide
                                 order and throttling to an environment the guides were promoted to.
-      --guides-dir=<value>      The target directory path to find all guides to push.
+      --guides-dir=<value>      The guides directory to push from. Use it with a guide key to push one guide, or with
+                                --all to push every guide in it.
       --region=<value>          The Knock region your account is in: us or eu.
       --service-token=<value>   The service token to authenticate with.
 ```
 
-_See code: [src/commands/guide/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/push.ts)_
+_See code: [src/commands/guide/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/push.ts)_
 
 ## `knock guide unarchive GUIDEKEY`
 
@@ -1752,13 +2043,11 @@ Unarchive a guide (affects ALL environments).
 ```
 USAGE
   $ knock guide unarchive GUIDEKEY --environment <value> [--json] [--service-token <value>] [--region <value>]
-    [--branch <value>]
 
 ARGUMENTS
   GUIDEKEY  The original key of the archived guide.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
   --environment=<value>    (required) The environment to use.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -1776,12 +2065,9 @@ DESCRIPTION
 
   The guide comes back inactive in every environment. Run `knock guide activate`
   in each environment to turn it on again.
-
-  Unarchiving can't target a branch. Run `knock branch exit` first if you are on
-  one.
 ```
 
-_See code: [src/commands/guide/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/unarchive.ts)_
+_See code: [src/commands/guide/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/unarchive.ts)_
 
 ## `knock guide validate [GUIDEKEY]`
 
@@ -1790,18 +2076,19 @@ Validate one or more guides from a local file system.
 ```
 USAGE
   $ knock guide validate [GUIDEKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--branch
-    <value>] [--guides-dir <value> --all]
+    <value>] [--all] [--guides-dir <value>]
 
 FLAGS
   --all                    Whether to validate all guides from the target directory.
   --branch=<value>         The slug of the branch to use.
   --environment=<value>    The environment to use. When omitted, the account's default environment is used.
-  --guides-dir=<value>     The target directory path to find all guides to validate.
+  --guides-dir=<value>     The guides directory to validate from. Use it with a guide key to validate one guide, or with
+                           --all to validate every guide in it.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/guide/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/guide/validate.ts)_
+_See code: [src/commands/guide/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/guide/validate.ts)_
 
 ## `knock headless claim`
 
@@ -1827,7 +2114,7 @@ DESCRIPTION
   replaces the previous one. The account's service token keeps working after the claim.
 ```
 
-_See code: [src/commands/headless/claim.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/headless/claim.ts)_
+_See code: [src/commands/headless/claim.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/headless/claim.ts)_
 
 ## `knock headless status`
 
@@ -1851,7 +2138,7 @@ DESCRIPTION
   (claimed), or past its claim window (expired). Accepts one request per second.
 ```
 
-_See code: [src/commands/headless/status.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/headless/status.ts)_
+_See code: [src/commands/headless/status.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/headless/status.ts)_
 
 ## `knock help [COMMAND]`
 
@@ -1893,7 +2180,31 @@ DESCRIPTION
   resources directory.
 ```
 
-_See code: [src/commands/init.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/init.ts)_
+_See code: [src/commands/init.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/init.ts)_
+
+## `knock instructions`
+
+Print instructions for coding agents that use this CLI.
+
+```
+USAGE
+  $ knock instructions [--json] [--service-token <value>] [--region <value>]
+
+FLAGS
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Print instructions for coding agents that use this CLI.
+
+  Covers authentication, project setup, and how to change and publish resources without prompts. The instructions match
+  the installed version.
+```
+
+_See code: [src/commands/instructions.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/instructions.ts)_
 
 ## `knock layout get EMAILLAYOUTKEY`
 
@@ -1915,7 +2226,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/layout/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/layout/get.ts)_
+_See code: [src/commands/layout/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/layout/get.ts)_
 
 ## `knock layout list`
 
@@ -1940,7 +2251,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/layout/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/layout/list.ts)_
+_See code: [src/commands/layout/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/layout/list.ts)_
 
 ## `knock layout new`
 
@@ -1948,8 +2259,8 @@ Create a new email layout with a minimal configuration.
 
 ```
 USAGE
-  $ knock layout new [--service-token <value>] [--region <value>] [-n <value>] [-k <value>] [--environment
-    <value>] [--branch <value>] [--force] [-p] [--template <value>]
+  $ knock layout new [--service-token <value>] [--region <value>] [--environment <value>] [--branch <value>] [-n
+    <value>] [-k <value>] [--force] [-p] [--template <value>]
 
 FLAGS
   -k, --key=<value>            The key of the email layout
@@ -1963,7 +2274,7 @@ FLAGS
       --template=<value>       The template to use for the email layout. Should be `email-layouts/{key}`.
 ```
 
-_See code: [src/commands/layout/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/layout/new.ts)_
+_See code: [src/commands/layout/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/layout/new.ts)_
 
 ## `knock layout open LAYOUTKEY`
 
@@ -1981,7 +2292,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/layout/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/layout/open.ts)_
+_See code: [src/commands/layout/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/layout/open.ts)_
 
 ## `knock layout pull [EMAILLAYOUTKEY]`
 
@@ -1990,7 +2301,7 @@ Pull one or more email layouts from an environment into a local file system.
 ```
 USAGE
   $ knock layout pull [EMAILLAYOUTKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--layouts-dir <value> --all] [--hide-uncommitted-changes] [--force]
+    [--branch <value>] [--all] [--layouts-dir <value>] [--hide-uncommitted-changes] [--force]
 
 FLAGS
   --all                       Whether to pull all email layouts from the specified environment.
@@ -1998,12 +2309,13 @@ FLAGS
   --environment=<value>       The environment to use. When omitted, the account's default environment is used.
   --force                     Remove the confirmation prompt.
   --hide-uncommitted-changes  Hide any uncommitted changes.
-  --layouts-dir=<value>       The target directory path to pull all email layouts into.
+  --layouts-dir=<value>       The layouts directory to pull into. Use it with a layout key to pull one layout, or with
+                              --all to pull every layout.
   --region=<value>            The Knock region your account is in: us or eu.
   --service-token=<value>     The service token to authenticate with.
 ```
 
-_See code: [src/commands/layout/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/layout/pull.ts)_
+_See code: [src/commands/layout/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/layout/pull.ts)_
 
 ## `knock layout push [EMAILLAYOUTKEY]`
 
@@ -2012,7 +2324,7 @@ Push one or more email layouts from a local file system to Knock.
 ```
 USAGE
   $ knock layout push [EMAILLAYOUTKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--layouts-dir <value> --all] [-m <value> --commit] [--allow-empty ] [--force]
+    [--branch <value>] [--all] [--layouts-dir <value>] [-m <value> --commit] [--allow-empty ] [--force]
 
 FLAGS
   -m, --commit-message=<value>  Use the given value as the commit message
@@ -2025,12 +2337,13 @@ FLAGS
       --force                   Force pushes the resource or resources to Knock, overwriting whatever is currently
                                 stored. If you're using this on a non-development environment, you should also ensure
                                 you `commit` the changes.
-      --layouts-dir=<value>     The target directory path to find all layouts to push.
+      --layouts-dir=<value>     The layouts directory to push from. Use it with a layout key to push one layout, or with
+                                --all to push every layout in it.
       --region=<value>          The Knock region your account is in: us or eu.
       --service-token=<value>   The service token to authenticate with.
 ```
 
-_See code: [src/commands/layout/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/layout/push.ts)_
+_See code: [src/commands/layout/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/layout/push.ts)_
 
 ## `knock layout validate [EMAILLAYOUTKEY]`
 
@@ -2039,18 +2352,19 @@ Validate one or more layouts from a local file system.
 ```
 USAGE
   $ knock layout validate [EMAILLAYOUTKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--layouts-dir <value> --all]
+    [--branch <value>] [--all] [--layouts-dir <value>]
 
 FLAGS
   --all                    Whether to validate all layouts from the target directory.
   --branch=<value>         The slug of the branch to use.
   --environment=<value>    The environment to use. When omitted, the account's default environment is used.
-  --layouts-dir=<value>    The target directory path to find all layouts to validate.
+  --layouts-dir=<value>    The layouts directory to validate from. Use it with a layout key to validate one layout, or
+                           with --all to validate every layout in it.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/layout/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/layout/validate.ts)_
+_See code: [src/commands/layout/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/layout/validate.ts)_
 
 ## `knock login`
 
@@ -2065,7 +2379,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/login.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/login.ts)_
+_See code: [src/commands/login.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/login.ts)_
 
 ## `knock logout`
 
@@ -2080,7 +2394,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/logout.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/logout.ts)_
+_See code: [src/commands/logout.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/logout.ts)_
 
 ## `knock mapi PATH`
 
@@ -2088,11 +2402,10 @@ Send a request to any Knock management API endpoint.
 
 ```
 USAGE
-  $ knock mapi PATH [--service-token <value>] [--region <value>] [-X
-    GET|POST|PUT|PATCH|DELETE|get|post|put|patch|delete] [--input <value> | -F <value>... | -f <value>...] [-p
-    <value>...] [-H <value>...] [--environment <value>] [--branch <value>] [--raw] [--json | -i] [--silent |  |
-    --verbose] [--curl | --dry-run | --paginate] [--force] [--max-pages <value> ] [--describe] [--refresh] [--limit
-    <value>]
+  $ knock mapi PATH [--service-token <value>] [--region <value>] [--environment <value>] [--branch
+    <value>] [-X GET|POST|PUT|PATCH|DELETE|get|post|put|patch|delete] [--input <value> | -F <value>... | -f <value>...]
+    [-p <value>...] [-H <value>...] [--raw] [--json | -i] [--silent |  | --verbose] [--curl | --dry-run | --paginate]
+    [--force] [--max-pages <value> ] [--describe] [--refresh] [--limit <value>]
 
 ARGUMENTS
   PATH  The management API path, relative to /v1 (e.g. /tags).
@@ -2157,8 +2470,11 @@ DESCRIPTION
   for example in CI.
 
   Run `knock mapi list` to see every endpoint, and add --describe to a request
-  to see its params without sending it. A branch from .knockbranch isn't sent
-  to endpoints that don't take one.
+  to see its params without sending it.
+
+  The branch and environment in .knockbranch are used only when you pass
+  neither, as a flag or as a query param. They aren't sent to endpoints that
+  don't take a branch.
 
 EXAMPLES
   $ knock mapi /tags
@@ -2176,7 +2492,7 @@ EXAMPLES
   $ knock mapi /sources/stripe/rehearse --environment development --input event.json --curl
 ```
 
-_See code: [src/commands/mapi/index.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/mapi/index.ts)_
+_See code: [src/commands/mapi/index.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/mapi/index.ts)_
 
 ## `knock mapi list`
 
@@ -2214,7 +2530,7 @@ EXAMPLES
   $ knock mapi list --json
 ```
 
-_See code: [src/commands/mapi/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/mapi/list.ts)_
+_See code: [src/commands/mapi/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/mapi/list.ts)_
 
 ## `knock message-type get MESSAGETYPEKEY`
 
@@ -2236,7 +2552,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/message-type/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/message-type/get.ts)_
+_See code: [src/commands/message-type/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/message-type/get.ts)_
 
 ## `knock message-type list`
 
@@ -2261,7 +2577,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/message-type/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/message-type/list.ts)_
+_See code: [src/commands/message-type/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/message-type/list.ts)_
 
 ## `knock message-type new`
 
@@ -2269,8 +2585,8 @@ Create a new message type with a minimal configuration.
 
 ```
 USAGE
-  $ knock message-type new [--service-token <value>] [--region <value>] [-n <value>] [-k <value>] [--environment
-    <value>] [--branch <value>] [--force] [-p] [--template <value>]
+  $ knock message-type new [--service-token <value>] [--region <value>] [--environment <value>] [--branch <value>] [-n
+    <value>] [-k <value>] [--force] [-p] [--template <value>]
 
 FLAGS
   -k, --key=<value>            The key of the message type
@@ -2284,7 +2600,7 @@ FLAGS
       --template=<value>       The template to use for the message type. Should be `message-types/{key}`.
 ```
 
-_See code: [src/commands/message-type/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/message-type/new.ts)_
+_See code: [src/commands/message-type/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/message-type/new.ts)_
 
 ## `knock message-type open MESSAGETYPEKEY`
 
@@ -2302,7 +2618,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/message-type/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/message-type/open.ts)_
+_See code: [src/commands/message-type/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/message-type/open.ts)_
 
 ## `knock message-type pull [MESSAGETYPEKEY]`
 
@@ -2311,7 +2627,7 @@ Pull one or more in-app message types into a local file system.
 ```
 USAGE
   $ knock message-type pull [MESSAGETYPEKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--message-types-dir <value> --all] [--hide-uncommitted-changes] [--force]
+    [--branch <value>] [--all] [--message-types-dir <value>] [--hide-uncommitted-changes] [--force]
 
 FLAGS
   --all                        Whether to pull all in-app message types.
@@ -2319,12 +2635,13 @@ FLAGS
   --environment=<value>        The environment to use. When omitted, the account's default environment is used.
   --force                      Remove the confirmation prompt.
   --hide-uncommitted-changes   Hide any uncommitted changes.
-  --message-types-dir=<value>  The target directory path to pull all in-app message types into.
+  --message-types-dir=<value>  The message types directory to pull into. Use it with a message type key to pull one
+                               message type, or with --all to pull every message type.
   --region=<value>             The Knock region your account is in: us or eu.
   --service-token=<value>      The service token to authenticate with.
 ```
 
-_See code: [src/commands/message-type/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/message-type/pull.ts)_
+_See code: [src/commands/message-type/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/message-type/pull.ts)_
 
 ## `knock message-type push [MESSAGETYPEKEY]`
 
@@ -2333,7 +2650,7 @@ Push one or more message types from a local file system to Knock.
 ```
 USAGE
   $ knock message-type push [MESSAGETYPEKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--message-types-dir <value> --all] [-m <value> --commit] [--allow-empty ] [--force]
+    [--branch <value>] [--all] [--message-types-dir <value>] [-m <value> --commit] [--allow-empty ] [--force]
     [--preserve-semver ]
 
 FLAGS
@@ -2347,14 +2664,15 @@ FLAGS
       --force                      Force pushes the resource or resources to Knock, overwriting whatever is currently
                                    stored. If you're using this on a non-development environment, you should also ensure
                                    you `commit` the changes.
-      --message-types-dir=<value>  The target directory path to find all message types to push.
+      --message-types-dir=<value>  The message types directory to push from. Use it with a message type key to push one
+                                   message type, or with --all to push every message type in it.
       --preserve-semver            Commit each message type at the semver in its local file instead of the next one.
                                    Useful for keeping message types in step across accounts.
       --region=<value>             The Knock region your account is in: us or eu.
       --service-token=<value>      The service token to authenticate with.
 ```
 
-_See code: [src/commands/message-type/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/message-type/push.ts)_
+_See code: [src/commands/message-type/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/message-type/push.ts)_
 
 ## `knock message-type validate [MESSAGETYPEKEY]`
 
@@ -2363,18 +2681,19 @@ Validate one or more message types from a local file system.
 ```
 USAGE
   $ knock message-type validate [MESSAGETYPEKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--message-types-dir <value> --all]
+    [--branch <value>] [--all] [--message-types-dir <value>]
 
 FLAGS
   --all                        Whether to validate all message types from the target directory.
   --branch=<value>             The slug of the branch to use.
   --environment=<value>        The environment to use. When omitted, the account's default environment is used.
-  --message-types-dir=<value>  The target directory path to find all message types to validate.
+  --message-types-dir=<value>  The message types directory to validate from. Use it with a message type key to validate
+                               one message type, or with --all to validate every message type in it.
   --region=<value>             The Knock region your account is in: us or eu.
   --service-token=<value>      The service token to authenticate with.
 ```
 
-_See code: [src/commands/message-type/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/message-type/validate.ts)_
+_See code: [src/commands/message-type/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/message-type/validate.ts)_
 
 ## `knock partial archive PARTIALKEY`
 
@@ -2383,13 +2702,12 @@ Archive a partial (affects ALL environments).
 ```
 USAGE
   $ knock partial archive PARTIALKEY --environment <value> [--json] [--service-token <value>] [--region <value>]
-    [--branch <value>] [--partials-dir <value>] [--force]
+    [--partials-dir <value>] [--force]
 
 ARGUMENTS
   PARTIALKEY  The key of the partial to archive.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
   --environment=<value>    (required) The environment to use.
   --force                  Skip the confirmation prompt. A local copy of the partial, if found, is still removed.
   --partials-dir=<value>   The directory to look in for a local copy of the partial. Defaults to the partials directory
@@ -2408,15 +2726,12 @@ DESCRIPTION
   pass. The partial is archived in every environment and its key is freed, so a
   new partial can use it. Restore it with `knock partial unarchive`.
 
-  Archiving can't target a branch. Run `knock branch exit` first if you are on
-  one.
-
   If a local copy exists in <knock dir>/partials/<key> (or in --partials-dir),
   that directory is removed so a later push does not create the partial again.
   Any changes in it that you haven't pushed are lost.
 ```
 
-_See code: [src/commands/partial/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/archive.ts)_
+_See code: [src/commands/partial/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/archive.ts)_
 
 ## `knock partial discard PARTIALKEY`
 
@@ -2451,7 +2766,7 @@ DESCRIPTION
   been committed.
 ```
 
-_See code: [src/commands/partial/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/discard.ts)_
+_See code: [src/commands/partial/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/discard.ts)_
 
 ## `knock partial get PARTIALKEY`
 
@@ -2473,7 +2788,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/partial/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/get.ts)_
+_See code: [src/commands/partial/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/get.ts)_
 
 ## `knock partial list`
 
@@ -2498,7 +2813,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/partial/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/list.ts)_
+_See code: [src/commands/partial/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/list.ts)_
 
 ## `knock partial new`
 
@@ -2506,8 +2821,8 @@ Create a new partial with a minimal configuration.
 
 ```
 USAGE
-  $ knock partial new [--service-token <value>] [--region <value>] [-n <value>] [-k <value>] [-t
-    html|json|markdown|text] [--environment <value>] [--branch <value>] [--force] [-p] [--template <value>]
+  $ knock partial new [--service-token <value>] [--region <value>] [--environment <value>] [--branch <value>] [-n
+    <value>] [-k <value>] [-t html|json|markdown|text] [--force] [-p] [--template <value>]
 
 FLAGS
   -k, --key=<value>            The key of the partial
@@ -2525,7 +2840,7 @@ FLAGS
                                with --type.
 ```
 
-_See code: [src/commands/partial/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/new.ts)_
+_See code: [src/commands/partial/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/new.ts)_
 
 ## `knock partial open PARTIALKEY`
 
@@ -2543,7 +2858,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/partial/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/open.ts)_
+_See code: [src/commands/partial/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/open.ts)_
 
 ## `knock partial pull [PARTIALKEY]`
 
@@ -2552,7 +2867,7 @@ Pull one or more partial from an environment into a local file system.
 ```
 USAGE
   $ knock partial pull [PARTIALKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--branch
-    <value>] [--partials-dir <value> --all] [--hide-uncommitted-changes] [--force]
+    <value>] [--all] [--partials-dir <value>] [--hide-uncommitted-changes] [--force]
 
 FLAGS
   --all                       Whether to pull all partials from the specified environment.
@@ -2560,12 +2875,13 @@ FLAGS
   --environment=<value>       The environment to use. When omitted, the account's default environment is used.
   --force                     Remove the confirmation prompt.
   --hide-uncommitted-changes  Hide any uncommitted changes.
-  --partials-dir=<value>      The target directory path to pull all partials into.
+  --partials-dir=<value>      The partials directory to pull into. Use it with a partial key to pull one partial, or
+                              with --all to pull every partial.
   --region=<value>            The Knock region your account is in: us or eu.
   --service-token=<value>     The service token to authenticate with.
 ```
 
-_See code: [src/commands/partial/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/pull.ts)_
+_See code: [src/commands/partial/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/pull.ts)_
 
 ## `knock partial push [PARTIALKEY]`
 
@@ -2574,7 +2890,7 @@ Push one or more partials from a local file system to Knock.
 ```
 USAGE
   $ knock partial push [PARTIALKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--branch
-    <value>] [--partials-dir <value> --all] [-m <value> --commit] [--allow-empty ] [--force]
+    <value>] [--all] [--partials-dir <value>] [-m <value> --commit] [--allow-empty ] [--force]
 
 FLAGS
   -m, --commit-message=<value>  Use the given value as the commit message
@@ -2587,12 +2903,13 @@ FLAGS
       --force                   Force pushes the resource or resources to Knock, overwriting whatever is currently
                                 stored. If you're using this on a non-development environment, you should also ensure
                                 you `commit` the changes.
-      --partials-dir=<value>    The target directory path to find all partials to push.
+      --partials-dir=<value>    The partials directory to push from. Use it with a partial key to push one partial, or
+                                with --all to push every partial in it.
       --region=<value>          The Knock region your account is in: us or eu.
       --service-token=<value>   The service token to authenticate with.
 ```
 
-_See code: [src/commands/partial/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/push.ts)_
+_See code: [src/commands/partial/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/push.ts)_
 
 ## `knock partial unarchive PARTIALKEY`
 
@@ -2601,13 +2918,11 @@ Unarchive a partial (affects ALL environments).
 ```
 USAGE
   $ knock partial unarchive PARTIALKEY --environment <value> [--json] [--service-token <value>] [--region <value>]
-    [--branch <value>]
 
 ARGUMENTS
   PARTIALKEY  The original key of the archived partial.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
   --environment=<value>    (required) The environment to use.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -2622,12 +2937,9 @@ DESCRIPTION
   Restores an archived partial by its original key, along with every copy
   archived with it in other environments. When the key was archived more than
   once, the most recent archive is restored.
-
-  Unarchiving can't target a branch. Run `knock branch exit` first if you are on
-  one.
 ```
 
-_See code: [src/commands/partial/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/unarchive.ts)_
+_See code: [src/commands/partial/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/unarchive.ts)_
 
 ## `knock partial validate [PARTIALKEY]`
 
@@ -2636,18 +2948,19 @@ Validate one or more partials from a local file system.
 ```
 USAGE
   $ knock partial validate [PARTIALKEY] [--service-token <value>] [--region <value>] [--environment <value>] [--branch
-    <value>] [--partials-dir <value> --all]
+    <value>] [--all] [--partials-dir <value>]
 
 FLAGS
   --all                    Whether to validate all partials from the target directory.
   --branch=<value>         The slug of the branch to use.
   --environment=<value>    The environment to use. When omitted, the account's default environment is used.
-  --partials-dir=<value>   The target directory path to find all partials to validate.
+  --partials-dir=<value>   The partials directory to validate from. Use it with a partial key to validate one partial,
+                           or with --all to validate every partial in it.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/partial/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/partial/validate.ts)_
+_See code: [src/commands/partial/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/partial/validate.ts)_
 
 ## `knock preference-category get CATEGORYNAME`
 
@@ -2665,7 +2978,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/preference-category/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/preference-category/get.ts)_
+_See code: [src/commands/preference-category/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/preference-category/get.ts)_
 
 ## `knock preference-category list`
 
@@ -2683,7 +2996,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/preference-category/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/preference-category/list.ts)_
+_See code: [src/commands/preference-category/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/preference-category/list.ts)_
 
 ## `knock preference-category pull [CATEGORYNAME]`
 
@@ -2703,7 +3016,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/preference-category/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/preference-category/pull.ts)_
+_See code: [src/commands/preference-category/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/preference-category/pull.ts)_
 
 ## `knock preference-category push [CATEGORYNAME]`
 
@@ -2728,7 +3041,7 @@ DESCRIPTION
   as they are.
 ```
 
-_See code: [src/commands/preference-category/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/preference-category/push.ts)_
+_See code: [src/commands/preference-category/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/preference-category/push.ts)_
 
 ## `knock pull`
 
@@ -2749,7 +3062,7 @@ FLAGS
   --service-token=<value>     The service token to authenticate with.
 ```
 
-_See code: [src/commands/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/pull.ts)_
+_See code: [src/commands/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/pull.ts)_
 
 ## `knock push`
 
@@ -2777,7 +3090,7 @@ FLAGS
       --service-token=<value>   The service token to authenticate with.
 ```
 
-_See code: [src/commands/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/push.ts)_
+_See code: [src/commands/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/push.ts)_
 
 ## `knock reusable-request archive REUSABLEREQUESTKEY`
 
@@ -2786,13 +3099,12 @@ Archive a reusable request (affects ALL environments).
 ```
 USAGE
   $ knock reusable-request archive REUSABLEREQUESTKEY --environment <value> [--json] [--service-token <value>] [--region
-    <value>] [--branch <value>] [--reusable-requests-dir <value>] [--force]
+    <value>] [--reusable-requests-dir <value>] [--force]
 
 ARGUMENTS
   REUSABLEREQUESTKEY  The key of the reusable request to archive.
 
 FLAGS
-  --branch=<value>                 The slug of the branch to use.
   --environment=<value>            (required) The environment to use.
   --force                          Skip the confirmation prompt. A local copy of the reusable request, if found, is
                                    still removed.
@@ -2811,16 +3123,13 @@ DESCRIPTION
   WARNING: Archiving a reusable request affects ALL environments. Restore it with
   `knock reusable-request unarchive`.
 
-  Archiving can't target a branch. Run `knock branch exit` first if you are on
-  one.
-
   If a local copy exists in <knock dir>/reusable-requests/<key> (or in
   --reusable-requests-dir), that directory is removed so a later push does not
   create the reusable request again. Any changes in it that you haven't pushed
   are lost.
 ```
 
-_See code: [src/commands/reusable-request/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/reusable-request/archive.ts)_
+_See code: [src/commands/reusable-request/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/reusable-request/archive.ts)_
 
 ## `knock reusable-request discard REUSABLEREQUESTKEY`
 
@@ -2855,7 +3164,7 @@ DESCRIPTION
   has never been committed.
 ```
 
-_See code: [src/commands/reusable-request/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/reusable-request/discard.ts)_
+_See code: [src/commands/reusable-request/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/reusable-request/discard.ts)_
 
 ## `knock reusable-request get REUSABLEREQUESTKEY`
 
@@ -2877,7 +3186,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/reusable-request/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/reusable-request/get.ts)_
+_See code: [src/commands/reusable-request/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/reusable-request/get.ts)_
 
 ## `knock reusable-request list`
 
@@ -2902,7 +3211,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/reusable-request/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/reusable-request/list.ts)_
+_See code: [src/commands/reusable-request/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/reusable-request/list.ts)_
 
 ## `knock reusable-request new`
 
@@ -2910,8 +3219,8 @@ Create a new reusable request with a minimal configuration.
 
 ```
 USAGE
-  $ knock reusable-request new [--service-token <value>] [--region <value>] [-n <value>] [-k <value>] [-t http_fetch] [-d
-    <value>] [--method get|post|put|delete|patch] [--url <value>] [--environment <value>] [--branch <value>] [--force]
+  $ knock reusable-request new [--service-token <value>] [--region <value>] [--environment <value>] [--branch <value>] [-n
+    <value>] [-k <value>] [-t http_fetch] [-d <value>] [--method get|post|put|delete|patch] [--url <value>] [--force]
     [-p]
 
 FLAGS
@@ -2931,7 +3240,7 @@ FLAGS
       --url=<value>            [default: https://example.com] The URL of the request.
 ```
 
-_See code: [src/commands/reusable-request/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/reusable-request/new.ts)_
+_See code: [src/commands/reusable-request/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/reusable-request/new.ts)_
 
 ## `knock reusable-request pull [REUSABLEREQUESTKEY]`
 
@@ -2940,7 +3249,7 @@ Pull one or more reusable requests from an environment into a local file system.
 ```
 USAGE
   $ knock reusable-request pull [REUSABLEREQUESTKEY] [--json] [--service-token <value>] [--region <value>] [--environment
-    <value>] [--branch <value>] [--reusable-requests-dir <value> --all] [--hide-uncommitted-changes] [--force]
+    <value>] [--branch <value>] [--all] [--reusable-requests-dir <value>] [--hide-uncommitted-changes] [--force]
 
 FLAGS
   --all                            Whether to pull all reusable requests from the specified environment.
@@ -2949,14 +3258,15 @@ FLAGS
   --force                          Remove the confirmation prompt.
   --hide-uncommitted-changes       Hide any uncommitted changes.
   --region=<value>                 The Knock region your account is in: us or eu.
-  --reusable-requests-dir=<value>  The target directory path to pull all reusable requests into.
+  --reusable-requests-dir=<value>  The reusable requests directory to pull into. Use it with a reusable request key to
+                                   pull one reusable request, or with --all to pull every reusable request.
   --service-token=<value>          The service token to authenticate with.
 
 GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/reusable-request/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/reusable-request/pull.ts)_
+_See code: [src/commands/reusable-request/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/reusable-request/pull.ts)_
 
 ## `knock reusable-request push [REUSABLEREQUESTKEY]`
 
@@ -2965,7 +3275,8 @@ Push one or more reusable requests from a local file system to Knock.
 ```
 USAGE
   $ knock reusable-request push [REUSABLEREQUESTKEY] [--json] [--service-token <value>] [--region <value>] [--environment
-    <value>] [--branch <value>] [--reusable-requests-dir <value> --all] [-m <value> --commit] [--allow-empty ] [--force]
+    <value>] [--branch <value>] [--all] [--reusable-requests-dir <value>] [-m <value> --commit] [--allow-empty ]
+    [--force]
 
 FLAGS
   -m, --commit-message=<value>         Use the given value as the commit message
@@ -2979,14 +3290,15 @@ FLAGS
                                        currently stored. If you're using this on a non-development environment, you
                                        should also ensure you `commit` the changes.
       --region=<value>                 The Knock region your account is in: us or eu.
-      --reusable-requests-dir=<value>  The target directory path to find all reusable requests to push.
+      --reusable-requests-dir=<value>  The reusable requests directory to push from. Use it with a reusable request key
+                                       to push one reusable request, or with --all to push every reusable request in it.
       --service-token=<value>          The service token to authenticate with.
 
 GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/reusable-request/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/reusable-request/push.ts)_
+_See code: [src/commands/reusable-request/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/reusable-request/push.ts)_
 
 ## `knock reusable-request unarchive REUSABLEREQUESTKEY`
 
@@ -2995,13 +3307,12 @@ Unarchive a reusable request (affects ALL environments).
 ```
 USAGE
   $ knock reusable-request unarchive REUSABLEREQUESTKEY --environment <value> [--json] [--service-token <value>] [--region
-    <value>] [--branch <value>]
+    <value>]
 
 ARGUMENTS
   REUSABLEREQUESTKEY  The original key of the archived reusable request.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
   --environment=<value>    (required) The environment to use.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -3016,12 +3327,9 @@ DESCRIPTION
   Restores an archived reusable request by its original key, along with every
   copy archived with it in other environments. When the key was archived more
   than once, the most recent archive is restored.
-
-  Unarchiving can't target a branch. Run `knock branch exit` first if you are on
-  one.
 ```
 
-_See code: [src/commands/reusable-request/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/reusable-request/unarchive.ts)_
+_See code: [src/commands/reusable-request/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/reusable-request/unarchive.ts)_
 
 ## `knock reusable-request validate [REUSABLEREQUESTKEY]`
 
@@ -3030,21 +3338,23 @@ Validate one or more reusable requests from a local file system.
 ```
 USAGE
   $ knock reusable-request validate [REUSABLEREQUESTKEY] [--json] [--service-token <value>] [--region <value>] [--environment
-    <value>] [--branch <value>] [--reusable-requests-dir <value> --all]
+    <value>] [--branch <value>] [--all] [--reusable-requests-dir <value>]
 
 FLAGS
   --all                            Whether to validate all reusable requests from the target directory.
   --branch=<value>                 The slug of the branch to use.
   --environment=<value>            The environment to use. When omitted, the account's default environment is used.
   --region=<value>                 The Knock region your account is in: us or eu.
-  --reusable-requests-dir=<value>  The target directory path to find all reusable requests to validate.
+  --reusable-requests-dir=<value>  The reusable requests directory to validate from. Use it with a reusable request key
+                                   to validate one reusable request, or with --all to validate every reusable request in
+                                   it.
   --service-token=<value>          The service token to authenticate with.
 
 GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/reusable-request/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/reusable-request/validate.ts)_
+_See code: [src/commands/reusable-request/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/reusable-request/validate.ts)_
 
 ## `knock schema pull [ITEMTYPE]`
 
@@ -3066,7 +3376,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/schema/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/schema/pull.ts)_
+_See code: [src/commands/schema/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/schema/pull.ts)_
 
 ## `knock schema push [ITEMTYPE]`
 
@@ -3087,7 +3397,75 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/schema/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/schema/push.ts)_
+_See code: [src/commands/schema/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/schema/push.ts)_
+
+## `knock signing-key create`
+
+Create a signing key in an environment, replacing its current one.
+
+```
+USAGE
+  $ knock signing-key create --environment <value> [--json] [--service-token <value>] [--region <value>]
+    [--public-key-file <value>] [--force]
+
+FLAGS
+  --environment=<value>      (required) The environment to create the signing key in.
+  --force                    Remove the confirmation prompt.
+  --public-key-file=<value>  A file with the PEM-encoded RSA public key to use, instead of having Knock generate a key
+                             pair.
+  --region=<value>           The Knock region your account is in: us or eu.
+  --service-token=<value>    The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Create a signing key in an environment, replacing its current one.
+
+  By default, Knock generates the key pair and this prints the private key. That is
+  the only time it's shown. To keep the private key out of Knock, generate the key
+  pair yourself and pass the public key with --public-key-file.
+
+  User tokens signed with the previous private key may stop being accepted, or may
+  keep working for a while. If a private key has leaked, contact support to fully
+  revoke it.
+
+EXAMPLES
+  $ knock signing-key create --environment development
+
+  $ knock signing-key create --environment production --public-key-file ./public.pem
+```
+
+_See code: [src/commands/signing-key/create.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/signing-key/create.ts)_
+
+## `knock signing-key list`
+
+Display all signing keys for an environment.
+
+```
+USAGE
+  $ knock signing-key list [--json] [--service-token <value>] [--region <value>] [--environment <value>] [--after
+    <value>] [--before <value>] [--limit <value>]
+
+FLAGS
+  --after=<value>          The cursor after which to fetch the next page.
+  --before=<value>         The cursor before which to fetch the previous page.
+  --environment=<value>    The environment to use. When omitted, the account's default environment is used.
+  --limit=<value>          The total number of entries to fetch per page.
+  --region=<value>         The Knock region your account is in: us or eu.
+  --service-token=<value>  The service token to authenticate with.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Display all signing keys for an environment.
+
+  An environment has at most one signing key, and its private key is never shown. Branches use the signing key of the
+  environment they're based on.
+```
+
+_See code: [src/commands/signing-key/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/signing-key/list.ts)_
 
 ## `knock signup`
 
@@ -3113,7 +3491,7 @@ DESCRIPTION
   confirmation prompt.
 ```
 
-_See code: [src/commands/signup.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/signup.ts)_
+_See code: [src/commands/signup.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/signup.ts)_
 
 ## `knock source get SOURCEKEY`
 
@@ -3132,7 +3510,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/source/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/source/get.ts)_
+_See code: [src/commands/source/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/source/get.ts)_
 
 ## `knock source list`
 
@@ -3155,7 +3533,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/source/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/source/list.ts)_
+_See code: [src/commands/source/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/source/list.ts)_
 
 ## `knock tag get TAGNAME`
 
@@ -3173,7 +3551,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/tag/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/tag/get.ts)_
+_See code: [src/commands/tag/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/tag/get.ts)_
 
 ## `knock tag list`
 
@@ -3191,7 +3569,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/tag/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/tag/list.ts)_
+_See code: [src/commands/tag/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/tag/list.ts)_
 
 ## `knock tag pull [TAGNAME]`
 
@@ -3210,7 +3588,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/tag/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/tag/pull.ts)_
+_See code: [src/commands/tag/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/tag/pull.ts)_
 
 ## `knock tag push [TAGNAME]`
 
@@ -3233,7 +3611,7 @@ DESCRIPTION
   tags.json are left as they are.
 ```
 
-_See code: [src/commands/tag/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/tag/push.ts)_
+_See code: [src/commands/tag/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/tag/push.ts)_
 
 ## `knock translation get TRANSLATIONREF`
 
@@ -3262,7 +3640,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/translation/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/translation/get.ts)_
+_See code: [src/commands/translation/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/translation/get.ts)_
 
 ## `knock translation list`
 
@@ -3287,7 +3665,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/translation/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/translation/list.ts)_
+_See code: [src/commands/translation/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/translation/list.ts)_
 
 ## `knock translation pull [TRANSLATIONREF]`
 
@@ -3296,7 +3674,7 @@ Pull one or more translations from an environment into a local file system.
 ```
 USAGE
   $ knock translation pull [TRANSLATIONREF] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--translations-dir <value> --all] [--hide-uncommitted-changes] [--force] [--format json|po]
+    [--branch <value>] [--all] [--translations-dir <value>] [--hide-uncommitted-changes] [--force] [--format json|po]
 
 ARGUMENTS
   TRANSLATIONREF  Translation ref is a identifier string that refers to a unique translation.
@@ -3313,10 +3691,11 @@ FLAGS
   --hide-uncommitted-changes  Hide any uncommitted changes.
   --region=<value>            The Knock region your account is in: us or eu.
   --service-token=<value>     The service token to authenticate with.
-  --translations-dir=<value>  The target directory path to pull all translations into.
+  --translations-dir=<value>  The translations directory to pull into. Use it with a translation ref to pull one
+                              translation, or with --all to pull every translation.
 ```
 
-_See code: [src/commands/translation/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/translation/pull.ts)_
+_See code: [src/commands/translation/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/translation/pull.ts)_
 
 ## `knock translation push [TRANSLATIONREF]`
 
@@ -3325,7 +3704,7 @@ Push one or more translations from a local file system to Knock.
 ```
 USAGE
   $ knock translation push [TRANSLATIONREF] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--translations-dir <value> --all] [-m <value> --commit] [--allow-empty ] [--force]
+    [--branch <value>] [--all] [--translations-dir <value>] [-m <value> --commit] [--allow-empty ] [--force]
 
 ARGUMENTS
   TRANSLATIONREF  Translation ref is a identifier string that refers to a unique translation.
@@ -3345,10 +3724,11 @@ FLAGS
                                   you `commit` the changes.
       --region=<value>            The Knock region your account is in: us or eu.
       --service-token=<value>     The service token to authenticate with.
-      --translations-dir=<value>  The target directory path to find all translations to push.
+      --translations-dir=<value>  The translations directory to push from. Use it with a translation ref to push one
+                                  translation, or with --all to push every translation in it.
 ```
 
-_See code: [src/commands/translation/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/translation/push.ts)_
+_See code: [src/commands/translation/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/translation/push.ts)_
 
 ## `knock translation validate [TRANSLATIONREF]`
 
@@ -3357,7 +3737,7 @@ Validate one or more translations from a local file system.
 ```
 USAGE
   $ knock translation validate [TRANSLATIONREF] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--translations-dir <value> --all]
+    [--branch <value>] [--all] [--translations-dir <value>]
 
 ARGUMENTS
   TRANSLATIONREF  Translation ref is a identifier string that refers to a unique translation.
@@ -3370,10 +3750,11 @@ FLAGS
   --environment=<value>       The environment to use. When omitted, the account's default environment is used.
   --region=<value>            The Knock region your account is in: us or eu.
   --service-token=<value>     The service token to authenticate with.
-  --translations-dir=<value>  The target directory path to find all translations to validate.
+  --translations-dir=<value>  The translations directory to validate from. Use it with a translation ref to validate one
+                              translation, or with --all to validate every translation in it.
 ```
 
-_See code: [src/commands/translation/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/translation/validate.ts)_
+_See code: [src/commands/translation/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/translation/validate.ts)_
 
 ## `knock variable delete KEY`
 
@@ -3398,7 +3779,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/variable/delete.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/variable/delete.ts)_
+_See code: [src/commands/variable/delete.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/variable/delete.ts)_
 
 ## `knock variable get KEY`
 
@@ -3422,7 +3803,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/variable/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/variable/get.ts)_
+_See code: [src/commands/variable/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/variable/get.ts)_
 
 ## `knock variable list`
 
@@ -3449,7 +3830,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/variable/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/variable/list.ts)_
+_See code: [src/commands/variable/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/variable/list.ts)_
 
 ## `knock variable new`
 
@@ -3474,7 +3855,7 @@ FLAGS
   --value=<value>          Default value. Public variables only.
 ```
 
-_See code: [src/commands/variable/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/variable/new.ts)_
+_See code: [src/commands/variable/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/variable/new.ts)_
 
 ## `knock variable pull [KEY]`
 
@@ -3497,7 +3878,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/variable/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/variable/pull.ts)_
+_See code: [src/commands/variable/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/variable/pull.ts)_
 
 ## `knock variable push [KEY]`
 
@@ -3520,7 +3901,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/variable/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/variable/push.ts)_
+_See code: [src/commands/variable/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/variable/push.ts)_
 
 ## `knock variable set KEY`
 
@@ -3559,7 +3940,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/variable/set.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/variable/set.ts)_
+_See code: [src/commands/variable/set.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/variable/set.ts)_
 
 ## `knock warehouse-sync get WAREHOUSESYNCKEY`
 
@@ -3580,7 +3961,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/warehouse-sync/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse-sync/get.ts)_
+_See code: [src/commands/warehouse-sync/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse-sync/get.ts)_
 
 ## `knock warehouse-sync list`
 
@@ -3604,7 +3985,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/warehouse-sync/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse-sync/list.ts)_
+_See code: [src/commands/warehouse-sync/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse-sync/list.ts)_
 
 ## `knock warehouse-sync open WAREHOUSESYNCKEY`
 
@@ -3620,7 +4001,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/warehouse-sync/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse-sync/open.ts)_
+_See code: [src/commands/warehouse-sync/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse-sync/open.ts)_
 
 ## `knock warehouse-sync pull [WAREHOUSESYNCKEY]`
 
@@ -3629,7 +4010,7 @@ Pull one or more warehouse syncs from an environment into a local file system.
 ```
 USAGE
   $ knock warehouse-sync pull [WAREHOUSESYNCKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--warehouse-syncs-dir <value> --all] [--hide-uncommitted-changes] [--force]
+    [--all] [--warehouse-syncs-dir <value>] [--hide-uncommitted-changes] [--force]
 
 FLAGS
   --all                          Whether to pull all warehouse syncs from the specified environment.
@@ -3638,10 +4019,11 @@ FLAGS
   --hide-uncommitted-changes     Hide any uncommitted changes.
   --region=<value>               The Knock region your account is in: us or eu.
   --service-token=<value>        The service token to authenticate with.
-  --warehouse-syncs-dir=<value>  The target directory path to pull all warehouse syncs into.
+  --warehouse-syncs-dir=<value>  The warehouse syncs directory to pull into. Use it with a warehouse sync key to pull
+                                 one warehouse sync, or with --all to pull every warehouse sync.
 ```
 
-_See code: [src/commands/warehouse-sync/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse-sync/pull.ts)_
+_See code: [src/commands/warehouse-sync/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse-sync/pull.ts)_
 
 ## `knock warehouse-sync push [WAREHOUSESYNCKEY]`
 
@@ -3650,7 +4032,7 @@ Push one or more warehouse syncs from a local file system to Knock.
 ```
 USAGE
   $ knock warehouse-sync push [WAREHOUSESYNCKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--warehouse-syncs-dir <value> --all] [-m <value> --commit]
+    [--all] [--warehouse-syncs-dir <value>] [-m <value> --commit]
 
 FLAGS
   -m, --commit-message=<value>       Use the given value as the commit message
@@ -3659,7 +4041,8 @@ FLAGS
       --environment=<value>          The environment to use. When omitted, the account's default environment is used.
       --region=<value>               The Knock region your account is in: us or eu.
       --service-token=<value>        The service token to authenticate with.
-      --warehouse-syncs-dir=<value>  The target directory path to find all warehouse syncs to push.
+      --warehouse-syncs-dir=<value>  The warehouse syncs directory to push from. Use it with a warehouse sync key to
+                                     push one warehouse sync, or with --all to push every warehouse sync in it.
 
 DESCRIPTION
   Push one or more warehouse syncs from a local file system to Knock.
@@ -3668,7 +4051,7 @@ DESCRIPTION
   sync that push creates starts with the default schedule.
 ```
 
-_See code: [src/commands/warehouse-sync/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse-sync/push.ts)_
+_See code: [src/commands/warehouse-sync/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse-sync/push.ts)_
 
 ## `knock warehouse-sync run WAREHOUSESYNCKEY`
 
@@ -3688,7 +4071,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/warehouse-sync/run.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse-sync/run.ts)_
+_See code: [src/commands/warehouse-sync/run.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse-sync/run.ts)_
 
 ## `knock warehouse-sync runs WAREHOUSESYNCKEY`
 
@@ -3708,7 +4091,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/warehouse-sync/runs.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse-sync/runs.ts)_
+_See code: [src/commands/warehouse-sync/runs.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse-sync/runs.ts)_
 
 ## `knock warehouse-sync validate [WAREHOUSESYNCKEY]`
 
@@ -3717,17 +4100,18 @@ Validate one or more warehouse syncs from a local file system.
 ```
 USAGE
   $ knock warehouse-sync validate [WAREHOUSESYNCKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--warehouse-syncs-dir <value> --all]
+    [--all] [--warehouse-syncs-dir <value>]
 
 FLAGS
   --all                          Whether to validate all warehouse syncs in the target directory.
   --environment=<value>          The environment to use. When omitted, the account's default environment is used.
   --region=<value>               The Knock region your account is in: us or eu.
   --service-token=<value>        The service token to authenticate with.
-  --warehouse-syncs-dir=<value>  The target directory path to find all warehouse syncs to validate.
+  --warehouse-syncs-dir=<value>  The warehouse syncs directory to validate from. Use it with a warehouse sync key to
+                                 validate one warehouse sync, or with --all to validate every warehouse sync in it.
 ```
 
-_See code: [src/commands/warehouse-sync/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse-sync/validate.ts)_
+_See code: [src/commands/warehouse-sync/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse-sync/validate.ts)_
 
 ## `knock warehouse get WAREHOUSEKEY`
 
@@ -3746,7 +4130,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/warehouse/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse/get.ts)_
+_See code: [src/commands/warehouse/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse/get.ts)_
 
 ## `knock warehouse list`
 
@@ -3769,7 +4153,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/warehouse/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/warehouse/list.ts)_
+_See code: [src/commands/warehouse/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/warehouse/list.ts)_
 
 ## `knock whoami`
 
@@ -3787,7 +4171,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/whoami.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/whoami.ts)_
+_See code: [src/commands/whoami.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/whoami.ts)_
 
 ## `knock workflow activate WORKFLOWKEY`
 
@@ -3817,7 +4201,7 @@ DESCRIPTION
   with `false` in order to deactivate it.
 ```
 
-_See code: [src/commands/workflow/activate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/activate.ts)_
+_See code: [src/commands/workflow/activate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/activate.ts)_
 
 ## `knock workflow archive WORKFLOWKEY`
 
@@ -3826,13 +4210,12 @@ Archive a workflow (affects ALL environments).
 ```
 USAGE
   $ knock workflow archive WORKFLOWKEY --environment <value> [--json] [--service-token <value>] [--region <value>]
-    [--branch <value>] [--workflows-dir <value>] [--force]
+    [--workflows-dir <value>] [--force]
 
 ARGUMENTS
   WORKFLOWKEY  The key of the workflow to archive.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
   --environment=<value>    (required) The environment to use.
   --force                  Skip the confirmation prompt. A local copy of the workflow, if found, is still removed.
   --region=<value>         The Knock region your account is in: us or eu.
@@ -3851,15 +4234,12 @@ DESCRIPTION
   pass. The workflow is archived in every environment and its key is freed, so a
   new workflow can use it. Restore it with `knock workflow unarchive`.
 
-  Archiving can't target a branch. Run `knock branch exit` first if you are on
-  one.
-
   If a local copy exists in <knock dir>/workflows/<key> (or in --workflows-dir),
   that directory is removed so a later push does not create the workflow again.
   Any changes in it that you haven't pushed are lost.
 ```
 
-_See code: [src/commands/workflow/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/archive.ts)_
+_See code: [src/commands/workflow/archive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/archive.ts)_
 
 ## `knock workflow discard WORKFLOWKEY`
 
@@ -3894,7 +4274,7 @@ DESCRIPTION
   been committed.
 ```
 
-_See code: [src/commands/workflow/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/discard.ts)_
+_See code: [src/commands/workflow/discard.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/discard.ts)_
 
 ## `knock workflow generate-types`
 
@@ -3918,7 +4298,7 @@ DESCRIPTION
   Generate types for all workflows in an environment and write them to a file.
 ```
 
-_See code: [src/commands/workflow/generate-types.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/generate-types.ts)_
+_See code: [src/commands/workflow/generate-types.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/generate-types.ts)_
 
 ## `knock workflow get WORKFLOWKEY`
 
@@ -3940,7 +4320,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/workflow/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/get.ts)_
+_See code: [src/commands/workflow/get.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/get.ts)_
 
 ## `knock workflow list`
 
@@ -3965,7 +4345,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/workflow/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/list.ts)_
+_See code: [src/commands/workflow/list.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/list.ts)_
 
 ## `knock workflow new`
 
@@ -3973,8 +4353,8 @@ Create a new workflow with a minimal configuration.
 
 ```
 USAGE
-  $ knock workflow new [--service-token <value>] [--region <value>] [-n <value>] [-k <value>] [-s <value>]
-    [--environment <value>] [--branch <value>] [--force] [-p] [-t <value>]
+  $ knock workflow new [--service-token <value>] [--region <value>] [--environment <value>] [--branch <value>] [-n
+    <value>] [-k <value>] [-s <value>] [--force] [-p] [-t <value>]
 
 FLAGS
   -k, --key=<value>            The key of the workflow
@@ -3996,7 +4376,7 @@ DESCRIPTION
   the workflow.
 ```
 
-_See code: [src/commands/workflow/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/new.ts)_
+_See code: [src/commands/workflow/new.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/new.ts)_
 
 ## `knock workflow open WORKFLOWKEY`
 
@@ -4014,7 +4394,7 @@ FLAGS
   --service-token=<value>  The service token to authenticate with.
 ```
 
-_See code: [src/commands/workflow/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/open.ts)_
+_See code: [src/commands/workflow/open.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/open.ts)_
 
 ## `knock workflow pull [WORKFLOWKEY]`
 
@@ -4023,7 +4403,7 @@ Pull one or more workflows from an environment into a local file system.
 ```
 USAGE
   $ knock workflow pull [WORKFLOWKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--workflows-dir <value> --all] [--hide-uncommitted-changes] [--force]
+    [--branch <value>] [--all] [--workflows-dir <value>] [--hide-uncommitted-changes] [--force]
 
 FLAGS
   --all                       Whether to pull all workflows from the specified environment.
@@ -4033,10 +4413,11 @@ FLAGS
   --hide-uncommitted-changes  Hide any uncommitted changes.
   --region=<value>            The Knock region your account is in: us or eu.
   --service-token=<value>     The service token to authenticate with.
-  --workflows-dir=<value>     The target directory path to pull all workflows into.
+  --workflows-dir=<value>     The workflows directory to pull into. Use it with a workflow key to pull one workflow, or
+                              with --all to pull every workflow.
 ```
 
-_See code: [src/commands/workflow/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/pull.ts)_
+_See code: [src/commands/workflow/pull.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/pull.ts)_
 
 ## `knock workflow push [WORKFLOWKEY]`
 
@@ -4045,7 +4426,7 @@ Push one or more workflows from a local file system to Knock.
 ```
 USAGE
   $ knock workflow push [WORKFLOWKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--workflows-dir <value> --all] [-m <value> --commit] [--allow-empty ] [--force]
+    [--branch <value>] [--all] [--workflows-dir <value>] [-m <value> --commit] [--allow-empty ] [--force]
 
 FLAGS
   -m, --commit-message=<value>  Use the given value as the commit message
@@ -4060,10 +4441,11 @@ FLAGS
                                 you `commit` the changes.
       --region=<value>          The Knock region your account is in: us or eu.
       --service-token=<value>   The service token to authenticate with.
-      --workflows-dir=<value>   The target directory path to find all workflows to push.
+      --workflows-dir=<value>   The workflows directory to push from. Use it with a workflow key to push one workflow,
+                                or with --all to push every workflow in it.
 ```
 
-_See code: [src/commands/workflow/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/push.ts)_
+_See code: [src/commands/workflow/push.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/push.ts)_
 
 ## `knock workflow run WORKFLOWKEY`
 
@@ -4096,7 +4478,7 @@ GLOBAL FLAGS
   --json  Format output as json.
 ```
 
-_See code: [src/commands/workflow/run.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/run.ts)_
+_See code: [src/commands/workflow/run.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/run.ts)_
 
 ## `knock workflow unarchive WORKFLOWKEY`
 
@@ -4105,13 +4487,11 @@ Unarchive a workflow (affects ALL environments).
 ```
 USAGE
   $ knock workflow unarchive WORKFLOWKEY --environment <value> [--json] [--service-token <value>] [--region <value>]
-    [--branch <value>]
 
 ARGUMENTS
   WORKFLOWKEY  The original key of the archived workflow.
 
 FLAGS
-  --branch=<value>         The slug of the branch to use.
   --environment=<value>    (required) The environment to use.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
@@ -4129,12 +4509,9 @@ DESCRIPTION
 
   The workflow comes back inactive in every environment. Run `knock workflow
   activate` in each environment to turn it on again.
-
-  Unarchiving can't target a branch. Run `knock branch exit` first if you are on
-  one.
 ```
 
-_See code: [src/commands/workflow/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/unarchive.ts)_
+_See code: [src/commands/workflow/unarchive.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/unarchive.ts)_
 
 ## `knock workflow validate [WORKFLOWKEY]`
 
@@ -4143,7 +4520,7 @@ Validate one or more workflows from a local file system.
 ```
 USAGE
   $ knock workflow validate [WORKFLOWKEY] [--service-token <value>] [--region <value>] [--environment <value>]
-    [--branch <value>] [--workflows-dir <value> --all]
+    [--branch <value>] [--all] [--workflows-dir <value>]
 
 FLAGS
   --all                    Whether to validate all workflows from the target directory.
@@ -4151,8 +4528,9 @@ FLAGS
   --environment=<value>    The environment to use. When omitted, the account's default environment is used.
   --region=<value>         The Knock region your account is in: us or eu.
   --service-token=<value>  The service token to authenticate with.
-  --workflows-dir=<value>  The target directory path to find all workflows to validate.
+  --workflows-dir=<value>  The workflows directory to validate from. Use it with a workflow key to validate one
+                           workflow, or with --all to validate every workflow in it.
 ```
 
-_See code: [src/commands/workflow/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.8.3/src/commands/workflow/validate.ts)_
+_See code: [src/commands/workflow/validate.ts](https://github.com/knocklabs/knock-cli/blob/v1.9.0/src/commands/workflow/validate.ts)_
 <!-- commandsstop -->
