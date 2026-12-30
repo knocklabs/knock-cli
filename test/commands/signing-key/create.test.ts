@@ -2,7 +2,6 @@ import { generateKeyPairSync } from "node:crypto";
 import * as path from "node:path";
 
 import { Config } from "@oclif/core";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
@@ -11,6 +10,8 @@ import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
 import { terminal } from "@/lib/helpers/ux";
+
+import { expect, test } from "../../support/oclif-test";
 
 const ID = "0b1d6f0e-3f0b-4f0a-9d5c-1f2e3d4c5b6a";
 const CREATED_AT = "2026-12-28T00:00:00Z";

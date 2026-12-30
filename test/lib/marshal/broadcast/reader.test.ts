@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 import { get } from "lodash";
 
@@ -9,6 +8,8 @@ import { sandboxDir } from "@/lib/helpers/const";
 import { BROADCAST_JSON, readBroadcastDir } from "@/lib/marshal/broadcast";
 import { VISUAL_BLOCKS_JSON } from "@/lib/marshal/workflow";
 import { BroadcastDirContext } from "@/lib/run-context";
+
+import { expect } from "../../../support/oclif-test";
 
 const currCwd = process.cwd();
 

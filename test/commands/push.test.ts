@@ -2,7 +2,6 @@
 import * as path from "node:path";
 
 import KnockMgmt from "@knocklabs/mgmt";
-import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
@@ -26,6 +25,7 @@ import { WithAnnotation } from "@/lib/marshal/shared/types";
 import { WORKFLOW_JSON, WorkflowData } from "@/lib/marshal/workflow";
 
 import { factory, useBranchFile } from "../support";
+import { expect, test } from "../support/oclif-test";
 
 const KNOCK_SERVICE_TOKEN = "valid-token";
 

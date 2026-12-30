@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as fs from "fs-extra";
 import { isEqual } from "lodash";
@@ -10,6 +9,8 @@ import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
 import { WorkflowData } from "@/lib/marshal/workflow";
+
+import { expect, test } from "../../support/oclif-test";
 
 const currCwd = process.cwd();
 

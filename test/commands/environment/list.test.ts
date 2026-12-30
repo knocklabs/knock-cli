@@ -1,7 +1,7 @@
-import { expect, test } from "@oclif/test";
-
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
+
+import { expect, test } from "../../support/oclif-test";
 
 describe("commands/environment/list", () => {
   describe("given no environments", () => {

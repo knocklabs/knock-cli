@@ -1,9 +1,10 @@
-import { Args, Flags, ux } from "@oclif/core";
+import { Args, Flags } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 import {
   BRANCH_ERROR,
@@ -74,7 +75,7 @@ export default class VariableGet extends BaseCommand<typeof VariableGet> {
       { key: "Updated at", value: formatDateTime(variable.updated_at) },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: { header: "Variable", minWidth: 16 },
       value: { header: "", minWidth: 24 },
     });
@@ -97,7 +98,7 @@ export default class VariableGet extends BaseCommand<typeof VariableGet> {
     if (overrides.length === 0) return;
 
     this.log("");
-    ux.table(overrides, {
+    table(overrides, {
       environment: { header: "Environment" },
       value: { header: "Value" },
     });

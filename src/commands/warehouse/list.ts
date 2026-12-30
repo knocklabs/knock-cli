@@ -1,4 +1,3 @@
-import { ux } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -12,6 +11,7 @@ import {
   paramsForPageAction,
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 
 export default class WarehouseList extends BaseCommand<typeof WarehouseList> {
   static summary = "Display all warehouses connected to your account.";
@@ -29,7 +29,7 @@ export default class WarehouseList extends BaseCommand<typeof WarehouseList> {
     const { flags } = this.props;
     if (flags.json) return resp.data;
 
-    this.render(resp.data);
+    return this.render(resp.data);
   }
 
   async request(
@@ -47,7 +47,7 @@ export default class WarehouseList extends BaseCommand<typeof WarehouseList> {
 
     this.log(`‣ Showing ${entries.length} warehouses\n`);
 
-    ux.table(entries, {
+    table(entries, {
       key: {
         header: "Key",
       },

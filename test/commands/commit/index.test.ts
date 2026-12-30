@@ -1,10 +1,11 @@
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
 
 import { factory, useBranchFile } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
+
+import { expect, test } from "../../support/oclif-test";
 
 const commitWith = (...args: string[]) =>
   test

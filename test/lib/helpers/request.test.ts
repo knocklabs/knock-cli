@@ -45,6 +45,14 @@ describe("lib/helpers/request", () => {
 
       expect(formatErrorRespMessage(resp)).to.equal("Missing");
     });
+
+    it("falls back to the status when the response has no message", () => {
+      const resp = factory.resp({ status: 502, data: "<html></html>" });
+
+      expect(formatErrorRespMessage(resp)).to.equal(
+        "Request failed (HTTP 502)",
+      );
+    });
   });
 
   describe("formatMgmtError", () => {

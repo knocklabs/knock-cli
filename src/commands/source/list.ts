@@ -1,4 +1,3 @@
-import { ux } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -13,6 +12,7 @@ import {
   paramsForPageAction,
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 
 export default class SourceList extends BaseCommand<typeof SourceList> {
   static summary = "Display all sources for an environment.";
@@ -30,7 +30,7 @@ export default class SourceList extends BaseCommand<typeof SourceList> {
     const { flags } = this.props;
     if (flags.json) return resp.data;
 
-    this.render(resp.data);
+    return this.render(resp.data);
   }
 
   async request(pageParams = {}): Promise<AxiosResponse<ApiV1.ListSourceResp>> {
@@ -54,7 +54,7 @@ export default class SourceList extends BaseCommand<typeof SourceList> {
      * Sources list table
      */
 
-    ux.table(entries, {
+    table(entries, {
       key: {
         header: "Key",
       },

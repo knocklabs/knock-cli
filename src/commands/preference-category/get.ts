@@ -6,6 +6,7 @@ import BaseCommand from "@/lib/base-command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import { formatMgmtError } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 export const toPreferenceCategoryApiError = (error: unknown): ApiError =>
@@ -55,7 +56,7 @@ export default class PreferenceCategoryGet extends BaseCommand<
 
     this.log(`‣ Showing preference category \`${categoryName}\`\n`);
 
-    ux.table(
+    table(
       [
         { key: "Name", value: category.name },
         { key: "Created at", value: formatDateTime(category.created_at) },

@@ -1,7 +1,8 @@
 import KnockMgmt from "@knocklabs/mgmt";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as sinon from "sinon";
+
+import { expect, test } from "../../support/oclif-test";
 
 describe("commands/audience/archive", () => {
   describe("given no audience key arg", () => {

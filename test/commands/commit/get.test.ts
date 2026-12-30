@@ -1,8 +1,9 @@
 import KnockMgmt from "@knocklabs/mgmt";
-import { test } from "@oclif/test";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
+
+import { test } from "../../support/oclif-test";
 
 describe("commands/commit/get", () => {
   describe("given no id arg", () => {

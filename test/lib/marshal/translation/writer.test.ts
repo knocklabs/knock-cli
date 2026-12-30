@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
 
@@ -10,6 +9,8 @@ import {
   writeWorkflowDirFromBundle,
   writeWorkflowsIndexDir,
 } from "@/lib/marshal/workflow/writer";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/translation/writer", () => {
   const targetDir = path.join(sandboxDir, "translations");

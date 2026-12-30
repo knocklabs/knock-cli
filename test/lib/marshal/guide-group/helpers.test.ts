@@ -1,5 +1,3 @@
-import { expect } from "@oclif/test";
-
 import { factory } from "@/../test/support";
 import {
   buildGuideGroupsFile,
@@ -7,6 +5,8 @@ import {
   toGuideGroupInput,
   validateGuideGroupContent,
 } from "@/lib/marshal/guide-group";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/guide-group", () => {
   describe("toGuideGroupInput", () => {

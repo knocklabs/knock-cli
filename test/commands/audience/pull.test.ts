@@ -1,7 +1,6 @@
 import * as path from "node:path";
 
 import KnockMgmt from "@knocklabs/mgmt";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
@@ -13,6 +12,8 @@ import {
   AudienceType,
 } from "@/lib/marshal/audience";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
+
+import { expect, test } from "../../support/oclif-test";
 
 const mockAudienceData: AudienceData<WithAnnotation> = {
   key: "vip-users",

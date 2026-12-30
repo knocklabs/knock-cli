@@ -1,4 +1,4 @@
-import { Flags, ux } from "@oclif/core";
+import { Flags } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -12,6 +12,7 @@ import {
   paramsForPageAction,
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import {
   formatStatusWithSchedule,
   formatTags,
@@ -35,7 +36,7 @@ export default class GuideList extends BranchScopedCommand<typeof GuideList> {
     const { flags } = this.props;
     if (flags.json) return resp.data;
 
-    this.render(resp.data);
+    return this.render(resp.data);
   }
 
   async request(pageParams = {}): Promise<AxiosResponse<ApiV1.ListGuideResp>> {
@@ -59,7 +60,7 @@ export default class GuideList extends BranchScopedCommand<typeof GuideList> {
      * Guides list table
      */
 
-    ux.table(entries, {
+    table(entries, {
       key: {
         header: "Key",
       },

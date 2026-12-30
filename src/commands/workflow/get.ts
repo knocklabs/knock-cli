@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 import * as Conditions from "@/lib/marshal/conditions";
 import * as Workflow from "@/lib/marshal/workflow";
@@ -126,7 +127,7 @@ export default class WorkflowGet extends BranchScopedCommand<
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Workflow",
         minWidth: 24,
@@ -141,7 +142,7 @@ export default class WorkflowGet extends BranchScopedCommand<
 
     // Leading space is there intentionally to align the left padding.
     if (workflow.steps.length === 0) {
-      return ux.log(" This workflow has no steps to display.");
+      return ux.stdout(" This workflow has no steps to display.");
     }
 
     /*
@@ -150,7 +151,7 @@ export default class WorkflowGet extends BranchScopedCommand<
 
     const steps = workflow.steps.map((step, index) => ({ ...step, index }));
 
-    ux.table(steps, {
+    table(steps, {
       index: {
         header: "Steps",
         get: (step) => step.index + 1,

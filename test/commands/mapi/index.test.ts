@@ -2,7 +2,6 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { Config } from "@oclif/core";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as fs from "fs-extra";
 import nock from "nock";
@@ -13,6 +12,8 @@ import { mapiSpec } from "@/../test/support/mapi-spec";
 import { sandboxDir } from "@/lib/helpers/const";
 import { terminal } from "@/lib/helpers/ux";
 import { specCache } from "@/lib/mapi-spec";
+
+import { expect, test } from "../../support/oclif-test";
 
 const API = "https://control.knock.app";
 

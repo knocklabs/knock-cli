@@ -1,7 +1,6 @@
 import * as path from "node:path";
 
 import { Config } from "@oclif/core";
-import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
 
@@ -11,6 +10,8 @@ import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
 import { GUIDE_JSON } from "@/lib/marshal/guide";
 import { GUIDE_GROUPS_JSON } from "@/lib/marshal/guide-group";
+
+import { expect, test } from "../../support/oclif-test";
 
 const currCwd = process.cwd();
 const guidesDir = path.resolve(sandboxDir, "guides");

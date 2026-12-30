@@ -1,4 +1,4 @@
-import { Flags, ux } from "@oclif/core";
+import { Flags } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -13,6 +13,7 @@ import {
   paramsForPageAction,
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { API_KEY_TYPES } from "@/lib/marshal/api-key";
 
 export default class ApiKeyList extends BaseCommand<typeof ApiKeyList> {
@@ -57,7 +58,7 @@ export default class ApiKeyList extends BaseCommand<typeof ApiKeyList> {
 
     // Never cut off a column. Revoking a key needs its whole ID, and telling keys apart needs the
     // end of the obfuscated key.
-    ux.table(
+    table(
       entries,
       {
         id: {

@@ -1,11 +1,12 @@
 import * as childProcess from "node:child_process";
 
 import KnockMgmt from "@knocklabs/mgmt";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
+
+import { expect, test } from "../../support/oclif-test";
 
 const TEST_SLUG = "test-branch";
 

@@ -1,12 +1,13 @@
 import * as path from "node:path";
 
 import { Config } from "@oclif/core";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as fs from "fs-extra";
 
 import { sandboxDir } from "@/lib/helpers/const";
 import { REUSABLE_REQUEST_JSON } from "@/lib/marshal/reusable-request";
+
+import { expect, test } from "../../support/oclif-test";
 
 const currCwd = process.cwd();
 

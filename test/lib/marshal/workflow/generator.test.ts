@@ -1,5 +1,4 @@
 import { Channel } from "@knocklabs/mgmt/resources/channels";
-import { expect } from "@oclif/test";
 
 import { factory, xpath } from "@/../test/support";
 import {
@@ -7,6 +6,8 @@ import {
   scaffoldWorkflowDirBundle,
   StepTag,
 } from "@/lib/marshal/workflow/generator";
+
+import { expect } from "../../../support/oclif-test";
 
 const channelsByType: Record<any, Channel[]> = {
   email: [factory.channel({ type: "email", key: "email-channel" })],

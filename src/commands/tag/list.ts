@@ -3,6 +3,7 @@ import { ux } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { formatDate } from "@/lib/helpers/date";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 import { toTagApiError } from "./get";
@@ -30,7 +31,7 @@ export default class TagList extends BaseCommand<typeof TagList> {
 
     this.log(`‣ Showing ${tags.length} tags\n`);
 
-    ux.table(tags as unknown as Record<string, unknown>[], {
+    table(tags as unknown as Record<string, unknown>[], {
       name: { header: "Name" },
       description: {
         header: "Description",

@@ -1,5 +1,3 @@
-import { expect } from "@oclif/test";
-
 import {
   getLastFound,
   mapValuesDeep,
@@ -9,6 +7,8 @@ import {
   prune,
   split,
 } from "@/lib/helpers/object.isomorphic";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/object", () => {
   describe("split", () => {

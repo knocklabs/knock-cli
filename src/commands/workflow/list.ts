@@ -1,4 +1,4 @@
-import { Flags, ux } from "@oclif/core";
+import { Flags } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -12,6 +12,7 @@ import {
   paramsForPageAction,
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import * as Workflow from "@/lib/marshal/workflow";
 
 export default class WorkflowList extends BranchScopedCommand<
@@ -34,7 +35,7 @@ export default class WorkflowList extends BranchScopedCommand<
     const { flags } = this.props;
     if (flags.json) return resp.data;
 
-    this.render(resp.data);
+    return this.render(resp.data);
   }
 
   async request(
@@ -64,7 +65,7 @@ export default class WorkflowList extends BranchScopedCommand<
      * Workflows list table
      */
 
-    ux.table(entries, {
+    table(entries, {
       key: {
         header: "Key",
       },

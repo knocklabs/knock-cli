@@ -1,8 +1,9 @@
-import { expect, test } from "@oclif/test";
 import * as sinon from "sinon";
 
 import auth from "@/lib/auth";
 import { UserConfigStore } from "@/lib/user-config";
+
+import { expect, test } from "../support/oclif-test";
 
 const mockAuthenticatedSession = {
   accessToken: "test-access-token",

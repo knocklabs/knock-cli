@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
 
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import nock from "nock";
 import * as sinon from "sinon";
@@ -10,6 +9,8 @@ import auth from "@/lib/auth";
 import { hasLeadingZeroBits, timer } from "@/lib/helpers/headless-account";
 import { DEFAULT_API_URL } from "@/lib/urls";
 import { UserConfigStore } from "@/lib/user-config";
+
+import { expect, test } from "../support/oclif-test";
 
 const TOKEN = "knock_st_headless";
 const EXPIRES_AT = "2026-10-29T12:00:00.000Z";

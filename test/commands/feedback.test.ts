@@ -1,10 +1,11 @@
 import { PassThrough } from "node:stream";
 
-import { expect, test } from "@oclif/test";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
+
+import { expect, test } from "../support/oclif-test";
 
 const feedback = {
   id: "2f9a3b8e-6d1c-4c55-9b6e-0a7f3f2d1c84",

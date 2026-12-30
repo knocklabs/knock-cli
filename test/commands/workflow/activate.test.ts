@@ -1,10 +1,11 @@
-import { test } from "@oclif/test";
 import enquirer from "enquirer";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
+
+import { test } from "../../support/oclif-test";
 
 const setupWithStub = (attrs = {}) =>
   test

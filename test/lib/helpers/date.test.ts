@@ -1,6 +1,6 @@
-import { expect } from "@oclif/test";
-
 import { formatDate, formatDateTime } from "@/lib/helpers/date";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/date", () => {
   describe("formatDate", () => {

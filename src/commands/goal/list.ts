@@ -1,5 +1,4 @@
 import { Goal } from "@knocklabs/mgmt/resources/goals";
-import { ux } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { formatCommandScope } from "@/lib/helpers/command";
@@ -12,6 +11,7 @@ import {
   PageInfo,
   paramsForPageAction,
 } from "@/lib/helpers/page";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 type ListGoalData = {
@@ -71,7 +71,7 @@ export default class GoalList extends BaseCommand<typeof GoalList> {
     const scope = formatCommandScope(this.props.flags);
     this.log(`‣ Showing ${entries.length} goals in ${scope}\n`);
 
-    ux.table(entries as unknown as Record<string, unknown>[], {
+    table(entries as unknown as Record<string, unknown>[], {
       key: {
         header: "Key",
       },

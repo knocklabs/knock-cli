@@ -1,7 +1,6 @@
 import * as path from "node:path";
 
 import { Config } from "@oclif/core";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
@@ -15,6 +14,8 @@ import {
   ReusableRequestType,
 } from "@/lib/marshal/reusable-request";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
+
+import { expect, test } from "../../support/oclif-test";
 
 const mockReusableRequest: ReusableRequestData<WithAnnotation> = {
   key: "fetch-user",

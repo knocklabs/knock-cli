@@ -1,4 +1,3 @@
-import { expect } from "@oclif/test";
 import { get } from "lodash";
 
 import { xpath } from "@/../test/support";
@@ -10,6 +9,8 @@ import {
   StepType,
   WorkflowData,
 } from "@/lib/marshal/workflow";
+
+import { expect } from "../../../support/oclif-test";
 
 const remoteWorkflow: WorkflowData<WithAnnotation> = {
   name: "New comment",

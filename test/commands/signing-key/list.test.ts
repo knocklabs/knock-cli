@@ -1,9 +1,10 @@
-import { expect, test } from "@oclif/test";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { SigningKeyData } from "@/lib/marshal/signing-key";
+
+import { expect, test } from "../../support/oclif-test";
 
 const signingKey: SigningKeyData = {
   id: "0b1d6f0e-3f0b-4f0a-9d5c-1f2e3d4c5b6a",

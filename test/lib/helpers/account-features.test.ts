@@ -1,4 +1,3 @@
-import { expect } from "@oclif/test";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
@@ -8,6 +7,8 @@ import {
   checkTranslationsFeature,
   FeatureName,
 } from "@/lib/helpers/account-features";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/account-features", () => {
   let apiV1: KnockApiV1;

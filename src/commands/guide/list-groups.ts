@@ -1,10 +1,9 @@
-import { ux } from "@oclif/core";
-
 import * as ApiV1 from "@/lib/api-v1";
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDate } from "@/lib/helpers/date";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { countGuides, formatDisplayInterval } from "@/lib/marshal/guide-group";
 
 export default class GuideListGroups extends BranchScopedCommand<
@@ -42,7 +41,7 @@ export default class GuideListGroups extends BranchScopedCommand<
       return;
     }
 
-    ux.table(entries, {
+    table(entries, {
       key: {
         header: "Key",
       },

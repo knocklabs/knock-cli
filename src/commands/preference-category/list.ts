@@ -3,6 +3,7 @@ import { ux } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { formatDate } from "@/lib/helpers/date";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 import { toPreferenceCategoryApiError } from "./get";
@@ -33,7 +34,7 @@ export default class PreferenceCategoryList extends BaseCommand<
 
     this.log(`‣ Showing ${categories.length} preference categories\n`);
 
-    ux.table(categories as unknown as Record<string, unknown>[], {
+    table(categories as unknown as Record<string, unknown>[], {
       name: { header: "Name" },
       updated_at: {
         header: "Updated at",

@@ -1,4 +1,4 @@
-import { Flags, ux } from "@oclif/core";
+import { Flags } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -11,6 +11,7 @@ import {
   paramsForPageAction,
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import {
   BRANCH_ERROR,
   formatRedactedDefault,
@@ -54,7 +55,7 @@ export default class VariableList extends BaseCommand<typeof VariableList> {
 
     if (this.props.flags.json) return redacted;
 
-    this.render(redacted);
+    return this.render(redacted);
   }
 
   async request(
@@ -97,7 +98,7 @@ export default class VariableList extends BaseCommand<typeof VariableList> {
     this.log(`‣ Showing ${entries.length} ${noun} ${scope}\n`);
 
     if (environment) {
-      ux.table(entries, {
+      table(entries, {
         key: { header: "Key" },
         type: { header: "Type" },
         value: {
@@ -110,7 +111,7 @@ export default class VariableList extends BaseCommand<typeof VariableList> {
         },
       });
     } else {
-      ux.table(entries, {
+      table(entries, {
         key: { header: "Key" },
         type: { header: "Type" },
         default: {

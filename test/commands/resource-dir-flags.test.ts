@@ -1,7 +1,6 @@
 import * as path from "node:path";
 
 import KnockMgmt from "@knocklabs/mgmt";
-import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
 
@@ -19,6 +18,8 @@ import WarehouseSyncValidate from "@/commands/warehouse-sync/validate";
 import WorkflowValidate from "@/commands/workflow/validate";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
+
+import { expect, test } from "../support/oclif-test";
 
 // Covers using a resource directory flag (e.g. --workflows-dir) with a single
 // resource, for every resource that has one.

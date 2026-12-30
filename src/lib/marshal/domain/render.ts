@@ -1,6 +1,5 @@
-import { ux } from "@oclif/core";
-
 import { formatDateTime } from "@/lib/helpers/date";
+import { table } from "@/lib/helpers/table";
 
 import { formatActiveIn } from "./helpers";
 import { DomainData } from "./types";
@@ -25,7 +24,7 @@ export const renderDomain = (log: Log, domain: DomainData): void => {
     { key: "Updated at", value: formatDateTime(domain.updated_at) },
   ];
 
-  ux.table(
+  table(
     rows,
     {
       key: { header: "Domain", minWidth: 16 },
@@ -42,7 +41,7 @@ export const renderDomain = (log: Log, domain: DomainData): void => {
   }
 
   // Never cut off a record: people copy them into their DNS provider.
-  ux.table(
+  table(
     domain.dns_records,
     {
       type: { header: "Type" },

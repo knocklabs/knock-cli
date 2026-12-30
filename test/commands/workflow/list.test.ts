@@ -1,10 +1,11 @@
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
+
+import { expect, test } from "../../support/oclif-test";
 
 describe("commands/workflow/list", () => {
   const emptyWorkflowsListResp = factory.resp({
@@ -116,6 +117,23 @@ describe("commands/workflow/list", () => {
     });
 
     describe("plus a next page action from the prompt input", () => {
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .stub(KnockApiV1.prototype, "listWorkflows", (stub) =>
+          stub
+            .onFirstCall()
+            .resolves(paginatedWorkflowsResp)
+            .onSecondCall()
+            .rejects(new Error("connection lost")),
+        )
+        .stub(enquirer.prototype, "prompt", (stub) =>
+          stub.resolves({ input: "n" }),
+        )
+        .stdout()
+        .command(["workflow list"])
+        .catch("connection lost")
+        .it("fails the command when the next page can't be loaded");
+
       test
         .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
         .stub(KnockApiV1.prototype, "listWorkflows", (stub) =>

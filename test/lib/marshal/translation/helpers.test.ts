@@ -1,7 +1,7 @@
-import { expect } from "@oclif/test";
-
 import { xpath } from "@/../test/support";
 import { isTranslationDir } from "@/lib/marshal/translation";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/translation/helpers", () => {
   describe("isTranslationDir", () => {

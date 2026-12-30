@@ -1,5 +1,3 @@
-import { ux } from "@oclif/core";
-
 import * as ApiV1 from "@/lib/api-v1";
 import BaseCommand from "@/lib/base-command";
 import { formatCommandScope } from "@/lib/helpers/command";
@@ -14,6 +12,7 @@ import {
   toPageParams,
 } from "@/lib/helpers/page";
 import { withSpinnerV2 } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 
 export default class BranchList extends BaseCommand<typeof BranchList> {
   static summary = "Display all existing branches off of an environment.";
@@ -31,7 +30,7 @@ export default class BranchList extends BaseCommand<typeof BranchList> {
     const { flags } = this.props;
     if (flags.json) return resp;
 
-    this.render(resp);
+    return this.render(resp);
   }
 
   async request(pageParams: PageParams = {}): Promise<ApiV1.ListBranchResp> {
@@ -68,7 +67,7 @@ export default class BranchList extends BaseCommand<typeof BranchList> {
         : "Never",
     }));
 
-    ux.table(formattedBranches, {
+    table(formattedBranches, {
       slug: { header: "Slug" },
       created_at: { header: "Created at" },
       updated_at: { header: "Updated at" },

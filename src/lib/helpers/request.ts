@@ -23,7 +23,9 @@ export const formatErrorRespMessage = ({
     return "An internal server error occurred";
   }
 
-  const { message, errors = [], hint } = data;
+  // A proxy in between can answer with HTML or nothing, which has no message.
+  const { errors = [], hint } = data;
+  const message = data.message || `Request failed (HTTP ${status})`;
 
   if (status >= 400) {
     // Some endpoints, like warehouse syncs, send errors as plain strings.

@@ -1,9 +1,9 @@
-import { expect } from "@oclif/test";
-
 import {
   formatPageActionPrompt,
   validatePageActionInput,
 } from "@/lib/helpers/page";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/page", () => {
   describe("formatPageActionPrompt", () => {

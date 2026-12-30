@@ -6,6 +6,7 @@ import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 import { formatConditions } from "@/lib/marshal/conditions";
 import {
@@ -128,7 +129,7 @@ export default class GuideGet extends BranchScopedCommand<typeof GuideGet> {
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Guide",
         minWidth: 24,

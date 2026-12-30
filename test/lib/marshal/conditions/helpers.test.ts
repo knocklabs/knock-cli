@@ -1,6 +1,6 @@
-import { expect } from "@oclif/test";
-
 import { formatConditions } from "@/lib/marshal/conditions/helpers";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/conditions/helpers", () => {
   describe("formatConditions", () => {

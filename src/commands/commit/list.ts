@@ -1,4 +1,4 @@
-import { Flags, ux } from "@oclif/core";
+import { Flags } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -12,6 +12,7 @@ import {
   paramsForPageAction,
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { formatCommitAuthor } from "@/lib/marshal/commit";
 import { COMMITTABLE_RESOURCE_TYPES } from "@/lib/resources";
 
@@ -84,7 +85,7 @@ export default class CommitList extends BranchScopedCommand<typeof CommitList> {
 
     if (flags.json) return resp.data;
 
-    this.render(resp.data);
+    return this.render(resp.data);
   }
 
   async request(pageParams = {}): Promise<AxiosResponse<ApiV1.ListCommitResp>> {
@@ -125,7 +126,7 @@ export default class CommitList extends BranchScopedCommand<typeof CommitList> {
       created_at: formatDate(entry.created_at),
     }));
 
-    ux.table(formattedEntries, {
+    table(formattedEntries, {
       id: {
         header: "ID",
       },

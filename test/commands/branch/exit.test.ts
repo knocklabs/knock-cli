@@ -1,10 +1,11 @@
 import * as path from "node:path";
 
-import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { BRANCH_FILE_NAME } from "@/lib/helpers/branch";
 import { sandboxDir } from "@/lib/helpers/const";
+
+import { expect, test } from "../../support/oclif-test";
 
 const currCwd = process.cwd();
 const branchFilePath = path.resolve(sandboxDir, BRANCH_FILE_NAME);

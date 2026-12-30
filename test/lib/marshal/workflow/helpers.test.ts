@@ -1,10 +1,10 @@
-import { expect } from "@oclif/test";
-
 import { factory } from "@/../test/support";
 import {
   formatCategories,
   formatStepSummary,
 } from "@/lib/marshal/workflow/helpers";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/workflow/helpers", () => {
   describe("formatCategories", () => {

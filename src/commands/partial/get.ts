@@ -6,6 +6,7 @@ import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 export default class PartialGet extends BranchScopedCommand<typeof PartialGet> {
@@ -103,7 +104,7 @@ export default class PartialGet extends BranchScopedCommand<typeof PartialGet> {
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Partial",
         minWidth: 24,
@@ -115,6 +116,6 @@ export default class PartialGet extends BranchScopedCommand<typeof PartialGet> {
     });
 
     this.log("");
-    ux.log(partial.content);
+    ux.stdout(partial.content);
   }
 }

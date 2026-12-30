@@ -1,10 +1,11 @@
 import { Config } from "@oclif/core";
-import { expect } from "@oclif/test";
 import nock from "nock";
 
 import { factory } from "@/../test/support";
 import { mapiSpec } from "@/../test/support/mapi-spec";
 import KnockApiV1 from "@/lib/api-v1";
+
+import { expect } from "../support/oclif-test";
 
 const dummyConfig = new Config({ root: "/path/to/bin" });
 const API_ORIGIN = "https://api.knock.app";

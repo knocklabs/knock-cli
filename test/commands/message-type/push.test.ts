@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
@@ -11,6 +10,8 @@ import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
 import { MESSAGE_TYPE_JSON, MessageTypeData } from "@/lib/marshal/message-type";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
+
+import { expect, test } from "../../support/oclif-test";
 
 const messageTypeJsonFile = "banner/message_type.json";
 

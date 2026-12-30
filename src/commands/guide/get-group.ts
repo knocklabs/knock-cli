@@ -1,10 +1,11 @@
-import { Args, ux } from "@oclif/core";
+import { Args } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import {
   formatDisplayInterval,
   formatGuideKeys,
@@ -59,7 +60,7 @@ export default class GuideGetGroup extends BranchScopedCommand<
       { key: "Updated at", value: formatDateTime(guideGroup.updated_at) },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Guide group",
         minWidth: 24,

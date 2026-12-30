@@ -1,10 +1,10 @@
-import { expect } from "@oclif/test";
-
 import { factory } from "@/../test/support";
 import {
   BROADCAST_JSON,
   buildBroadcastDirBundle,
 } from "@/lib/marshal/broadcast/processor.isomorphic";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/broadcast/processor", () => {
   describe("buildBroadcastDirBundle", () => {

@@ -1,8 +1,8 @@
-import { expect, test } from "@oclif/test";
-
 import { factory } from "@/../test/support";
 import KnockApiV1, { type ListVariablesParams } from "@/lib/api-v1";
 import { Variable } from "@/lib/marshal/variable";
+
+import { expect, test } from "../../support/oclif-test";
 
 const variables: Variable[] = [
   {
