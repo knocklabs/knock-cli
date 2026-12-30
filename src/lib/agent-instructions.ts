@@ -11,15 +11,16 @@ manages the workflows, templates, and other resources behind them as local files
 
 ## Rules
 
-- Pass \`--force\` to any command that asks for confirmation. It skips the CLI's
-  question, not the user's approval.
+- \`--force\` skips a command's confirmation, not the user's approval. It can also
+  overwrite work: on \`push\` it replaces what is stored in Knock, and on \`new\` and
+  \`pull\` it replaces local files. Don't add it to a push unless the user asks.
 - Get the user's approval before you publish, send, or delete anything.
 - Local edits do nothing until you push them. A push saves a draft, and a commit
   publishes it. Goals, tags, and preference categories have no draft: a push
   publishes them.
 - Pass \`--json\` for output you can parse, where \`knock <command> --help\` lists it.
-- \`list\` commands print one page. With \`--json\`, pass \`page_info.after\` to
-  \`--after\` to get the next one.
+- Some \`list\` commands print one page. If the \`--json\` output has
+  \`page_info.after\`, pass it to \`--after\` to get the next one.
 
 ## 1. Authenticate
 
@@ -31,13 +32,23 @@ Run \`knock whoami\` first. If it fails:
   a browser.
 - The user has no account: make a temporary one, which needs no browser.
 
-    knock signup --force
+    knock signup --force --json
+
+  Check \`token_saved\` in the output. If it is false, older credentials are still
+  in place: set \`KNOCK_SERVICE_TOKEN\` to the returned \`token\` for every later
+  command. Keep the token out of your messages and files. Then run \`knock whoami\`
+  to check that you are in the new account, and make a claim:
+
     knock headless claim --email <email>
 
-  \`knock signup\` saves its token for later commands. The account is deleted after
-  24 hours unless a person claims it, so give the user the claim link and code.
+  The account is deleted after 24 hours unless a person claims it, so give the
+  user the claim link and code.
 
 ## 2. Set up the project
+
+Check for a \`.knockbranch\` file here or in a parent folder first. If it names a
+branch, commands use that branch, not the default environment. Ask the user if it's
+the right one before you pull or push. \`knock branch exit\` stops using it.
 
 \`knock init\` and most \`new\` commands work without an account.
 
@@ -53,25 +64,36 @@ files, so check for edits you haven't pushed.
     knock channel list --json
 
 With one environment, a commit publishes to production. With several, commit in
-development, then promote. Commands use the default environment unless you pass
-\`--environment\`.
+development, then promote. Commands use the default environment unless
+\`.knockbranch\` names a branch, or you pass \`--environment\` or \`--branch\`.
 
 ## 4. Make a change
+
+This example needs an email channel. Use the channel types from step 3 in \`--steps\`.
+Before \`new --force\`, check that the key is free: \`knock workflow get welcome\` finds
+nothing, and there is no local folder with that name.
 
     knock workflow new --name "Welcome" --key welcome --steps email --force
     knock workflow validate welcome
     knock workflow push welcome
     knock workflow run welcome --recipients <user-id> --sandbox-mode
 
-Replace placeholder channel keys in the new files before you push. \`--sandbox-mode\`
-runs the workflow without sending real messages. Layouts, partials, guides, and
-other resources have the same \`new\`, \`pull\`, \`validate\`, and \`push\` commands.
+If you ran \`new\` without an account, replace the placeholder channel keys in the
+files before you push. \`--sandbox-mode\` runs the workflow without sending real
+messages. Layouts, partials, guides, and other resources have the same \`new\`,
+\`pull\`, \`validate\`, and \`push\` commands.
 
 ## 5. Publish, once the user approves
 
 Commit only what you changed:
 
     knock commit -m "Add welcome workflow" --resource-type workflow --resource-id welcome --force
+
+If you worked on a branch, merge it before you promote, then stop using it. The
+merge also deletes the branch, unless you pass \`--no-delete\`:
+
+    knock branch merge <branch> --force
+    knock branch exit
 
 With several environments, find that commit and promote it:
 

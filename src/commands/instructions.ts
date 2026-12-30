@@ -11,6 +11,8 @@ export default class Instructions extends BaseCommand<typeof Instructions> {
 
   protected requiresAuth = false;
 
+  protected refreshesSession = false;
+
   public async run(): Promise<{ instructions: string }> {
     this.log(AGENT_INSTRUCTIONS);
 

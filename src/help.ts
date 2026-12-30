@@ -22,7 +22,7 @@ const GET_STARTED: Entry[] = [
 const FOR_AGENTS: Entry[] = [
   ["knock instructions", "Print how to use this CLI. Read this first"],
   ["knock signup --force", "Make a temporary account, without a browser"],
-  ["--force", "Skip confirmation prompts, on commands that have them"],
+  ["--force", "Skip confirmations. Can overwrite work, such as on push"],
   ["--json", "Print JSON, on commands that support it"],
   ["KNOCK_SERVICE_TOKEN", "Set this to authenticate with a service token"],
 ];

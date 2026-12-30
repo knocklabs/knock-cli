@@ -126,6 +126,9 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
   // Set to false for commands that work without a token. With --push, they
   // still need one.
   protected requiresAuth = true;
+  // Set to false for commands that never call the API, so that running them
+  // doesn't refresh, or clear, the user's saved session.
+  protected refreshesSession = true;
   protected static verifyFeatureEnabled?: "translations";
 
   public async init(): Promise<void> {
@@ -155,7 +158,7 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
     }
 
     // 6. If the session context is an OAuth session, refresh the access token.
-    if (this.sessionContext.type === "oauth") {
+    if (this.refreshesSession && this.sessionContext.type === "oauth") {
       await this.refreshAccessTokenForSession();
     }
 
