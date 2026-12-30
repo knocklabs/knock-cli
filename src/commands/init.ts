@@ -1,11 +1,11 @@
 import * as path from "node:path";
 
-import enquirer from "enquirer";
 import * as fs from "fs-extra";
 
 import BaseCommand from "@/lib/base-command";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { PROJECT_CONFIG_FILE_NAME } from "@/lib/helpers/project-config";
+import { promptOrThrow } from "@/lib/helpers/ux";
 
 export default class Init extends BaseCommand<typeof Init> {
   protected requiresAuth = false;
@@ -58,12 +58,15 @@ export default class Init extends BaseCommand<typeof Init> {
   }
 
   private async promptForKnockDir(): Promise<string> {
-    const { knockDir } = await enquirer.prompt<{ knockDir: string }>({
-      type: "input",
-      name: "knockDir",
-      message: "Where do you want to store your Knock resources?",
-      initial: ".knock",
-    });
+    const { knockDir } = await promptOrThrow<{ knockDir: string }>(
+      "--knock-dir",
+      {
+        type: "input",
+        name: "knockDir",
+        message: "Where do you want to store your Knock resources?",
+        initial: ".knock",
+      },
+    );
 
     return knockDir;
   }

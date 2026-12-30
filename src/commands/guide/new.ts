@@ -1,13 +1,12 @@
 import * as path from "node:path";
 
 import { Flags } from "@oclif/core";
-import { prompt } from "enquirer";
 
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
-import { promptToConfirm, spinner } from "@/lib/helpers/ux";
+import { promptOrThrow, promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Guide from "@/lib/marshal/guide";
 import { MessageTypeData } from "@/lib/marshal/message-type";
 import {
@@ -85,7 +84,7 @@ export default class GuideNew extends BranchScopedCommand<typeof GuideNew> {
     let key = flags.key;
 
     if (!name) {
-      const nameResponse = await prompt<{ name: string }>({
+      const nameResponse = await promptOrThrow<{ name: string }>("--name", {
         type: "input",
         name: "name",
         message: "Guide name",
@@ -101,7 +100,7 @@ export default class GuideNew extends BranchScopedCommand<typeof GuideNew> {
     }
 
     if (!key) {
-      const keyResponse = await prompt<{ key: string }>({
+      const keyResponse = await promptOrThrow<{ key: string }>("--key", {
         type: "input",
         name: "key",
         message: "Guide key (immutable slug)",
@@ -224,12 +223,15 @@ export default class GuideNew extends BranchScopedCommand<typeof GuideNew> {
         message: `${mt.name} (${mt.key})`,
       }));
 
-      const messageTypeResponse = await prompt<{ messageType: string }>({
-        type: "select",
-        name: "messageType",
-        message: "Select message type",
-        choices: messageTypeChoices,
-      });
+      const messageTypeResponse = await promptOrThrow<{ messageType: string }>(
+        "--message-type",
+        {
+          type: "select",
+          name: "messageType",
+          message: "Select message type",
+          choices: messageTypeChoices,
+        },
+      );
 
       const messageType = messageTypes.find(
         (mt) => mt.key === messageTypeResponse.messageType,
