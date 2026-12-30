@@ -30,7 +30,7 @@ export default class BranchList extends BaseCommand<typeof BranchList> {
     const { flags } = this.props;
     if (flags.json) return resp;
 
-    this.render(resp);
+    return this.render(resp);
   }
 
   async request(pageParams: PageParams = {}): Promise<ApiV1.ListBranchResp> {

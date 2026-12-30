@@ -36,7 +36,7 @@ export default class GuideList extends BranchScopedCommand<typeof GuideList> {
     const { flags } = this.props;
     if (flags.json) return resp.data;
 
-    this.render(resp.data);
+    return this.render(resp.data);
   }
 
   async request(pageParams = {}): Promise<AxiosResponse<ApiV1.ListGuideResp>> {

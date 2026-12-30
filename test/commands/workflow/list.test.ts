@@ -120,6 +120,23 @@ describe("commands/workflow/list", () => {
       test
         .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
         .stub(KnockApiV1.prototype, "listWorkflows", (stub) =>
+          stub
+            .onFirstCall()
+            .resolves(paginatedWorkflowsResp)
+            .onSecondCall()
+            .rejects(new Error("connection lost")),
+        )
+        .stub(enquirer.prototype, "prompt", (stub) =>
+          stub.resolves({ input: "n" }),
+        )
+        .stdout()
+        .command(["workflow list"])
+        .catch("connection lost")
+        .it("fails the command when the next page can't be loaded");
+
+      test
+        .env({ KNOCK_SERVICE_TOKEN: "valid-token" })
+        .stub(KnockApiV1.prototype, "listWorkflows", (stub) =>
           stub.resolves(paginatedWorkflowsResp),
         )
         .stub(enquirer.prototype, "prompt", (stub) =>

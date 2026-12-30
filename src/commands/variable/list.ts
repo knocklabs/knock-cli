@@ -55,7 +55,7 @@ export default class VariableList extends BaseCommand<typeof VariableList> {
 
     if (this.props.flags.json) return redacted;
 
-    this.render(redacted);
+    return this.render(redacted);
   }
 
   async request(

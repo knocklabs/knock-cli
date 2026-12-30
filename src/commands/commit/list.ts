@@ -85,7 +85,7 @@ export default class CommitList extends BranchScopedCommand<typeof CommitList> {
 
     if (flags.json) return resp.data;
 
-    this.render(resp.data);
+    return this.render(resp.data);
   }
 
   async request(pageParams = {}): Promise<AxiosResponse<ApiV1.ListCommitResp>> {

@@ -34,7 +34,7 @@ export default class PartialList extends BranchScopedCommand<
     const { flags } = this.props;
     if (flags.json) return resp.data;
 
-    this.render(resp.data);
+    return this.render(resp.data);
   }
 
   async request(
