@@ -11,9 +11,9 @@ manages the workflows, templates, and other resources behind them as local files
 
 ## Rules
 
-- \`--force\` skips a command's confirmation, not the user's approval. It can also
-  overwrite work: on \`push\` it replaces what is stored in Knock, and on \`new\` and
-  \`pull\` it replaces local files. Don't add it to a push unless the user asks.
+- \`--force\` skips a command's confirmation. It can also overwrite work: on \`push\`
+  it replaces what is stored in Knock, and on \`new\` and \`pull\` it replaces local
+  files. Only add it to a push when you mean to replace what is there.
 - Local edits do nothing until you push them. A push saves a draft, and a commit
   publishes it. Goals, tags, and preference categories have no draft: a push
   publishes them.
