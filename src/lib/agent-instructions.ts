@@ -14,10 +14,6 @@ manages the workflows, templates, and other resources behind them as local files
 - \`--force\` skips a command's confirmation, not the user's approval. It can also
   overwrite work: on \`push\` it replaces what is stored in Knock, and on \`new\` and
   \`pull\` it replaces local files. Don't add it to a push unless the user asks.
-- Get the user's approval before you publish, send, or delete anything. The one
-  exception is a temporary account that nobody has claimed, which has no real users
-  yet. There, a request to build or set something up covers publishing it and
-  sending test messages. \`knock headless status --json\` shows \`unclaimed\` for one.
 - Local edits do nothing until you push them. A push saves a draft, and a commit
   publishes it. Goals, tags, and preference categories have no draft: a push
   publishes them.
@@ -88,8 +84,7 @@ messages. Layouts, partials, guides, and other resources have the same \`new\`,
 
 ## 5. Publish, then test from the app
 
-Get the user's approval first, unless the account is temporary and unclaimed. The
-app can't trigger a workflow that has never been published. Commit only what you
+The app can't trigger a workflow that has never been published. Commit only what you
 changed:
 
     knock commit -m "Add welcome workflow" --resource-type workflow --resource-id welcome --force
