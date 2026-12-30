@@ -2,13 +2,12 @@ import * as path from "node:path";
 
 import { Channel } from "@knocklabs/mgmt/resources/channels";
 import { Flags } from "@oclif/core";
-import { prompt } from "enquirer";
 
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
-import { promptToConfirm, spinner } from "@/lib/helpers/ux";
+import { promptOrThrow, promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Workflow from "@/lib/marshal/workflow";
 import {
   CHANNEL_TYPES,
@@ -85,7 +84,7 @@ export default class WorkflowNew extends BranchScopedCommand<
     let key = flags.key;
 
     if (!name) {
-      const nameResponse = await prompt<{ name: string }>({
+      const nameResponse = await promptOrThrow<{ name: string }>("--name", {
         type: "input",
         name: "name",
         message: "Workflow name",
@@ -101,7 +100,7 @@ export default class WorkflowNew extends BranchScopedCommand<
     }
 
     if (!key) {
-      const keyResponse = await prompt<{ key: string }>({
+      const keyResponse = await promptOrThrow<{ key: string }>("--key", {
         type: "input",
         name: "key",
         message: "Workflow key (immutable slug)",
@@ -226,12 +225,16 @@ export default class WorkflowNew extends BranchScopedCommand<
         message: StepTagChoices[stepType],
       }));
 
-      const stepsResponse = await prompt<{ steps: string[] }>({
-        type: "multiselect",
-        name: "steps",
-        message: "(optional) Select step types to bootstrap the workflow with",
-        choices: stepChoices,
-      });
+      const stepsResponse = await promptOrThrow<{ steps: string[] }>(
+        "--steps",
+        {
+          type: "multiselect",
+          name: "steps",
+          message:
+            "(optional) Select step types to bootstrap the workflow with",
+          choices: stepChoices,
+        },
+      );
 
       steps = (stepsResponse?.steps || []) as StepTag[];
     }

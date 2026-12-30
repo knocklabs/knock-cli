@@ -2,9 +2,63 @@ import { expect } from "@oclif/test";
 import enquirer from "enquirer";
 import * as sinon from "sinon";
 
-import { promptToConfirm, terminal } from "@/lib/helpers/ux";
+import {
+  promptOrThrow,
+  promptToConfirm,
+  terminal,
+  UnansweredPromptError,
+} from "@/lib/helpers/ux";
+
+// What a call rejected with, if it did.
+const errorFrom = async (promise: Promise<unknown>) => {
+  try {
+    await promise;
+  } catch (error) {
+    return error as Error;
+  }
+};
 
 describe("lib/helpers/ux", () => {
+  describe("promptOrThrow", () => {
+    const question = { type: "input", name: "name", message: "Name" };
+    let promptStub: sinon.SinonStub;
+
+    beforeEach(() => {
+      promptStub = sinon.stub(enquirer.prototype, "prompt");
+    });
+
+    afterEach(() => {
+      promptStub.restore();
+    });
+
+    it("returns the answers and stops listening for the exit", async () => {
+      const listeners = process.listenerCount("beforeExit");
+      promptStub.resolves({ name: "Welcome" });
+
+      expect(await promptOrThrow("--name", question)).to.eql({
+        name: "Welcome",
+      });
+      expect(process.listenerCount("beforeExit")).to.equal(listeners);
+    });
+
+    it("passes on an error from a canceled prompt", async () => {
+      promptStub.rejects(new Error("canceled"));
+      const error = await errorFrom(promptOrThrow("--name", question));
+      expect(error?.message).to.equal("canceled");
+    });
+
+    it("throws, naming the flag, when node would exit with the prompt unanswered", async () => {
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
+      promptStub.returns(new Promise(() => {}));
+      const result = errorFrom(promptOrThrow("--name", question));
+      process.emit("beforeExit", 0);
+
+      const error = await result;
+      expect(error).to.be.instanceOf(UnansweredPromptError);
+      expect(error?.message).to.include("Pass --name to skip it");
+    });
+  });
+
   describe("promptToConfirm", () => {
     let promptStub: sinon.SinonStub;
     let interactiveStub: sinon.SinonStub;
@@ -29,6 +83,14 @@ describe("lib/helpers/ux", () => {
       promptStub.resolves({ input: false });
       expect(await promptToConfirm("Continue?")).to.equal(false);
       sinon.assert.calledOnce(promptStub);
+    });
+
+    it("throws when the prompt goes unanswered", async () => {
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
+      promptStub.returns(new Promise(() => {}));
+      const result = errorFrom(promptToConfirm("Continue?"));
+      process.emit("beforeExit", 0);
+      expect((await result)?.message).to.include("Pass --force to skip it");
     });
 
     describe("with requireInteractive", () => {

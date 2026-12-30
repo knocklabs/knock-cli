@@ -1,13 +1,12 @@
 import * as path from "node:path";
 
 import { Flags } from "@oclif/core";
-import { prompt } from "enquirer";
 
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
-import { promptToConfirm, spinner } from "@/lib/helpers/ux";
+import { promptOrThrow, promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Audience from "@/lib/marshal/audience";
 import { AudienceType } from "@/lib/marshal/audience";
 import { AudienceDirContext } from "@/lib/run-context";
@@ -76,7 +75,7 @@ export default class AudienceNew extends BranchScopedCommand<
     let key = flags.key;
 
     if (!name) {
-      const nameResponse = await prompt<{ name: string }>({
+      const nameResponse = await promptOrThrow<{ name: string }>("--name", {
         type: "input",
         name: "name",
         message: "Audience name",
@@ -92,7 +91,7 @@ export default class AudienceNew extends BranchScopedCommand<
     }
 
     if (!key) {
-      const keyResponse = await prompt<{ key: string }>({
+      const keyResponse = await promptOrThrow<{ key: string }>("--key", {
         type: "input",
         name: "key",
         message: "Audience key (immutable slug)",
@@ -137,7 +136,7 @@ export default class AudienceNew extends BranchScopedCommand<
     if (flags.type) {
       audienceType = flags.type as AudienceType;
     } else {
-      const typeResponse = await prompt<{ type: string }>({
+      const typeResponse = await promptOrThrow<{ type: string }>("--type", {
         type: "select",
         name: "type",
         message: "Select audience type",
