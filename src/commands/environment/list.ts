@@ -1,8 +1,8 @@
 import { Environment } from "@knocklabs/mgmt/resources/environments";
-import { ux } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { formatDate } from "@/lib/helpers/date";
+import { table } from "@/lib/helpers/table";
 
 export default class EnvironmentList extends BaseCommand<
   typeof EnvironmentList
@@ -39,7 +39,7 @@ export default class EnvironmentList extends BaseCommand<
       updated_at: formatDate(environment.updated_at),
     }));
 
-    ux.table(formattedEnvironments, {
+    table(formattedEnvironments, {
       slug: {
         header: "Slug",
       },

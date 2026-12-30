@@ -1,4 +1,3 @@
-import { ux } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -13,6 +12,7 @@ import {
   paramsForPageAction,
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 
 export default class SigningKeyList extends BaseCommand<typeof SigningKeyList> {
   static summary = "Display all signing keys for an environment.";
@@ -52,7 +52,7 @@ export default class SigningKeyList extends BaseCommand<typeof SigningKeyList> {
     const noun = entries.length === 1 ? "signing key" : "signing keys";
     this.log(`‣ Showing ${entries.length} ${noun} in ${scope}\n`);
 
-    ux.table(entries, {
+    table(entries, {
       id: {
         header: "ID",
       },

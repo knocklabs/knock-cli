@@ -1,6 +1,6 @@
-import { expect } from "@oclif/test";
-
 import { checkSlugifiedFormat, slugify } from "@/lib/helpers/string";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/string", () => {
   describe("checkSlugifiedFormat", () => {

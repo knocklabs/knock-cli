@@ -1,4 +1,3 @@
-import { expect } from "@oclif/test";
 import enquirer from "enquirer";
 import * as sinon from "sinon";
 
@@ -8,6 +7,8 @@ import {
   terminal,
   UnansweredPromptError,
 } from "@/lib/helpers/ux";
+
+import { expect } from "../../support/oclif-test";
 
 // What a call rejected with, if it did.
 const errorFrom = async (promise: Promise<unknown>) => {

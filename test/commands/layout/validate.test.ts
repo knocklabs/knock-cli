@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 import { isEqual } from "lodash";
 import * as sinon from "sinon";
@@ -9,6 +8,8 @@ import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
 import { LAYOUT_JSON } from "@/lib/marshal/email-layout";
+
+import { expect, test } from "../../support/oclif-test";
 
 const layoutJsonFile = "default/layout.json";
 

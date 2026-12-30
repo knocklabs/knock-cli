@@ -1,6 +1,5 @@
 import http from "node:http";
 
-import { expect } from "@oclif/test";
 import * as sinon from "sinon";
 
 import {
@@ -13,6 +12,8 @@ import {
   waitForAccessToken,
 } from "@/lib/auth";
 import { browser } from "@/lib/helpers/browser";
+
+import { expect } from "../support/oclif-test";
 
 // Mock fetch globally
 global.fetch = sinon.stub();

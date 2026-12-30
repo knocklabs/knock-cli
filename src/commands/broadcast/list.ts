@@ -1,4 +1,3 @@
-import { ux } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -12,6 +11,7 @@ import {
   paramsForPageAction,
 } from "@/lib/helpers/page";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import * as Broadcast from "@/lib/marshal/broadcast";
 
 export default class BroadcastList extends BranchScopedCommand<
@@ -49,7 +49,7 @@ export default class BroadcastList extends BranchScopedCommand<
     const scope = formatCommandScope(this.props.flags);
     this.log(`‣ Showing ${entries.length} broadcasts in ${scope}\n`);
 
-    ux.table(entries, {
+    table(entries, {
       key: {
         header: "Key",
       },

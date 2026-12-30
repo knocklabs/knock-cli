@@ -1,12 +1,13 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { sandboxDir } from "@/lib/helpers/const";
 import { SYSTEM_NAMESPACE } from "@/lib/marshal/translation/helpers";
 import { readAllForCommandTarget } from "@/lib/marshal/translation/reader";
 import { TranslationDirContext } from "@/lib/run-context";
+
+import { expect } from "../../../support/oclif-test";
 
 const currCwd = process.cwd();
 

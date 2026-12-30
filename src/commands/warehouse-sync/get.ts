@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 import { formatSource, formatTarget } from "@/lib/marshal/warehouse-sync";
 
@@ -86,7 +87,7 @@ export default class WarehouseSyncGet extends BaseCommand<
       { key: "Updated at", value: formatDateTime(sync.updated_at) },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Warehouse sync",
         minWidth: 24,
@@ -104,7 +105,7 @@ export default class WarehouseSyncGet extends BaseCommand<
     if (sync.mappings.length > 0) {
       this.log("");
 
-      ux.table(sync.mappings, {
+      table(sync.mappings, {
         source_column: {
           header: "Column",
         },

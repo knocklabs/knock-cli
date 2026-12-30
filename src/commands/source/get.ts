@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 import { SourceEnvironmentSettings } from "@/lib/marshal/source";
 import {
@@ -98,7 +99,7 @@ export default class SourceGet extends BaseCommand<typeof SourceGet> {
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Source",
         minWidth: 24,
@@ -156,7 +157,7 @@ export default class SourceGet extends BaseCommand<typeof SourceGet> {
       },
     ];
 
-    ux.table(settingsRows, {
+    table(settingsRows, {
       key: {
         header: `Settings (${slug})`,
         minWidth: 24,
@@ -170,7 +171,7 @@ export default class SourceGet extends BaseCommand<typeof SourceGet> {
     this.log("");
 
     if (mappings.length > 0) {
-      ux.table(mappings, {
+      table(mappings, {
         event_type: {
           header: "Event type",
         },

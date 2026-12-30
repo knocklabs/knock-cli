@@ -6,6 +6,7 @@ import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 export default class MessageTypeGet extends BranchScopedCommand<
@@ -110,7 +111,7 @@ export default class MessageTypeGet extends BranchScopedCommand<
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Message type",
         minWidth: 24,

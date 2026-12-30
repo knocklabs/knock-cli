@@ -5,7 +5,20 @@ import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDate } from "@/lib/helpers/date";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import * as Translation from "@/lib/marshal/translation";
+
+const JSON_THEME = {
+  key: "blueBright",
+  string: "greenBright",
+  number: "blue",
+  boolean: "redBright",
+  null: "gray",
+  brace: "whiteBright",
+  bracket: "whiteBright",
+  colon: "yellowBright",
+  comma: "green",
+};
 
 export default class TranslationGet extends BranchScopedCommand<
   typeof TranslationGet
@@ -95,7 +108,7 @@ export default class TranslationGet extends BranchScopedCommand<
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Translation",
         minWidth: 24,
@@ -108,9 +121,11 @@ export default class TranslationGet extends BranchScopedCommand<
 
     this.log("");
     if (format === "json") {
-      ux.styledJSON(JSON.parse(translation.content));
+      ux.stdout(
+        ux.colorizeJson(JSON.parse(translation.content), { theme: JSON_THEME }),
+      );
     } else {
-      ux.log(translation.content);
+      ux.stdout(translation.content);
     }
   }
 }

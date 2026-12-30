@@ -1,4 +1,3 @@
-import { expect, test } from "@oclif/test";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
@@ -8,6 +7,7 @@ import auth from "@/lib/auth";
 import { pollTimer } from "@/lib/marshal/domain";
 import { UserConfig, UserConfigStore } from "@/lib/user-config";
 
+import { expect, test } from "../../support/oclif-test";
 import { failedPreferenceDomain, trackingDomain } from "./fixtures";
 
 const pending = { ...trackingDomain, status: "pending", environments: [] };

@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { sandboxDir } from "@/lib/helpers/const";
@@ -10,6 +9,8 @@ import {
   WORKFLOW_JSON,
   WorkflowData,
 } from "@/lib/marshal/workflow";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/workflow/writer", () => {
   describe("pruneWorkflowsIndexDir", () => {

@@ -1,5 +1,5 @@
 import { Audience } from "@knocklabs/mgmt/resources/audiences";
-import { Flags, ux } from "@oclif/core";
+import { Flags } from "@oclif/core";
 
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
@@ -11,6 +11,7 @@ import {
   PageInfo,
   paramsForPageAction,
 } from "@/lib/helpers/page";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 type ListAudienceData = {
@@ -87,7 +88,7 @@ export default class AudienceList extends BranchScopedCommand<
      * Audiences list table
      */
 
-    ux.table(entries as unknown as Record<string, unknown>[], {
+    table(entries as unknown as Record<string, unknown>[], {
       key: {
         header: "Key",
       },

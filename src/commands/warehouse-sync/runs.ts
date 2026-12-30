@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 export default class WarehouseSyncRuns extends BaseCommand<
@@ -53,7 +54,7 @@ export default class WarehouseSyncRuns extends BaseCommand<
       `‣ Showing ${entries.length} runs of warehouse sync \`${warehouseSyncKey}\` in ${scope}\n`,
     );
 
-    ux.table(entries, {
+    table(entries, {
       id: {
         header: "Run ID",
       },

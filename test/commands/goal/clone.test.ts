@@ -1,9 +1,10 @@
 import KnockMgmt from "@knocklabs/mgmt";
-import { test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as sinon from "sinon";
 
 import KnockApiV1 from "@/lib/api-v1";
+
+import { test } from "../../support/oclif-test";
 
 describe("commands/goal/clone", () => {
   describe("given no goal key args", () => {

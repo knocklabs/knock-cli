@@ -2,7 +2,6 @@ import * as path from "node:path";
 
 import KnockMgmt from "@knocklabs/mgmt";
 import { Config } from "@oclif/core";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as fs from "fs-extra";
 import { isEqual } from "lodash";
@@ -18,6 +17,8 @@ import { MessageTypeData } from "@/lib/marshal/message-type";
 import { PartialData } from "@/lib/marshal/partial";
 import { TranslationData } from "@/lib/marshal/translation";
 import { WorkflowData } from "@/lib/marshal/workflow";
+
+import { expect, test } from "../support/oclif-test";
 
 const currCwd = process.cwd();
 

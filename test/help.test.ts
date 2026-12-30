@@ -1,6 +1,6 @@
-import { expect, test } from "@oclif/test";
-
 import KnockHelp from "@/help";
+
+import { expect, test } from "./support/oclif-test";
 
 describe("help", () => {
   test

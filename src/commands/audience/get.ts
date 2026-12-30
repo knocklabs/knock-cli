@@ -5,6 +5,7 @@ import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 export default class AudienceGet extends BranchScopedCommand<
@@ -105,7 +106,7 @@ export default class AudienceGet extends BranchScopedCommand<
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Audience",
         minWidth: 24,

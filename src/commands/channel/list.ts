@@ -1,8 +1,8 @@
 import { Channel } from "@knocklabs/mgmt/resources/channels";
-import { ux } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { formatDate } from "@/lib/helpers/date";
+import { table } from "@/lib/helpers/table";
 
 export default class ChannelList extends BaseCommand<typeof ChannelList> {
   static summary = "Display all channels configured for the account.";
@@ -37,7 +37,7 @@ export default class ChannelList extends BaseCommand<typeof ChannelList> {
       updated_at: formatDate(channel.updated_at),
     }));
 
-    ux.table(formattedChannels, {
+    table(formattedChannels, {
       key: {
         header: "Key",
       },

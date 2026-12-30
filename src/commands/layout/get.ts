@@ -1,10 +1,11 @@
-import { Args, Flags, ux } from "@oclif/core";
+import { Args, Flags } from "@oclif/core";
 
 import * as ApiV1 from "@/lib/api-v1";
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDate } from "@/lib/helpers/date";
 import { withSpinner } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 
 export default class EmailLayoutGet extends BranchScopedCommand<
   typeof EmailLayoutGet
@@ -71,7 +72,7 @@ export default class EmailLayoutGet extends BranchScopedCommand<
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Email layout",
         minWidth: 24,
@@ -88,7 +89,7 @@ export default class EmailLayoutGet extends BranchScopedCommand<
         key: link.text,
         value: link.url,
       }));
-      ux.table(footerLinks, {
+      table(footerLinks, {
         key: {
           header: "Footer Links",
           minWidth: 24,

@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { factory } from "@/../test/support";
@@ -9,6 +8,8 @@ import {
   buildGuideGroupsFile,
   readGuideGroupsFile,
 } from "@/lib/marshal/guide-group";
+
+import { expect } from "../../../support/oclif-test";
 
 const write = (content: string) =>
   fs.outputFileSync(path.resolve(sandboxDir, "groups.json"), content);

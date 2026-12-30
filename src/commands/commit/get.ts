@@ -1,9 +1,10 @@
 import type { Commit } from "@knocklabs/mgmt/resources/commits";
-import { Args, ux } from "@oclif/core";
+import { Args } from "@oclif/core";
 
 import BaseCommand from "@/lib/base-command";
 import { formatDate } from "@/lib/helpers/date";
 import { withSpinnerV2 } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { formatCommitAuthor } from "@/lib/marshal/commit";
 
 export default class CommitGet extends BaseCommand<typeof CommitGet> {
@@ -62,7 +63,7 @@ export default class CommitGet extends BaseCommand<typeof CommitGet> {
 
     this.log("");
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Commit",
         minWidth: 18,

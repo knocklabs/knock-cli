@@ -1,7 +1,6 @@
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { mapiSpec } from "@/../test/support/mapi-spec";
@@ -19,6 +18,8 @@ import {
   SPEC_FAILURE_BACKOFF_MS,
   SPEC_TTL_MS,
 } from "@/lib/mapi-spec";
+
+import { expect } from "../support/oclif-test";
 
 const ORIGIN = "https://control.knock.app";
 

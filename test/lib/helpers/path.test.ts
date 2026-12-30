@@ -1,6 +1,6 @@
-import { expect } from "@oclif/test";
-
 import { dirname, join, relative } from "@/lib/helpers/path.isomorphic";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/path", () => {
   describe("join", () => {

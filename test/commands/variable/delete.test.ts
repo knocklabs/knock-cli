@@ -1,8 +1,9 @@
-import { expect, test } from "@oclif/test";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
+
+import { expect, test } from "../../support/oclif-test";
 
 describe("commands/variable/delete", () => {
   test

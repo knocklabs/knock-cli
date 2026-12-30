@@ -1,4 +1,4 @@
-import { Flags, ux } from "@oclif/core";
+import { Flags } from "@oclif/core";
 import { AxiosResponse } from "axios";
 
 import * as ApiV1 from "@/lib/api-v1";
@@ -10,6 +10,7 @@ import {
   pageFlags,
   paramsForPageAction,
 } from "@/lib/helpers/page";
+import { table } from "@/lib/helpers/table";
 import {
   DOMAIN_TYPES,
   formatActiveIn,
@@ -56,7 +57,7 @@ export default class DomainList extends BaseCommand<typeof DomainList> {
     this.log(`‣ Showing ${entries.length} ${noun}\n`);
 
     // Never cut off a hostname: other domain commands take the whole of it.
-    ux.table(
+    table(
       entries,
       {
         domain: {

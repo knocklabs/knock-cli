@@ -2,12 +2,13 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { Config } from "@oclif/core";
-import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 import nock from "nock";
 
 import { mapiSpec } from "@/../test/support/mapi-spec";
 import { specCache } from "@/lib/mapi-spec";
+
+import { expect, test } from "../../support/oclif-test";
 
 const API = "https://control.knock.app";
 

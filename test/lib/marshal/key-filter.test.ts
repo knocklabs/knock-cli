@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { sandboxDir } from "@/lib/helpers/const";
@@ -12,6 +11,8 @@ import * as MessageType from "@/lib/marshal/message-type";
 import * as Partial from "@/lib/marshal/partial";
 import * as ReusableRequest from "@/lib/marshal/reusable-request";
 import * as Workflow from "@/lib/marshal/workflow";
+
+import { expect } from "../../support/oclif-test";
 
 // The include and exclude lists in knock.json reach each resource type the
 // same way: the index dir target carries a keyFilter for `--all` reads, and

@@ -1,11 +1,12 @@
 import { Config } from "@oclif/core";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { terminal } from "@/lib/helpers/ux";
+
+import { expect, test } from "../../support/oclif-test";
 
 const COMMIT_ID = "3e4b8a9a-1f2c-4d5e-8f90-123456789abc";
 const NEW_COMMIT_ID = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";

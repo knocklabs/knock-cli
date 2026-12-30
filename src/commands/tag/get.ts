@@ -6,6 +6,7 @@ import BaseCommand from "@/lib/base-command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import { formatMgmtError } from "@/lib/helpers/request";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 export const toTagApiError = (error: unknown): ApiError =>
@@ -50,7 +51,7 @@ export default class TagGet extends BaseCommand<typeof TagGet> {
 
     this.log(`‣ Showing tag \`${tagName}\`\n`);
 
-    ux.table(
+    table(
       [
         { key: "Name", value: tag.name },
         { key: "Description", value: tag.description || "-" },

@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { sandboxDir } from "@/lib/helpers/const";
@@ -8,6 +7,8 @@ import {
   getResourceKeyFilter,
   readProjectConfig,
 } from "@/lib/helpers/project-config";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/project-config", () => {
   const configPath = path.resolve(sandboxDir, "knock.json");

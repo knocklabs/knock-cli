@@ -1,11 +1,12 @@
 import * as path from "node:path";
 
-import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
 
 import VariablePush from "@/commands/variable/push";
 import { sandboxDir } from "@/lib/helpers/const";
+
+import { expect, test } from "../../support/oclif-test";
 
 const currCwd = process.cwd();
 

@@ -1,11 +1,12 @@
 import type { Config } from "@oclif/core";
-import { expect, test } from "@oclif/test";
 import sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import { AGENT_INSTRUCTIONS } from "@/lib/agent-instructions";
 import auth from "@/lib/auth";
 import { UserConfigStore } from "@/lib/user-config";
+
+import { expect, test } from "../support/oclif-test";
 
 // The flags typed on a line, without their values.
 const flagsIn = (text: string): string[] =>

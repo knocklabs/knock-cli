@@ -1,4 +1,4 @@
-import { Command, Flags, Interfaces } from "@oclif/core";
+import { Command, Flags, Interfaces, ux } from "@oclif/core";
 import { isAxiosError } from "axios";
 
 import { AnyObj } from "@/lib/helpers/object.isomorphic";
@@ -173,6 +173,21 @@ abstract class BaseCommand<T extends typeof Command> extends Command {
 
     // 9. Load the run context of the invoked command.
     this.runContext = await RunContext.load(this.id);
+  }
+
+  /*
+   * In --json mode, oclif holds back output while the spinner runs and doesn't
+   * stop it on an error, so the error JSON would be lost. It also takes the exit
+   * code from the error, which is 0 when a command quits early, though it prints
+   * an error. Stop the spinner, and always fail.
+   */
+  protected async catch(err: Interfaces.CommandError): Promise<any> {
+    if (this.jsonEnabled()) {
+      ux.action.stop("!");
+      process.exitCode ??= err.exitCode ?? 1;
+    }
+
+    return super.catch(err);
   }
 
   // oclif serializes the error object as-is in --json mode, and an Error's

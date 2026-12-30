@@ -1,11 +1,12 @@
 import { Auth, type AuthVerifyResponse } from "@knocklabs/mgmt/resources/auth";
-import { expect, test } from "@oclif/test";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import auth from "@/lib/auth";
 import { DEFAULT_AUTH_URL } from "@/lib/urls";
 import { UserConfigStore } from "@/lib/user-config";
+
+import { expect, test } from "../support/oclif-test";
 
 const mockAuthenticatedSession = factory.authenticatedSession();
 

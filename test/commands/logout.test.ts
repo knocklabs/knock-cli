@@ -1,7 +1,8 @@
-import { expect, test } from "@oclif/test";
 import * as sinon from "sinon";
 
 import { UserConfigStore } from "@/lib/user-config";
+
+import { expect, test } from "../support/oclif-test";
 
 describe("commands/logout", () => {
   test

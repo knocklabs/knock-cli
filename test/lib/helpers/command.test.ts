@@ -1,6 +1,6 @@
-import { expect } from "@oclif/test";
-
 import { formatCommandScope, formatScopeFlags } from "@/lib/helpers/command";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/command", () => {
   describe("formatCommandScope", () => {

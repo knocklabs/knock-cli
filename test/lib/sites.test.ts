@@ -1,6 +1,6 @@
-import { expect } from "@oclif/test";
-
 import { parseRegion, siteFromAccessToken } from "@/lib/sites";
+
+import { expect } from "../support/oclif-test";
 
 const jwt = (payload: Record<string, unknown>) =>
   [

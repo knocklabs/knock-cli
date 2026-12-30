@@ -1,7 +1,6 @@
 import * as path from "node:path";
 
 import KnockMgmt from "@knocklabs/mgmt";
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
@@ -9,6 +8,8 @@ import * as sinon from "sinon";
 import { sandboxDir } from "@/lib/helpers/const";
 import { GOAL_JSON, GoalData } from "@/lib/marshal/goal";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
+
+import { expect, test } from "../../support/oclif-test";
 
 const mockGoalData: GoalData<WithAnnotation> = {
   key: "trial-conversion",

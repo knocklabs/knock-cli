@@ -1,8 +1,9 @@
 import KnockMgmt from "@knocklabs/mgmt";
-import { expect, test } from "@oclif/test";
 import * as sinon from "sinon";
 
 import { useBranchFile } from "@/../test/support";
+
+import { expect, test } from "../../support/oclif-test";
 
 const mockGoal = {
   key: "trial-conversion",

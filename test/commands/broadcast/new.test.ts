@@ -1,12 +1,13 @@
 import * as path from "node:path";
 
-import { expect, test } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { factory, xpath } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
 import { BROADCAST_JSON } from "@/lib/marshal/broadcast";
+
+import { expect, test } from "../../support/oclif-test";
 
 const currCwd = process.cwd();
 

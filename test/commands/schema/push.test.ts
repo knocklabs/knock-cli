@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { test } from "@oclif/test";
 import * as fs from "fs-extra";
 import * as sinon from "sinon";
 
@@ -8,6 +7,8 @@ import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 import { sandboxDir } from "@/lib/helpers/const";
 import { SchemaData } from "@/lib/marshal/schema";
+
+import { test } from "../../support/oclif-test";
 
 const userSchema: SchemaData = {
   item_type: "user",

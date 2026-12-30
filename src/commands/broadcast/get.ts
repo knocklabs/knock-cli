@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import { formatErrorRespMessage, isSuccessResp } from "@/lib/helpers/request";
 import { indentString } from "@/lib/helpers/string";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 import * as Broadcast from "@/lib/marshal/broadcast";
 import * as Conditions from "@/lib/marshal/conditions";
@@ -107,7 +108,7 @@ export default class BroadcastGet extends BranchScopedCommand<
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Broadcast",
         minWidth: 24,
@@ -121,12 +122,12 @@ export default class BroadcastGet extends BranchScopedCommand<
     this.log("");
 
     if (broadcast.steps.length === 0) {
-      return ux.log(" This broadcast has no steps to display.");
+      return ux.stdout(" This broadcast has no steps to display.");
     }
 
     const steps = broadcast.steps.map((step, index) => ({ ...step, index }));
 
-    ux.table(steps, {
+    table(steps, {
       index: {
         header: "Steps",
         get: (step) => step.index + 1,

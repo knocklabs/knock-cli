@@ -1,9 +1,9 @@
-import { expect } from "@oclif/test";
-
 import {
   buildResourceKeyFilter,
   isFilterableResourceType,
 } from "@/lib/helpers/resource-key-filter";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/resource-key-filter", () => {
   describe("buildResourceKeyFilter", () => {

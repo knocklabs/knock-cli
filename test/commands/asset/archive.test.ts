@@ -1,6 +1,7 @@
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import nock from "nock";
+
+import { expect, test } from "../../support/oclif-test";
 
 const API_ORIGIN = "https://control.knock.app";
 const assetId = "018f02cd-9230-71d2-8f70-b40e5e2a4f6d";

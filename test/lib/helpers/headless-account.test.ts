@@ -1,13 +1,13 @@
 import crypto from "node:crypto";
 
-import { expect } from "@oclif/test";
-
 import {
   formatWait,
   hasLeadingZeroBits,
   solveProofOfWork,
   UnsupportedChallengeError,
 } from "@/lib/helpers/headless-account";
+
+import { expect } from "../../support/oclif-test";
 
 const challenge = (difficulty: number, algorithm = "sha256") => ({
   challenge: "eyJhbGciOiJIUzI1NiJ9.eyJkaWZmaWN1bHR5IjoyMH0.c2lnbmF0dXJl",

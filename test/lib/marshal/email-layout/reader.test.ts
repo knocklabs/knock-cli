@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 import { get } from "lodash";
 
@@ -12,6 +11,8 @@ import {
   readExtractedFileSync,
 } from "@/lib/marshal/shared/helpers";
 import { EmailLayoutDirContext } from "@/lib/run-context";
+
+import { expect } from "../../../support/oclif-test";
 
 const currCwd = process.cwd();
 

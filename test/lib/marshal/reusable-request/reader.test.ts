@@ -1,12 +1,13 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { sandboxDir } from "@/lib/helpers/const";
 import { REUSABLE_REQUEST_JSON } from "@/lib/marshal/reusable-request";
 import { readReusableRequestDir } from "@/lib/marshal/reusable-request/reader";
 import { ReusableRequestDirContext } from "@/lib/run-context";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/reusable-request/reader", () => {
   const dirPath = path.join(sandboxDir, "fetch-user");

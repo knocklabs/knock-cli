@@ -1,5 +1,3 @@
-import { expect } from "@oclif/test";
-
 import {
   buildFields,
   buildQueryString,
@@ -17,6 +15,8 @@ import {
   splitKeyValue,
   ValueReaders,
 } from "@/lib/helpers/mapi";
+
+import { expect } from "../../support/oclif-test";
 
 const ORIGIN = "https://control.knock.app";
 

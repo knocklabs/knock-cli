@@ -2,7 +2,6 @@ import { PassThrough } from "node:stream";
 import timers from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 
-import { expect, test } from "@oclif/test";
 import nock from "nock";
 import * as sinon from "sinon";
 
@@ -11,6 +10,8 @@ import KnockApiV1 from "@/lib/api-v1";
 import auth from "@/lib/auth";
 import { AgentPromptReader, InterruptKey } from "@/lib/helpers/agent-prompt";
 import { UserConfig, UserConfigStore } from "@/lib/user-config";
+
+import { expect, test } from "../support/oclif-test";
 
 const API_ORIGIN = "https://control.knock.app";
 const NEXT_OFFSET = "session:00000000000000000002";

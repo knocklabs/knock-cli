@@ -1,7 +1,7 @@
-import { expect } from "@oclif/test";
-
 import { LiquidParseError } from "@/lib/helpers/error";
 import { validateLiquidSyntax } from "@/lib/helpers/liquid";
+
+import { expect } from "../../support/oclif-test";
 
 describe("lib/helpers/liquid", () => {
   describe("validateLiquidSyntax", () => {

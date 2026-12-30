@@ -6,6 +6,7 @@ import { formatCommandScope } from "@/lib/helpers/command";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ApiError } from "@/lib/helpers/error";
 import * as CustomFlags from "@/lib/helpers/flag";
+import { table } from "@/lib/helpers/table";
 import { spinner } from "@/lib/helpers/ux";
 
 export default class GoalGet extends BaseCommand<typeof GoalGet> {
@@ -106,7 +107,7 @@ export default class GoalGet extends BaseCommand<typeof GoalGet> {
       },
     ];
 
-    ux.table(rows, {
+    table(rows, {
       key: {
         header: "Goal",
         minWidth: 24,

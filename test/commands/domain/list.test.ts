@@ -1,10 +1,10 @@
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import * as sinon from "sinon";
 
 import { factory } from "@/../test/support";
 import KnockApiV1 from "@/lib/api-v1";
 
+import { expect, test } from "../../support/oclif-test";
 import { failedPreferenceDomain, trackingDomain } from "./fixtures";
 
 const listResp = (pageInfo = {}) =>

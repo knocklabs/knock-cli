@@ -1,8 +1,9 @@
-import { expect, test } from "@oclif/test";
 import enquirer from "enquirer";
 import nock from "nock";
 
 import { DEFAULT_API_URL } from "@/lib/urls";
+
+import { expect, test } from "../../support/oclif-test";
 
 const EMAIL = "person@example.com";
 

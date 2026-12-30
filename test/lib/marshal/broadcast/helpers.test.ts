@@ -1,11 +1,11 @@
-import { expect } from "@oclif/test";
-
 import { factory } from "@/../test/support";
 import {
   formatCategories,
   formatStatus,
   validateBroadcastKey,
 } from "@/lib/marshal/broadcast/helpers";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/broadcast/helpers", () => {
   describe("formatCategories", () => {

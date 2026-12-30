@@ -1,6 +1,5 @@
 import * as path from "node:path";
 
-import { expect } from "@oclif/test";
 import * as fs from "fs-extra";
 
 import { sandboxDir } from "@/lib/helpers/const";
@@ -11,6 +10,8 @@ import {
   prunePartialsIndexDir,
 } from "@/lib/marshal/partial";
 import { WithAnnotation } from "@/lib/marshal/shared/types";
+
+import { expect } from "../../../support/oclif-test";
 
 describe("lib/marshal/partial/writer", () => {
   describe("prunePartialsIndexDir", () => {
