@@ -4,6 +4,8 @@ A command-line interface for interacting with [Knock](https://knock.app).
 
 Requires Node.js >= 22.
 
+Using a coding agent? Have it run `knock instructions` first.
+
 <!-- toc -->
 * [@knocklabs/cli](#knocklabscli)
 * [Usage](#usage)
