@@ -14,7 +14,10 @@ manages the workflows, templates, and other resources behind them as local files
 - \`--force\` skips a command's confirmation, not the user's approval. It can also
   overwrite work: on \`push\` it replaces what is stored in Knock, and on \`new\` and
   \`pull\` it replaces local files. Don't add it to a push unless the user asks.
-- Get the user's approval before you publish, send, or delete anything.
+- Get the user's approval before you publish, send, or delete anything. The one
+  exception is a temporary account that nobody has claimed, which has no real users
+  yet. There, a request to build or set something up covers publishing it and
+  sending test messages. \`knock headless status --json\` shows \`unclaimed\` for one.
 - Local edits do nothing until you push them. A push saves a draft, and a commit
   publishes it. Goals, tags, and preference categories have no draft: a push
   publishes them.
@@ -83,9 +86,11 @@ files before you push. \`--sandbox-mode\` runs the workflow without sending real
 messages. Layouts, partials, guides, and other resources have the same \`new\`,
 \`pull\`, \`validate\`, and \`push\` commands.
 
-## 5. Publish, once the user approves
+## 5. Publish, then test from the app
 
-Commit only what you changed:
+Get the user's approval first, unless the account is temporary and unclaimed. The
+app can't trigger a workflow that has never been published. Commit only what you
+changed:
 
     knock commit -m "Add welcome workflow" --resource-type workflow --resource-id welcome --force
 
@@ -101,6 +106,11 @@ With several environments, find that commit and promote it:
 
     knock commit list --resource-type workflow --resource-id welcome --json
     knock commit promote --only <commit-id> --force
+
+Then trigger it from the app's own code, and check that Knock created the message.
+A new account's test email channel only delivers to account members. In an unclaimed
+account that is enough for this test, so don't wait for an email provider. Tell the
+user what they need to add before real users get messages.
 
 ## When you need more
 
