@@ -1,5 +1,4 @@
 import type { Branch } from "@knocklabs/mgmt/resources/branches";
-import { prompt } from "enquirer";
 
 import BaseCommand from "@/lib/base-command";
 import { CustomArgs } from "@/lib/helpers/arg";
@@ -8,6 +7,7 @@ import { getCurrentGitBranch } from "@/lib/helpers/git";
 import { prune } from "@/lib/helpers/object.isomorphic";
 import { withSpinnerV2 } from "@/lib/helpers/request";
 import { slugify } from "@/lib/helpers/string";
+import { promptOrThrow, UnansweredPromptError } from "@/lib/helpers/ux";
 
 export default class BranchCreate extends BaseCommand<typeof BranchCreate> {
   static summary = "Creates a new branch off of an environment.";
@@ -52,7 +52,7 @@ export default class BranchCreate extends BaseCommand<typeof BranchCreate> {
     const initial = gitBranch ? slugify(gitBranch) : undefined;
 
     try {
-      const response = await prompt<{ slug: string }>({
+      const response = await promptOrThrow<{ slug: string }>("a branch slug", {
         type: "input",
         name: "slug",
         message: "Branch slug",
@@ -68,7 +68,8 @@ export default class BranchCreate extends BaseCommand<typeof BranchCreate> {
       });
 
       return slugify(response.slug);
-    } catch {
+    } catch (error) {
+      if (error instanceof UnansweredPromptError) throw error;
       return undefined;
     }
   }

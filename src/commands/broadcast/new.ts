@@ -2,12 +2,11 @@ import * as path from "node:path";
 
 import { Channel } from "@knocklabs/mgmt/resources/channels";
 import { Flags } from "@oclif/core";
-import { prompt } from "enquirer";
 
 import BaseCommand from "@/lib/base-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { slugify } from "@/lib/helpers/string";
-import { promptToConfirm } from "@/lib/helpers/ux";
+import { promptOrThrow, promptToConfirm } from "@/lib/helpers/ux";
 import * as Broadcast from "@/lib/marshal/broadcast";
 import {
   CHANNEL_TYPES,
@@ -65,7 +64,7 @@ export default class BroadcastNew extends BaseCommand<typeof BroadcastNew> {
     let key = flags.key;
 
     if (!name) {
-      const nameResponse = await prompt<{ name: string }>({
+      const nameResponse = await promptOrThrow<{ name: string }>("--name", {
         type: "input",
         name: "name",
         message: "Broadcast name",
@@ -81,7 +80,7 @@ export default class BroadcastNew extends BaseCommand<typeof BroadcastNew> {
     }
 
     if (!key) {
-      const keyResponse = await prompt<{ key: string }>({
+      const keyResponse = await promptOrThrow<{ key: string }>("--key", {
         type: "input",
         name: "key",
         message: "Broadcast key (immutable slug)",
@@ -170,7 +169,7 @@ export default class BroadcastNew extends BaseCommand<typeof BroadcastNew> {
       return parsedSteps;
     }
 
-    const stepsResponse = await prompt<{ steps: string[] }>({
+    const stepsResponse = await promptOrThrow<{ steps: string[] }>("--steps", {
       type: "multiselect",
       name: "steps",
       message: "Select channel steps for the broadcast",

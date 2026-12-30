@@ -1,13 +1,12 @@
 import * as path from "node:path";
 
 import { Flags } from "@oclif/core";
-import { prompt } from "enquirer";
 
 import BranchScopedCommand from "@/lib/branch-scoped-command";
 import { resolveResourceDir } from "@/lib/helpers/project-config";
 import { sessionFlagArgs } from "@/lib/helpers/session-flags";
 import { slugify } from "@/lib/helpers/string";
-import { promptToConfirm, spinner } from "@/lib/helpers/ux";
+import { promptOrThrow, promptToConfirm, spinner } from "@/lib/helpers/ux";
 import * as Partial from "@/lib/marshal/partial";
 import { PartialType } from "@/lib/marshal/partial";
 import {
@@ -83,7 +82,7 @@ export default class PartialNew extends BranchScopedCommand<typeof PartialNew> {
     let key = flags.key;
 
     if (!name) {
-      const nameResponse = await prompt<{ name: string }>({
+      const nameResponse = await promptOrThrow<{ name: string }>("--name", {
         type: "input",
         name: "name",
         message: "Partial name",
@@ -99,7 +98,7 @@ export default class PartialNew extends BranchScopedCommand<typeof PartialNew> {
     }
 
     if (!key) {
-      const keyResponse = await prompt<{ key: string }>({
+      const keyResponse = await promptOrThrow<{ key: string }>("--key", {
         type: "input",
         name: "key",
         message: "Partial key (immutable slug)",
@@ -198,7 +197,7 @@ export default class PartialNew extends BranchScopedCommand<typeof PartialNew> {
       partialType = type;
     } else {
       // Prompt for type with select
-      const typeResponse = await prompt<{ type: string }>({
+      const typeResponse = await promptOrThrow<{ type: string }>("--type", {
         type: "select",
         name: "type",
         message: "Select partial type",
