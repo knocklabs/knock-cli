@@ -19,14 +19,15 @@
   "resolutions": {
     "powershell-utils": "0.2.1",
     "fs-extra": "11.4.1",
-    "**/@oclif/core/minimatch": "11.0.26",
-    "@swc/cli/minimatch": "11.0.26",
-    "mocha/minimatch": "11.0.26",
-    "**/filelist/minimatch": "11.0.26",
-    "minimatch": "11.0.26",
-    "@isaacs/nonrecursive-glob-match": "1.1.13",
+    "**/@oclif/core/minimatch": "11.0.31",
+    "@swc/cli/minimatch": "11.0.31",
+    "mocha/minimatch": "11.0.31",
+    "**/filelist/minimatch": "11.0.31",
+    "minimatch": "11.0.31",
+    "@isaacs/nonrecursive-glob-match": "1.1.14",
     "mocha/glob": "14.0.3",
-    "js-base64": "3.9.11"
+    "js-base64": "3.9.11",
+    "https-proxy-agent": "5.0.2"
   },
   "dependencies": {
     "@knocklabs/jsonlint": "^2.0.4",
