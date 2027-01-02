@@ -131,7 +131,8 @@ export const resolveKnockDir = async (
 };
 
 /**
- * Finds and reads the knock.json configuration file.
+ * Finds and reads the knock.json configuration file, with a relative knockDir
+ * resolved against the directory that holds the file, not the cwd.
  * Returns undefined if the file is not found.
  *
  * @returns the project configuration, or undefined if not found
@@ -145,7 +146,15 @@ export const findAndReadProjectConfig = async (): Promise<
     return undefined;
   }
 
-  return readProjectConfig(configPath);
+  const projectConfig = await readProjectConfig(configPath);
+
+  // Left empty for resolveKnockDir to report.
+  if (!projectConfig.knockDir) return projectConfig;
+
+  return {
+    ...projectConfig,
+    knockDir: path.resolve(path.dirname(configPath), projectConfig.knockDir),
+  };
 };
 
 /**

@@ -4,6 +4,7 @@ import * as fs from "fs-extra";
 
 import { sandboxDir } from "@/lib/helpers/const";
 import {
+  findAndReadProjectConfig,
   getResourceKeyFilter,
   readProjectConfig,
 } from "@/lib/helpers/project-config";
@@ -67,6 +68,47 @@ describe("lib/helpers/project-config", () => {
       }
 
       expect(error?.message).to.contain("workflows.exclude");
+    });
+  });
+
+  describe("findAndReadProjectConfig", () => {
+    const currCwd = process.cwd();
+
+    beforeEach(() => {
+      const subDir = path.resolve(sandboxDir, "packages", "app");
+      fs.ensureDirSync(subDir);
+      process.chdir(subDir);
+    });
+
+    afterEach(() => {
+      process.chdir(currCwd);
+    });
+
+    it("resolves a relative knockDir against the knock.json directory", async () => {
+      fs.writeJsonSync(configPath, { knockDir: "./knock" });
+
+      const config = await findAndReadProjectConfig();
+      expect(config?.knockDir).to.equal(path.resolve(sandboxDir, "knock"));
+    });
+
+    it("keeps an absolute knockDir", async () => {
+      const knockDir = path.resolve(sandboxDir, "elsewhere");
+      fs.writeJsonSync(configPath, { knockDir });
+
+      const config = await findAndReadProjectConfig();
+      expect(config?.knockDir).to.equal(knockDir);
+    });
+
+    it("keeps an empty knockDir, so commands still report it", async () => {
+      fs.writeJsonSync(configPath, { knockDir: "" });
+
+      const config = await findAndReadProjectConfig();
+      expect(config?.knockDir).to.equal("");
+    });
+
+    it("returns undefined when no knock.json exists", async () => {
+      const config = await findAndReadProjectConfig();
+      expect(config).to.equal(undefined);
     });
   });
 

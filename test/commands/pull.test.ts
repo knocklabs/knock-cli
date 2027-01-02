@@ -584,6 +584,37 @@ describe("commands/pull", () => {
       });
   });
 
+  describe("with knock.json in a parent directory", () => {
+    setupWithListStubs(
+      [{ key: "messages" }],
+      [{ key: "partial-a" }],
+      [{ locale_code: "en" }],
+      [{ key: "workflow-a" }],
+      [{ key: "message-type-a" }],
+      [{ key: "guide-a" }],
+    )
+      .stdout()
+      .do(() => {
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "my-resources",
+        });
+        fs.ensureDirSync(path.resolve(sandboxDir, "my-resources"));
+
+        const subDir = path.resolve(sandboxDir, "packages", "app");
+        fs.ensureDirSync(subDir);
+        process.chdir(subDir);
+      })
+      .command(["pull", "--force"])
+      .it("resolves knockDir against the knock.json directory", () => {
+        const workflowsPath = path.resolve(
+          sandboxDir,
+          "my-resources",
+          "workflows",
+        );
+        expect(fs.pathExistsSync(workflowsPath)).to.equal(true);
+      });
+  });
+
   describe("with an exclude list in knock.json", () => {
     setupWithListStubs(
       [{ key: "messages" }],

@@ -200,6 +200,30 @@ describe("commands/partial/pull", () => {
       });
   });
 
+  describe("with knock.json in a parent directory", () => {
+    setupWithGetPartialStub({ key: "partial-a" })
+      .stdout()
+      .do(() => {
+        fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+          knockDir: "my-resources",
+        });
+
+        const subDir = path.resolve(sandboxDir, "my-resources", "partials");
+        fs.ensureDirSync(subDir);
+        process.chdir(subDir);
+      })
+      .command(["partial pull", "partial-a", "--force"])
+      .it("resolves knockDir against the knock.json directory", () => {
+        const partialsPath = path.resolve(
+          sandboxDir,
+          "my-resources",
+          "partials",
+        );
+        expect(fs.readdirSync(partialsPath)).to.include("partial-a");
+        expect(fs.readdirSync(partialsPath)).to.not.include("my-resources");
+      });
+  });
+
   describe("with knock.json and --partials-dir flag", () => {
     setupWithListPartialsStub({ key: "partial-a" })
       .stdout()
