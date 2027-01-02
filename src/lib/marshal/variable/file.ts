@@ -1,9 +1,11 @@
 import * as path from "node:path";
 
+import { ux } from "@oclif/core";
 import * as fs from "fs-extra";
 
 import { DirContext } from "@/lib/helpers/fs";
 import { ProjectConfig, resolveKnockDir } from "@/lib/helpers/project-config";
+import { CONFIG_SUBDIR } from "@/lib/resources";
 
 import { VariableEntry, VariablesFile } from "./types";
 
@@ -20,12 +22,28 @@ export const resolveVariablesFile = async (
   cwd: string,
 ): Promise<VariablesFileContext> => {
   const knockDir = await resolveKnockDir(knockDirFlag, projectConfig);
-  const abspath = knockDir
-    ? path.join(knockDir.abspath, VARIABLES_FILENAME)
-    : path.resolve(cwd, VARIABLES_FILENAME);
-  const exists = await fs.pathExists(abspath);
+  if (!knockDir) {
+    const abspath = path.resolve(cwd, VARIABLES_FILENAME);
+    return { abspath, exists: await fs.pathExists(abspath) };
+  }
 
-  return { abspath, exists };
+  // variables.json lives in the knock directory's config directory, with tags
+  // and preference categories. Older CLI versions wrote it at the root of the
+  // knock directory: keep using that file until it's moved.
+  const abspath = path.join(
+    knockDir.abspath,
+    CONFIG_SUBDIR,
+    VARIABLES_FILENAME,
+  );
+  const legacyPath = path.join(knockDir.abspath, VARIABLES_FILENAME);
+  if (!(await fs.pathExists(abspath)) && (await fs.pathExists(legacyPath))) {
+    ux.warn(
+      `Using ${legacyPath}. Move it to ${abspath}, where knock variable commands now keep it.`,
+    );
+    return { abspath: legacyPath, exists: true };
+  }
+
+  return { abspath, exists: await fs.pathExists(abspath) };
 };
 
 export const readVariablesFile = async (
