@@ -31,7 +31,7 @@
   },
   "dependencies": {
     "@knocklabs/jsonlint": "^2.0.4",
-    "@knocklabs/mgmt": "0.50.0",
+    "@knocklabs/mgmt": "0.51.0",
     "@oclif/core": "^5",
     "@oclif/plugin-help": "^7",
     "axios": "1.22.0",
