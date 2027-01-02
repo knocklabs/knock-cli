@@ -801,10 +801,10 @@
     diff "9.0.0"
     picocolors "^1.1.1"
 
-"@knocklabs/mgmt@0.50.0":
-  version "0.50.0"
-  resolved "https://registry.yarnpkg.com/@knocklabs/mgmt/-/mgmt-0.50.0.tgz#885672d0fa892d943c61d19b0da2521b08951891"
-  integrity sha512-NS0wGujSEAQ9Hzfme4E0+dLKUd/l8SaKcHWJmGDRaaR8JlpPCwEMp9Iq7LjAfnX1l3ld2qeXXFoTLPXG5NC6sQ==
+"@knocklabs/mgmt@0.51.0":
+  version "0.51.0"
+  resolved "https://registry.yarnpkg.com/@knocklabs/mgmt/-/mgmt-0.51.0.tgz#3010da0efea002496a4b26c876e8637aa310dec9"
+  integrity sha512-xi0n8I7Rrld5Kyn3SV7LQ8NQiK+vsppvvGBGpyS/mlknOR+lyiYMD/oRdwvn/286zY2WM1dNTQ4Rs1E1vdy9wg==
 
 "@napi-rs/nice-android-arm-eabi@1.0.1":
   version "1.0.1"
