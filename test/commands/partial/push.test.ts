@@ -411,6 +411,38 @@ describe("commands/partial/push", () => {
       });
   });
 
+  describe("with knock.json in a parent directory", () => {
+    beforeEach(() => {
+      fs.writeJsonSync(path.resolve(sandboxDir, "knock.json"), {
+        knockDir: "my-resources",
+      });
+      fs.outputJsonSync(
+        path.resolve(
+          sandboxDir,
+          "my-resources",
+          "partials",
+          "messages",
+          PARTIAL_JSON,
+        ),
+        { name: "Messages" },
+      );
+
+      const subDir = path.resolve(sandboxDir, "packages", "app");
+      fs.ensureDirSync(subDir);
+      process.chdir(subDir);
+    });
+
+    setupWithStub({ data: { partial: mockPartialData } })
+      .command(["partial push", "--all"])
+      .it("resolves knockDir against the knock.json directory", () => {
+        sinon.assert.calledWith(
+          KnockApiV1.prototype.upsertPartial as any,
+          sinon.match.any,
+          sinon.match((partial) => partial.key === "messages"),
+        );
+      });
+  });
+
   describe("with knock.json and --partials-dir flag", () => {
     const flagIndexDirPath = path.resolve(sandboxDir, "flag-partials");
 

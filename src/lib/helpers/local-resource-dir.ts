@@ -4,7 +4,6 @@ import * as fs from "fs-extra";
 
 import { DirContext } from "@/lib/helpers/fs";
 import {
-  findProjectConfig,
   ProjectConfig,
   resolveResourceDir,
 } from "@/lib/helpers/project-config";
@@ -26,10 +25,8 @@ type LocalResourceDirInput = {
  *
  * It looks in the places `knock pull` writes to, in this order:
  * 1. <resourcesDir>/<key>, when a resources directory is given.
- * 2. <knock dir>/<resource dir>/<key>, with knockDir resolved against the
- *    directory that holds knock.json.
- * 3. The same, with knockDir resolved against the cwd, which is how pull and
- *    push resolve it. Without a knock.json, this is <cwd>/<key>.
+ * 2. <knock dir>/<resource dir>/<key>. Without a knock.json, this is
+ *    <cwd>/<key>.
  *
  * A directory only counts when it holds the resource's json file, and a
  * directory that contains the cwd is never returned, so the command never
@@ -48,18 +45,8 @@ export const findLocalResourceDir = async ({
     candidates.push(path.resolve(resourcesDir.abspath, key));
   }
 
-  const configPath = projectConfig ? await findProjectConfig() : undefined;
-  if (projectConfig && configPath) {
-    const dirCtx = await resolveResourceDir(
-      projectConfig,
-      resourceType,
-      path.dirname(configPath),
-    );
-    candidates.push(path.resolve(dirCtx.abspath, key));
-  }
-
-  const cwdDirCtx = await resolveResourceDir(projectConfig, resourceType);
-  candidates.push(path.resolve(cwdDirCtx.abspath, key));
+  const dirCtx = await resolveResourceDir(projectConfig, resourceType);
+  candidates.push(path.resolve(dirCtx.abspath, key));
 
   const cwd = path.resolve(process.cwd());
 
